@@ -333,7 +333,19 @@ const ASSETS = {
  "s27.png": "/_blob/0301eb3d12b1b98ffbd236a7fa63f9fd",
  "s28.png": "/_blob/fc00393543d289aa3b42a4ca25995e96"
 };
-const src = n => ASSETS[n] || ('shots/' + n);
+const local = n => 'shots/' + n;
+const src = n => ASSETS[n] || local(n);
+/* The asset URLs above only resolve inside the published artifact. Cloned from
+   the repository this page is opened over file:// or a local server, where every
+   one of them is a 404 and the film is 29 blank frames. So a failed blob falls
+   back to the copy sitting in shots/ beside this file. Clearing the handler
+   first matters: without it a genuinely missing screenshot retries forever. */
+function fallback(img){
+  img.onerror = null;
+  const n = img.getAttribute('data-n');
+  if(n) img.src = local(n);
+}
+window.__fallback = fallback;
 
 /* Timing is MEASURED FROM THE NARRATION, not guessed from a word count: each
    hold is the lead-in, the recorded line, and the beat after it. The caption on
@@ -364,8 +376,9 @@ function paint(){
   const img = $('shot');
   if(img.getAttribute('data-n') !== s.n){
     img.classList.add('swap');
-    img.src = src(s.n);
     img.setAttribute('data-n', s.n);
+    img.onerror = () => fallback(img);
+    img.src = src(s.n);
     img.alt = s.s + ': ' + s.c;
     img.onload = () => img.classList.remove('swap');
     /* a cached image can be ready before onload is attached */
@@ -457,7 +470,8 @@ function buildDoc(){
   let sec = null;
   SHOTS.forEach((s, k) => {
     if(s.s !== sec){ sec = s.s; html += '<h2>' + esc(sec) + '</h2>'; }
-    html += '<figure class="dshot"><img loading="lazy" src="' + esc(src(s.n)) + '" alt="' + esc(s.c) + '">' +
+    html += '<figure class="dshot"><img loading="lazy" data-n="' + esc(s.n) +
+            '" onerror="__fallback(this)" src="' + esc(src(s.n)) + '" alt="' + esc(s.c) + '">' +
             '<p><span class="num">' + String(k + 1).padStart(2, '0') + '</span>' + esc(s.c) + '</p></figure>';
   });
   $('docbody').innerHTML = html;
