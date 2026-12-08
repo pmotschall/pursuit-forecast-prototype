@@ -1,0 +1,311 @@
+{
+  "_comment": [
+    "Dataverse tables, as a readable manifest rather than a solution export.",
+    "A real solution is XML produced by the maker portal or `pac solution`; this file is",
+    "the DESIGN, meant to be reviewed by a human before anybody clicks anything. Create the",
+    "tables from it with `pac` or the maker portal, then export the solution and let the",
+    "exported file be the artefact that ships.",
+    "",
+    "CONVENTIONS used throughout, each for a reason:",
+    "  - every synced table has an ALTERNATE KEY on (sourcesystem, sourceref) so a re-run",
+    "    of a sync is a no-op instead of a duplicate. This is the single most important",
+    "    line in this file.",
+    "  - every synced table carries sourcemodifiedon AND fetchedon. The gap between them",
+    "    is the staleness the UI shows the user.",
+    "  - money is Money with 2dp, in BOTH project currency and firm reporting currency.",
+    "  - nothing derivable is stored: no annual goal, no decayed probability, no",
+    "    relationship score. Only their inputs."
+  ],
+
+  "cr_costcentre": {
+    "description": "A cost centre. The unit revenue is forecast and credited in.",
+    "primaryName": "cr_name",
+    "columns": {
+      "cr_code": "Text(8), unique. The four-digit code people say out loud.",
+      "cr_name": "Text(120)",
+      "cr_practice": "Text(120). Groups cost centres for a practice leader.",
+      "cr_businessgroup": "Text(120). Groups practices for a group leader.",
+      "cr_workdayref": "Text(64). Workday's own id. REQUIRED: the codes differ.",
+      "cr_businessunitid": "Lookup(businessunit). Drives the security boundary.",
+      "cr_leaduserid": "Lookup(systemuser)"
+    },
+    "alternateKeys": [["cr_code"], ["cr_workdayref"]]
+  },
+
+  "cr_fiscalperiod": {
+    "description": "One row a month. The close flag comes from Workday, never from a date.",
+    "primaryName": "cr_key",
+    "columns": {
+      "cr_key": "Text(7), unique. '2027-03'.",
+      "cr_quarter": "Choice(Q1,Q2,Q3,Q4)",
+      "cr_year": "Integer",
+      "cr_isclosed": "Boolean. Written ONLY by the Workday sync.",
+      "cr_closedon": "DateOnly. When Finance closed it.",
+      "cr_reopenedon": "DateOnly. Periods do get reopened; the app must cope."
+    },
+    "alternateKeys": [["cr_key"]]
+  },
+
+  "cr_costcentregoal": {
+    "description": "A goal, per cost centre, per month. There is deliberately no annual field.",
+    "columns": {
+      "cr_costcentreid": "Lookup(cr_costcentre)",
+      "cr_fiscalperiodid": "Lookup(cr_fiscalperiod)",
+      "cr_amount": "Money",
+      "cr_versionid": "Lookup(cr_goalversion). Only approved versions are reported.",
+      "cr_setby": "Lookup(systemuser)",
+      "cr_seton": "DateTime"
+    },
+    "alternateKeys": [["cr_costcentreid", "cr_fiscalperiodid", "cr_versionid"]]
+  },
+
+  "cr_goalversion": {
+    "description": "Practice leaders propose, the group leader approves. Without this the number moves under people mid-quarter.",
+    "primaryName": "cr_name",
+    "columns": {
+      "cr_name": "Text(120). 'FY27 plan', 'FY27 Q3 reforecast'.",
+      "cr_state": "Choice(draft, submitted, approved, superseded)",
+      "cr_approvedby": "Lookup(systemuser)",
+      "cr_approvedon": "DateTime"
+    }
+  },
+
+  "cr_account": {
+    "description": "An organisation: end client, law firm, insurer, co-counsel, introducer. One table, a kind column, because a law firm is a client on one matter and an intermediary on the next.",
+    "primaryName": "cr_name",
+    "columns": {
+      "cr_name": "Text(200)",
+      "cr_kind": "Choice(End client, Retaining counsel, Insurer, Co-counsel, Introducer, Our firm)",
+      "cr_hubspotref": "Text(64)",
+      "cr_intappref": "Text(64)",
+      "cr_workdaycustomerref": "Text(64)"
+    },
+    "alternateKeys": [["cr_intappref"], ["cr_hubspotref"]]
+  },
+
+  "cr_accounttie": {
+    "description": "A tie between two organisations, independent of any person. This is what keeps an intermediary visible after the individual you knew has left.",
+    "columns": {
+      "cr_fromaccountid": "Lookup(cr_account)",
+      "cr_toaccountid": "Lookup(cr_account)",
+      "cr_label": "Text(200). 'Panel counsel since 2019'.",
+      "cr_derivedfrommatter": "Boolean. True when inferred from a shared matter."
+    },
+    "alternateKeys": [["cr_fromaccountid", "cr_toaccountid", "cr_label"]]
+  },
+
+  "cr_contact": {
+    "description": "A person outside the firm.",
+    "primaryName": "cr_fullname",
+    "columns": {
+      "cr_fullname": "Text(160)",
+      "cr_email": "Text(320), lower-cased. The join key everything else resolves through.",
+      "cr_jobtitle": "Text(160)",
+      "cr_accountid": "Lookup(cr_account)",
+      "cr_relationshipownerid": "Lookup(systemuser). The one person asked to confirm the score.",
+      "cr_scoreoverride": "Integer 0..5, nullable. Null means follow the baseline.",
+      "cr_scorereason": "Text(400). Required when the override is set.",
+      "cr_scoresetby": "Lookup(systemuser)",
+      "cr_scoreseton": "DateTime",
+      "cr_marketingconsent": "Choice(Opted in, Opted out, Unknown). From HubSpot. MUST be visible wherever an invitation list is built.",
+      "_note": "The relationship SCORE is not stored. Only the override and the inputs."
+    },
+    "alternateKeys": [["cr_email"]]
+  },
+
+  "cr_project": {
+    "description": "A matter or pursuit. Won work and open pursuits are the same table with a stage.",
+    "primaryName": "cr_name",
+    "columns": {
+      "cr_code": "Text(16), unique. 'P-20418'.",
+      "cr_name": "Text(300)",
+      "cr_stage": "Choice(Open pursuit, In delivery, Closed won, Closed lost)",
+      "cr_status": "Choice(Prospecting, Qualifying, Warm, Hot). Pursuits only.",
+      "cr_probabilityoverride": "Integer 0..100, nullable.",
+      "cr_lastactivityon": "DateOnly. Maintained by the Graph sync. Drives decay.",
+      "cr_expectedstart": "Text(7). Fiscal period key.",
+      "cr_expectedmonths": "Integer",
+      "cr_homeroomcostcentreid": "Lookup(cr_costcentre). The originating cost centre.",
+      "cr_ownerid": "Lookup(systemuser)",
+      "cr_servicedescription": "Text(2000)",
+      "cr_sourcecampaignid": "Lookup(cr_campaign)",
+      "cr_intappref": "Text(64)",
+      "cr_conflictscleared": "Boolean. READ ONLY from Intapp.",
+      "cr_conflictsclearedon": "DateTime. The UI needs the date, not just the flag.",
+      "cr_engagementlettersigned": "Boolean. READ ONLY from Intapp."
+    },
+    "alternateKeys": [["cr_code"], ["cr_intappref"]]
+  },
+
+  "cr_projectparty": {
+    "description": "A party to a matter, with a role. THE table the system being replaced did not have: one matter, several organisations, and the invoice often going to the intermediary.",
+    "columns": {
+      "cr_projectid": "Lookup(cr_project)",
+      "cr_accountid": "Lookup(cr_account)",
+      "cr_role": "Choice(End client, Retaining counsel, Insurer, Co-counsel, Referred by, Bill to)",
+      "cr_referralcreditpercent": "Decimal 0..100. Must sum to 100 across 'Referred by' rows; assert nightly.",
+      "cr_contactid": "Lookup(cr_contact). The named individual, where there is one."
+    },
+    "alternateKeys": [["cr_projectid", "cr_accountid", "cr_role"]]
+  },
+
+  "cr_forecastline": {
+    "description": "One project crossed with one cost centre. The unit of forecasting.",
+    "columns": {
+      "cr_projectid": "Lookup(cr_project)",
+      "cr_costcentreid": "Lookup(cr_costcentre)",
+      "cr_estimate": "Money. The whole-engagement estimate for this cost centre.",
+      "cr_estimatesetby": "Lookup(systemuser)",
+      "cr_note": "Text(600). What this cost centre is actually doing on the matter."
+    },
+    "alternateKeys": [["cr_projectid", "cr_costcentreid"]]
+  },
+
+  "cr_forecastcell": {
+    "description": "One month of one line. The source column decides who may write it.",
+    "columns": {
+      "cr_forecastlineid": "Lookup(cr_forecastline)",
+      "cr_fiscalperiodid": "Lookup(cr_fiscalperiod)",
+      "cr_amount": "Money",
+      "cr_source": "Choice(Workday actual, User forecast, Run rate, Spread, Suggestion, Outside the dates)",
+      "cr_lastwrittenby": "Lookup(systemuser)",
+      "_note": "Keyed on line + period so the Workday sync is idempotent and safely re-runnable."
+    },
+    "alternateKeys": [["cr_forecastlineid", "cr_fiscalperiodid"]]
+  },
+
+  "cr_forecastaudit": {
+    "description": "Why a number changed, in the words of whoever changed it. Separate from Dataverse auditing, which records that a field changed but not why.",
+    "columns": {
+      "cr_subject": "Text(300). '420 Data Analytics on Meridian Steel, Mar 27'.",
+      "cr_fromvalue": "Text(64)",
+      "cr_tovalue": "Text(64)",
+      "cr_previoussource": "Text(64). What used to own the figure.",
+      "cr_reason": "Text(600)",
+      "cr_userid": "Lookup(systemuser)",
+      "cr_occurredon": "DateTime"
+    }
+  },
+
+  "cr_activity": {
+    "description": "A call, email, meeting, invoice, briefing. Filed against a project OR an account, because a panel review that sets our rates belongs to no matter.",
+    "columns": {
+      "cr_occurredon": "DateOnly",
+      "cr_summary": "Text(1000)",
+      "cr_kind": "Choice(Call, Email, Meeting, Proposal, Referral, Billing, Event, Compliance, Transcript, Note)",
+      "cr_projectid": "Lookup(cr_project), nullable",
+      "cr_accountid": "Lookup(cr_account), nullable",
+      "_note": "Participants are in cr_activityparty, derived by the sync rather than tagged by hand."
+    },
+    "alternateKeys": [["cr_sourcesystem", "cr_sourceref"]]
+  },
+
+  "cr_activityparty": {
+    "description": "Who was in it, on each side.",
+    "columns": {
+      "cr_activityid": "Lookup(cr_activity)",
+      "cr_userid": "Lookup(systemuser), nullable. Our side.",
+      "cr_contactid": "Lookup(cr_contact), nullable. Their side.",
+      "cr_side": "Choice(Ours, Theirs)"
+    }
+  },
+
+  "cr_activityrollup": {
+    "description": "Twelve-month rolling counts per (our person, their contact). AGGREGATES ONLY: no subjects, no bodies. Consider an elastic table if volume warrants.",
+    "columns": {
+      "cr_userid": "Lookup(systemuser)",
+      "cr_contactid": "Lookup(cr_contact)",
+      "cr_meetings12m": "Integer",
+      "cr_emails12m": "Integer. Two-way exchanges only.",
+      "cr_lasttwowayon": "DateOnly, nullable",
+      "cr_computedon": "DateTime"
+    },
+    "alternateKeys": [["cr_userid", "cr_contactid"]]
+  },
+
+  "cr_campaign": {
+    "description": "An event or campaign, from HubSpot.",
+    "primaryName": "cr_name",
+    "columns": {
+      "cr_name": "Text(200)",
+      "cr_kind": "Choice(Conference, Roundtable, Webinar, Dinner, Summit, Sponsorship, Other)",
+      "cr_heldon": "DateOnly",
+      "cr_cost": "Money. The number marketing is judged against.",
+      "cr_hubspotref": "Text(64)"
+    },
+    "alternateKeys": [["cr_hubspotref"]]
+  },
+
+  "cr_campaignmember": {
+    "description": "Attendance, at the granularity that makes it useful. Never flatten to a boolean.",
+    "columns": {
+      "cr_campaignid": "Lookup(cr_campaign)",
+      "cr_contactid": "Lookup(cr_contact)",
+      "cr_participation": "Choice(Invited, Registered, Attended, Spoke, Hosted, Declined, Registered no show)",
+      "cr_note": "Text(600)"
+    },
+    "alternateKeys": [["cr_campaignid", "cr_contactid"]]
+  },
+
+  "cr_suggestion": {
+    "description": "A model's proposal, awaiting a human. Never applied without cr_decidedby.",
+    "columns": {
+      "cr_kind": "Choice(Forecast cell, Next step, Probability, Relationship owner, Dates)",
+      "cr_projectid": "Lookup(cr_project)",
+      "cr_proposal": "Text(1000). Shown verbatim.",
+      "cr_rationale": "Text(1000)",
+      "cr_citationkind": "Choice(Email, Transcript, Document)",
+      "cr_citationref": "Text(400). Clickable. No citation, no display.",
+      "cr_change": "Text(2000). JSON, applied only on acceptance.",
+      "cr_confidence": "Decimal 0..1",
+      "cr_state": "Choice(Open, Accepted, Dismissed)",
+      "cr_decidedby": "Lookup(systemuser)",
+      "cr_dismissreason": "Text(400). Required: it is the feedback signal."
+    }
+  },
+
+  "cr_identitymap": {
+    "description": "The hard problem. One row per (system, external id, our record) with a confidence. An unresolved contact is a QUEUE FOR A HUMAN, never a silent drop and never an auto-merge on email alone.",
+    "columns": {
+      "cr_sourcesystem": "Choice(workday, intapp, hubspot, graph)",
+      "cr_externalid": "Text(200)",
+      "cr_contactid": "Lookup(cr_contact), nullable",
+      "cr_accountid": "Lookup(cr_account), nullable",
+      "cr_userid": "Lookup(systemuser), nullable",
+      "cr_confidence": "Decimal 0..1",
+      "cr_state": "Choice(Resolved, Needs review, Rejected)"
+    },
+    "alternateKeys": [["cr_sourcesystem", "cr_externalid"]]
+  },
+
+  "cr_leadership": {
+    "description": "Who leads what, with dates. Modelled as DATA so an acting leader covering a leave does not need a deployment.",
+    "columns": {
+      "cr_userid": "Lookup(systemuser)",
+      "cr_level": "Choice(Practice, Business group, Firm)",
+      "cr_scope": "Text(120). Practice or group name; blank at firm level.",
+      "cr_from": "DateOnly",
+      "cr_to": "DateOnly, nullable"
+    }
+  },
+
+  "cr_pipelinepolicy": {
+    "description": "Single row. Firm policy that WILL be argued about, kept out of code.",
+    "columns": {
+      "cr_statusdefaults": "Text(400). JSON: {\"Prospecting\":10,\"Qualifying\":25,\"Warm\":50,\"Hot\":75}",
+      "cr_gracedays": "Integer, default 21",
+      "cr_pointsperweek": "Integer, default 3",
+      "cr_probabilityfloor": "Integer, default 5",
+      "cr_scorethresholds": "Text(1000). JSON mirroring domain/relationship.ts constants."
+    }
+  },
+
+  "cr_activityexclusion": {
+    "description": "Addresses never counted: no-reply, room resources, distribution lists. Data, not a code constant, because the list grows forever.",
+    "columns": {
+      "cr_pattern": "Text(320). Address or domain glob.",
+      "cr_reason": "Text(200)"
+    },
+    "alternateKeys": [["cr_pattern"]]
+  }
+}

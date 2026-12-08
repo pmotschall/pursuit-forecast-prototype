@@ -1,0 +1,142 @@
+// Power BI measures for the board pack.
+//
+// THIS FILE DUPLICATES LOGIC that lives in functions/src/domain/. That duplication
+// is unavoidable -- the app needs it in TypeScript and the semantic model needs it
+// in DAX -- and it is the most likely place for the two to drift apart. Keep them
+// in step by testing both against the SAME fixtures: the constants and expected
+// values in functions/tests/goals.test.ts and probability.test.ts are the contract.
+// When a threshold changes, change it in three places and say so in the commit.
+//
+// A drift here is not a cosmetic bug. It is the app and the board pack showing a
+// leader two different numbers for the same quarter, which costs the project its
+// credibility in a single meeting.
+
+// ---------------------------------------------------------------- the four columns
+
+Actual Revenue =
+CALCULATE (
+    SUM ( ForecastCell[Amount] ),
+    ForecastCell[Source] = "Workday actual"
+)
+
+Forecast On Won Work =
+CALCULATE (
+    SUM ( ForecastCell[Amount] ),
+    ForecastCell[Source] IN { "User forecast", "Run rate" },
+    Project[Stage] = "In delivery"
+)
+
+// Pipeline at face value. Note the explicit exclusion of "Outside the dates":
+// those cells are not zero-amount rows to be summed, they are months that are not
+// part of the engagement, and treating them as zeros would be harmless here but
+// misleading in any count or average.
+Pipeline Face Value =
+CALCULATE (
+    SUM ( ForecastCell[Amount] ),
+    Project[Stage] = "Open pursuit",
+    ForecastCell[Source] <> "Outside the dates"
+)
+
+// Weighted pipeline. SUMX over cells, rounding EACH cell, so this measure agrees
+// with the figures the application prints. Summing first and multiplying once
+// would be more "correct" and would disagree with every screen in the app, which
+// is worse. See weightedCell() in functions/src/domain/goals.ts.
+Pipeline Weighted =
+SUMX (
+    FILTER (
+        ForecastCell,
+        RELATED ( Project[Stage] ) = "Open pursuit"
+            && ForecastCell[Source] <> "Outside the dates"
+    ),
+    ROUND ( ForecastCell[Amount] * [Pursuit Probability] / 100, 0 )
+)
+
+On The Books =
+[Actual Revenue] + [Forecast On Won Work]
+    + IF ( [Weighted Basis] = TRUE (), [Pipeline Weighted], [Pipeline Face Value] )
+
+// The goal is ALWAYS the sum of its months. There is no annual goal column to read,
+// by design: an annual figure that is not the sum of twelve months is how a plan
+// quietly stops reconciling.
+Goal =
+CALCULATE (
+    SUM ( CostCentreGoal[Amount] ),
+    GoalVersion[State] = "approved"
+)
+
+// ---------------------------------------------------------------- go get, both ways
+
+// Nets a surplus in one cost centre against a shortfall in another.
+Go Get Net = MAX ( [Goal] - [On The Books], 0 )
+
+// Sums only the cost centres that are actually short. Differs from Go Get Net,
+// often by a lot. WHICH ONE THE FIRM MANAGES TO IS A POLICY DECISION, not a
+// modelling one; ship both and let leadership choose which the board pack leads on.
+Go Get Gross =
+SUMX (
+    VALUES ( CostCentre[Code] ),
+    MAX ( [Goal] - [On The Books], 0 )
+)
+
+// ---------------------------------------------------------------- probability
+
+// Mirrors functions/src/domain/probability.ts. The constants below MUST match
+// cr_pipelinepolicy once that table exists -- read them from it rather than
+// hard-coding, as soon as the table is deployed.
+Pursuit Probability =
+VAR Base =
+    COALESCE (
+        SELECTEDVALUE ( Project[ProbabilityOverride] ),
+        SWITCH (
+            SELECTEDVALUE ( Project[Status] ),
+            "Prospecting", 10,
+            "Qualifying", 25,
+            "Warm", 50,
+            "Hot", 75,
+            0
+        )
+    )
+VAR Quiet =
+    DATEDIFF ( SELECTEDVALUE ( Project[LastActivityOn] ), TODAY (), DAY )
+VAR Decay =
+    IF ( ISBLANK ( Quiet ) || Quiet <= 21, 0, INT ( ( Quiet - 21 ) / 7 ) * 3 )
+RETURN
+    MAX ( Base - Decay, 5 )
+
+// ---------------------------------------------------------------- relationship score
+
+// Mirrors functions/src/domain/relationship.ts. Kept here so the relationship
+// reporting and the app agree. If you change a threshold in one, change it in both.
+Relationship Baseline =
+VAR Meetings = SELECTEDVALUE ( ActivityRollup[Meetings12m] )
+VAR Emails   = SELECTEDVALUE ( ActivityRollup[Emails12m] )
+VAR MeetingPoints = SWITCH ( TRUE (), Meetings >= 6, 3, Meetings >= 3, 2, Meetings >= 1, 1, 0 )
+VAR EmailPoints   = SWITCH ( TRUE (), Emails >= 25, 2, Emails >= 8, 1, 0 )
+VAR ContactPoints = MIN ( MeetingPoints + EmailPoints, 4 )
+VAR Attended = [Events Attended]
+VAR Spoke    = IF ( [Events Spoke Or Hosted] > 0, 1, 0 )
+VAR Missed   = [Events Missed]
+VAR EventPoints = IF ( Attended >= 2, 1, 0 ) + Spoke - IF ( Missed >= 2, 1, 0 )
+VAR Referred = [Matters Referred]
+VAR ReferralPoints = SWITCH ( TRUE (), Referred >= 4, 2, Referred >= 1, 1, 0 )
+VAR Days = DATEDIFF ( SELECTEDVALUE ( ActivityRollup[LastTwoWayOn] ), TODAY (), DAY )
+VAR SilencePoints = SWITCH ( TRUE (), ISBLANK ( Days ), -2, Days <= 60, 0, Days <= 150, -1, -2 )
+RETURN
+    MAX ( 0, MIN ( 5, ContactPoints + EventPoints + ReferralPoints + SilencePoints ) )
+
+Relationship Score =
+COALESCE ( SELECTEDVALUE ( Contact[ScoreOverride] ), [Relationship Baseline] )
+
+// ---------------------------------------------------------------- row-level security
+
+// Apply as RLS roles on the model. These mirror dataverse/security-roles.json and
+// must be deployed WITH it, not after it. A leader who cannot see a practice in the
+// app but can see it in a report has not been restricted at all.
+//
+//   [Practice Leader]  CostCentre[Practice]      = LOOKUPVALUE ( Leadership[Scope], Leadership[UserPrincipalName], USERPRINCIPALNAME (), Leadership[Level], "Practice" )
+//   [Group Leader]     CostCentre[BusinessGroup] = LOOKUPVALUE ( Leadership[Scope], Leadership[UserPrincipalName], USERPRINCIPALNAME (), Leadership[Level], "Business group" )
+//   [Firm Leadership]  no filter
+//
+// Test RLS with "View as role" for one person in EACH role before release, and keep
+// the test as a release checklist item. It is the control most likely to regress
+// silently when the model is refreshed from a new schema.

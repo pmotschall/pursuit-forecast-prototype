@@ -1,0 +1,147 @@
+[
+ {
+  "n": "s00.png",
+  "s": "The workbench",
+  "c": "The workbench. One screen for the whole book of work — plan, forecast, open pipeline, and the source of every figure on it."
+ },
+ {
+  "n": "s01.png",
+  "s": "The workbench",
+  "c": "Against plan, by cost centre. Actual or forecast, pipeline, what is on the books, the goal, and what is left to go and get."
+ },
+ {
+  "n": "s02.png",
+  "s": "The workbench",
+  "c": "The forecast grid: one row per project, broken out by cost centre, twelve months across. This shape is the reason the build exists."
+ },
+ {
+  "n": "s03.png",
+  "s": "The workbench",
+  "c": "Every cell names its own source under the figure. January and February read “Workday actual” — those months are closed, so they are read-only here."
+ },
+ {
+  "n": "s04.png",
+  "s": "The workbench",
+  "c": "Click any figure and the panel gives where it came from, how it gets here, when it updates, and what to do to change it."
+ },
+ {
+  "n": "s05.png",
+  "s": "The workbench",
+  "c": "A suggestion is a different source again, and it sits in the cell until a person accepts it. Nothing writes itself into the forecast."
+ },
+ {
+  "n": "s06.png",
+  "s": "The workbench",
+  "c": "The suggestions waiting for someone, with the evidence for each and who it is waiting on."
+ },
+ {
+  "n": "s07.png",
+  "s": "The workbench",
+  "c": "Open pursuits: probability, expected start, length, and how long each has been quiet."
+ },
+ {
+  "n": "s08.png",
+  "s": "A pursuit",
+  "c": "One pursuit. Status, probability, dates, both teams, the forecast it feeds, and every change anyone has made to it."
+ },
+ {
+  "n": "s09.png",
+  "s": "A pursuit",
+  "c": "Weighted value falls the longer nothing happens. The figure is computed from the last activity, never stored."
+ },
+ {
+  "n": "s10.png",
+  "s": "A pursuit",
+  "c": "Logging one contact restores it in full. The decay is a prompt, not a penalty."
+ },
+ {
+  "n": "s11.png",
+  "s": "A pursuit",
+  "c": "The pursuit’s own forecast, month by month, feeding the same grid as everything else."
+ },
+ {
+  "n": "s12.png",
+  "s": "The workbench",
+  "c": "Move the demo clock on a fortnight and everything computed from a date moves with it."
+ },
+ {
+  "n": "s13.png",
+  "s": "A person",
+  "c": "A person, assembled across Workday, Dataverse, HubSpot, Intapp and Graph. Each panel names the module behind it."
+ },
+ {
+  "n": "s14.png",
+  "s": "A person",
+  "c": "Activity comes from Microsoft Graph as counts of meetings and emails. Counts only — no subjects, no bodies, no content."
+ },
+ {
+  "n": "s15.png",
+  "s": "A person",
+  "c": "The relationship map, ranked by strength of tie, with the last touch and the source for each."
+ },
+ {
+  "n": "s16.png",
+  "s": "An organisation",
+  "c": "An organisation: how it exists across the systems, and its ties to other organisations."
+ },
+ {
+  "n": "s17.png",
+  "s": "An organisation",
+  "c": "Every contact the firm has at the account, each with the activity behind the score."
+ },
+ {
+  "n": "s18.png",
+  "s": "A campaign",
+  "c": "A campaign out of HubSpot and the pursuits it sourced, with the as-at date on the figure."
+ },
+ {
+  "n": "s19.png",
+  "s": "The workbench",
+  "c": "Every change anyone makes is logged with who made it, when, and the reason they typed."
+ },
+ {
+  "n": "s20.png",
+  "s": "The Ask",
+  "c": "The second front end, for people who will not come and read a screen. One decision at a time."
+ },
+ {
+  "n": "s21.png",
+  "s": "The Ask",
+  "c": "Each ask carries the evidence that produced it, three real options, and what each one does to the number."
+ },
+ {
+  "n": "s22.png",
+  "s": "The Ask",
+  "c": "Answer it and the figure moves. The queue says what changed and by how much, then hands over the next one."
+ },
+ {
+  "n": "s23.png",
+  "s": "The Ask",
+  "c": "An answer that implies a next step asks one more question, and drafts a hold in that person’s own calendar. It never sends."
+ },
+ {
+  "n": "s24.png",
+  "s": "The Ask",
+  "c": "The summary: what the answers so far have changed, and what is still open."
+ },
+ {
+  "n": "s25.png",
+  "s": "The Ask",
+  "c": "Plain questions, answered off the same figures the grid uses, with the source attached to the answer."
+ },
+ {
+  "n": "s26.png",
+  "s": "Two universes",
+  "c": "A practice leader gets exactly the same personal queue. Seniority does not replace your own book of work."
+ },
+ {
+  "n": "s27.png",
+  "s": "Two universes",
+  "c": "A leader also gets a second view with nobody’s work on it — only structural problems, each raised by a named watch with a threshold."
+ },
+ {
+  "n": "s28.png",
+  "s": "Two universes",
+  "c": "At firm level, five watches across six cost centres, ranked by the money at stake and capped at three."
+ }
+]

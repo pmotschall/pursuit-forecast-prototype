@@ -1,0 +1,128 @@
+{
+  "_comment": [
+    "The reporting ceiling, enforced where it has to be: in the platform.",
+    "",
+    "The browser prototype disables the Firm button for a practice leader. That is a",
+    "DEMONSTRATION of intent, not a control. Anybody with developer tools can set a",
+    "variable. Three layers are needed, and the third is the one most often skipped:",
+    "",
+    "  1. BUSINESS UNITS mirroring the hierarchy, users placed in their own unit.",
+    "  2. SECURITY ROLES with read depth matching the role's remit.",
+    "  3. POWER BI ROW-LEVEL SECURITY with the same hierarchy -- because a leader who",
+    "     cannot see a practice in the app must not be able to see it in a report, and",
+    "     the reports are where leaders actually spend their time.",
+    "",
+    "Partner compensation is downstream of these numbers. A practice leader who can",
+    "read another practice's pipeline is a problem the firm hears about from its",
+    "partners long before it hears about it from IT."
+  ],
+
+  "businessUnits": {
+    "shape": "Firm (root) > Business group > Practice > Cost centre",
+    "note": [
+      "Place each fee-earner in the business unit of their own cost centre. The",
+      "placement is derived from the Workday manager chain by the worker sync.",
+      "ASSERT nightly that every active worker resolves to a unit: a gap in the chain",
+      "silently widens somebody's visibility, and nothing in the UI will show it."
+    ]
+  },
+
+  "roles": {
+    "Pursuit Contributor": {
+      "who": "Every fee-earner.",
+      "privileges": {
+        "cr_project": "Read: Business Unit. Write: User (own records only).",
+        "cr_forecastline": "Read: Business Unit. Write: User.",
+        "cr_forecastcell": "Read: Business Unit. Write: User.",
+        "cr_contact": "Read: Organisation. Write: User.",
+        "cr_activity": "Read: Business Unit. Create: User. No Delete.",
+        "cr_costcentregoal": "Read: Business Unit. No write.",
+        "cr_forecastaudit": "Create only. No Update, no Delete, by anybody.",
+        "cr_suggestion": "Read: Business Unit. Write: User."
+      },
+      "notes": [
+        "cr_contact is readable at ORGANISATION depth on purpose. The firm's contact",
+        "network is a shared asset and a partner must be able to discover that a",
+        "colleague knows the buyer. The FORECAST is not shared that way.",
+        "cr_forecastaudit is append-only for everyone including administrators. An",
+        "audit trail anybody can edit is not an audit trail."
+      ]
+    },
+
+    "Practice Leader": {
+      "who": "Named in cr_leadership at level Practice.",
+      "privileges": {
+        "cr_project": "Read: Business Unit (their practice's units).",
+        "cr_forecastline": "Read: Business Unit.",
+        "cr_forecastcell": "Read: Business Unit.",
+        "cr_costcentregoal": "Read: Business Unit. Write: User (propose only).",
+        "cr_goalversion": "Create draft/submitted. Cannot approve."
+      },
+      "notes": [
+        "Deliberately NOT given Parent:Child depth. A practice leader sees their own",
+        "practice and nothing beside it.",
+        "They propose goals; the group leader approves. A leader who can approve their",
+        "own target is not being held to one."
+      ]
+    },
+
+    "Business Group Leader": {
+      "who": "Named in cr_leadership at level Business group.",
+      "privileges": {
+        "cr_project": "Read: Parent: Child Business Units.",
+        "cr_forecastline": "Read: Parent: Child Business Units.",
+        "cr_forecastcell": "Read: Parent: Child Business Units.",
+        "cr_costcentregoal": "Read: Parent: Child Business Units. Write: Business Unit.",
+        "cr_goalversion": "Approve."
+      },
+      "notes": [
+        "Parent:Child gives every practice beneath the group and nothing above or beside it.",
+        "THE DUAL-HAT CASE must be decided before go-live. P. Novak leads the Economic",
+        "Damages practice AND chairs the Disputes group. The prototype gives him the",
+        "wider remit outright. The alternative is an explicit switch so that his",
+        "practice-level actions are clearly taken as a practice leader. Confirm which,",
+        "and write the decision down: it will be asked about in an audit."
+      ]
+    },
+
+    "Firm Leadership": {
+      "who": "Managing partner, COO, CFO, and the finance team who prepare the board pack.",
+      "privileges": {
+        "all reporting tables": "Read: Organisation.",
+        "cr_costcentregoal": "Read/Write: Organisation."
+      },
+      "notes": [
+        "Keep this role SMALL and review its membership quarterly. It is the role that",
+        "will be used to justify the whole system's access model to the partnership."
+      ]
+    },
+
+    "Integration Service": {
+      "who": "The Function App's system-assigned managed identity, as an application user.",
+      "privileges": {
+        "synced tables": "Create/Update: Organisation. NO Delete anywhere.",
+        "cr_forecastcell": "Create/Update: Organisation, restricted to source = Workday actual.",
+        "cr_project": "Update: Organisation, restricted to the Intapp-owned fields only."
+      },
+      "notes": [
+        "No Delete, ever. A sync bug that deletes is unrecoverable without a restore;",
+        "a sync bug that writes nonsense is fixable by re-running it.",
+        "No client secret: managed identity only. This is the highest-value security",
+        "decision in the deployment and it costs nothing.",
+        "Field-level restriction matters: the integration must not be able to overwrite",
+        "a partner's typed forecast just because a connector had a bad day."
+      ]
+    }
+  },
+
+  "fieldLevelSecurity": {
+    "cr_contact.cr_scoreoverride": "Writable only by the relationship owner or a leader above them.",
+    "cr_forecastcell.cr_source": "Writable only by the integration service and the forecast plug-in.",
+    "cr_project.cr_conflictscleared": "Read-only to all interactive users. Intapp owns it.",
+    "cr_activityrollup.*": [
+      "Read restricted to the person themselves, their management chain, and the",
+      "relationship owner. These rows are employee activity counts and a firm-wide",
+      "read on them is monitoring by accident. See connectors/graph.ts."
+    ]
+  }
+}

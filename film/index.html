@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The system, shown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================================
+   A DEMO, NOT A PITCH.
+
+   Every frame in here is a photograph of the running prototype, taken by a
+   headless browser that clicked the real buttons. Nothing is drawn for the
+   film; there is no diagram, no cost table and no argument. The caption says
+   what is on the screen beside it, and a caption that cannot be checked
+   against its own frame does not belong here.
+
+   The earlier cut of this led with the problem and closed with a business
+   case. This one does neither. It starts with the thing working.
+   ========================================================================== */
+:root{
+  --bg:#0c0e11; --bar:#14171c; --line:#262b33; --ink:#e9edf2; --dim:#9aa5b4;
+  --accent:#5ec8c0; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:400 16px/1.5 Inter,system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden}
+
+#film{height:100%;display:flex;flex-direction:column}
+
+/* ---- top bar: where you are, how far in ---- */
+.top{flex:0 0 auto;height:44px;display:flex;align-items:center;gap:14px;
+  padding:0 20px;border-bottom:1px solid var(--line);background:var(--bar)}
+.sec{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.cnt{font:400 12px/1 var(--mono);color:var(--dim)}
+.grow{flex:1}
+.ttl{font-size:13px;color:var(--dim)}
+#pbar{position:absolute;left:0;top:0;height:2px;background:var(--accent);width:0;transition:width .25s linear}
+.top{position:relative}
+
+/* ---- the stage: the screenshot is the whole point, so it gets the room ---- */
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
+  padding:18px 24px 10px;background:
+    radial-gradient(1200px 500px at 50% 0%, #11151a 0%, var(--bg) 70%)}
+#shot{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;
+  border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.55);
+  background:#f2f2ef;opacity:1;transition:opacity .22s ease}
+#shot.swap{opacity:0}
+
+/* ---- the caption ---- */
+.cap{flex:0 0 auto;min-height:104px;display:flex;align-items:center;
+  padding:16px 56px 20px;border-top:1px solid var(--line);background:var(--bar)}
+.cap p{margin:0;font-size:21px;line-height:1.46;max-width:1180px;
+  opacity:0;transform:translateY(5px);transition:opacity .3s ease,transform .3s ease}
+.cap p.on{opacity:1;transform:none}
+
+/* ---- transport ---- */
+.ctl{flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:9px 20px 13px;border-top:1px solid var(--line);background:var(--bg)}
+.ctl button,.seg button{background:#191d23;color:var(--ink);border:1px solid var(--line);
+  border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.ctl button:hover,.seg button:hover{border-color:var(--accent);color:var(--accent)}
+.ctl .pri{background:var(--accent);color:#06211f;border-color:var(--accent);font-weight:600;min-width:74px}
+.seg{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-left:1px solid var(--line);font-size:12px;padding:6px 10px}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:#1f3b39;color:var(--accent)}
+.scrub{display:flex;gap:2px;flex:1;min-width:150px;align-items:center;height:22px}
+.scrub button{flex:1;height:5px;padding:0;border:0;border-radius:3px;background:#262b33;min-width:0}
+.scrub button:hover{background:#44505f}
+.scrub button.seen{background:#35584f}
+.scrub button.now{background:var(--accent);height:9px}
+.hint{font:400 11px/1 var(--mono);color:#5d6673;white-space:nowrap}
+.dl{display:inline-flex;align-items:center;gap:6px;background:#191d23;border:1px solid var(--line);
+  border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.dl:hover{border-color:var(--accent);color:var(--accent)}
+.dl[hidden]{display:none}
+
+/* ---- read mode ---- */
+#doc{display:none;height:100%;overflow:auto}
+body.doc #film{display:none}
+body.doc #doc{display:block}
+.topdoc{position:sticky;top:0;z-index:5;background:var(--bar);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;padding:10px 22px}
+.topdoc button{background:#191d23;color:var(--ink);border:1px solid var(--line);
+  border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.topdoc button:hover{border-color:var(--accent);color:var(--accent)}
+#docbody{max-width:1120px;margin:0 auto;padding:30px 24px 90px}
+#docbody h1{font-size:30px;margin:0 0 6px}
+#docbody .lede{color:var(--dim);margin:0 0 30px;font-size:15px;max-width:740px}
+#docbody h2{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;
+  color:var(--accent);margin:40px 0 14px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.dshot{margin:0 0 30px}
+.dshot img{width:100%;display:block;border:1px solid var(--line);border-radius:8px;background:#f2f2ef}
+.dshot p{margin:11px 0 0;font-size:16px;line-height:1.5;color:var(--ink)}
+.dshot .num{font:400 11px/1 var(--mono);color:#5d6673;margin-right:9px}
+
+/* frame-render mode: the video is shot from this page, so a button in it would be a lie */
+body.shot .ctl{display:none}
+body.shot .cap p{transition:none}
+
+@media (max-height:800px){
+  .cap{min-height:88px;padding:12px 40px 16px}
+  .cap p{font-size:18px}
+  #stage{padding:12px 18px 8px}
+}
+@media (max-width:760px){
+  .cap{padding:12px 18px 16px} .cap p{font-size:16px}
+  .ctl{padding:8px 12px 12px} .hint{display:none}
+}
+</style></head><body>
+
+<div id="film">
+  <div class="top">
+    <div id="pbar"></div>
+    <span class="sec" id="sec"></span>
+    <span class="cnt" id="cnt"></span>
+    <span class="grow"></span>
+    <span class="ttl">Pursuit, relationship and forecast — working prototype</span>
+  </div>
+  <div id="stage"><img id="shot" alt=""></div>
+  <div class="cap"><p id="cap"></p></div>
+  <div class="ctl">
+    <button class="pri" id="pp">Pause</button>
+    <button id="prev">&larr;</button>
+    <button id="next">&rarr;</button>
+    <div class="seg" role="group" aria-label="Speed">
+      <button data-sp="1" aria-pressed="true">1&times;</button>
+      <button data-sp="1.5" aria-pressed="false">1.5&times;</button>
+      <button data-sp="2" aria-pressed="false">2&times;</button>
+    </div>
+    <div class="scrub" id="scrub"></div>
+    <span class="hint">space &middot; &larr; &rarr;</span>
+    <button id="snd" hidden>&#128266; Sound</button>
+    <button class="dl" hidden>&darr; MP4</button>
+    <button id="toDoc">Read it instead</button>
+  </div>
+</div>
+
+<div id="doc">
+  <div class="topdoc">
+    <button id="toFilm">&#9654; Play it</button>
+    <button class="dl" hidden>&darr; MP4</button>
+    <span class="grow"></span>
+    <span class="cnt" id="runl"></span>
+  </div>
+  <div id="docbody"></div>
+</div>
+
+<script>
+/* Screenshots of the running prototype. `n` is the file, `s` the section,
+   `c` the caption. Captured by scripting the real pages, never mocked up. */
+const SHOTS = [
+ {
+  "n": "s00.png",
+  "s": "The workbench",
+  "c": "The workbench. One screen for the whole book of work — plan, forecast, open pipeline, and the source of every figure on it."
+ },
+ {
+  "n": "s01.png",
+  "s": "The workbench",
+  "c": "Against plan, by cost centre. Actual or forecast, pipeline, what is on the books, the goal, and what is left to go and get."
+ },
+ {
+  "n": "s02.png",
+  "s": "The workbench",
+  "c": "The forecast grid: one row per project, broken out by cost centre, twelve months across. This shape is the reason the build exists."
+ },
+ {
+  "n": "s03.png",
+  "s": "The workbench",
+  "c": "Every cell names its own source under the figure. January and February read “Workday actual” — those months are closed, so they are read-only here."
+ },
+ {
+  "n": "s04.png",
+  "s": "The workbench",
+  "c": "Click any figure and the panel gives where it came from, how it gets here, when it updates, and what to do to change it."
+ },
+ {
+  "n": "s05.png",
+  "s": "The workbench",
+  "c": "A suggestion is a different source again, and it sits in the cell until a person accepts it. Nothing writes itself into the forecast."
+ },
+ {
+  "n": "s06.png",
+  "s": "The workbench",
+  "c": "The suggestions waiting for someone, with the evidence for each and who it is waiting on."
+ },
+ {
+  "n": "s07.png",
+  "s": "The workbench",
+  "c": "Open pursuits: probability, expected start, length, and how long each has been quiet."
+ },
+ {
+  "n": "s08.png",
+  "s": "A pursuit",
+  "c": "One pursuit. Status, probability, dates, both teams, the forecast it feeds, and every change anyone has made to it."
+ },
+ {
+  "n": "s09.png",
+  "s": "A pursuit",
+  "c": "Weighted value falls the longer nothing happens. The figure is computed from the last activity, never stored."
+ },
+ {
+  "n": "s10.png",
+  "s": "A pursuit",
+  "c": "Logging one contact restores it in full. The decay is a prompt, not a penalty."
+ },
+ {
+  "n": "s11.png",
+  "s": "A pursuit",
+  "c": "The pursuit’s own forecast, month by month, feeding the same grid as everything else."
+ },
+ {
+  "n": "s12.png",
+  "s": "The workbench",
+  "c": "Move the demo clock on a fortnight and everything computed from a date moves with it."
+ },
+ {
+  "n": "s13.png",
+  "s": "A person",
+  "c": "A person, assembled across Workday, Dataverse, HubSpot, Intapp and Graph. Each panel names the module behind it."
+ },
+ {
+  "n": "s14.png",
+  "s": "A person",
+  "c": "Activity comes from Microsoft Graph as counts of meetings and emails. Counts only — no subjects, no bodies, no content."
+ },
+ {
+  "n": "s15.png",
+  "s": "A person",
+  "c": "The relationship map, ranked by strength of tie, with the last touch and the source for each."
+ },
+ {
+  "n": "s16.png",
+  "s": "An organisation",
+  "c": "An organisation: how it exists across the systems, and its ties to other organisations."
+ },
+ {
+  "n": "s17.png",
+  "s": "An organisation",
+  "c": "Every contact the firm has at the account, each with the activity behind the score."
+ },
+ {
+  "n": "s18.png",
+  "s": "A campaign",
+  "c": "A campaign out of HubSpot and the pursuits it sourced, with the as-at date on the figure."
+ },
+ {
+  "n": "s19.png",
+  "s": "The workbench",
+  "c": "Every change anyone makes is logged with who made it, when, and the reason they typed."
+ },
+ {
+  "n": "s20.png",
+  "s": "The Ask",
+  "c": "The second front end, for people who will not come and read a screen. One decision at a time."
+ },
+ {
+  "n": "s21.png",
+  "s": "The Ask",
+  "c": "Each ask carries the evidence that produced it, three real options, and what each one does to the number."
+ },
+ {
+  "n": "s22.png",
+  "s": "The Ask",
+  "c": "Answer it and the figure moves. The queue says what changed and by how much, then hands over the next one."
+ },
+ {
+  "n": "s23.png",
+  "s": "The Ask",
+  "c": "An answer that implies a next step asks one more question, and drafts a hold in that person’s own calendar. It never sends."
+ },
+ {
+  "n": "s24.png",
+  "s": "The Ask",
+  "c": "The summary: what the answers so far have changed, and what is still open."
+ },
+ {
+  "n": "s25.png",
+  "s": "The Ask",
+  "c": "Plain questions, answered off the same figures the grid uses, with the source attached to the answer."
+ },
+ {
+  "n": "s26.png",
+  "s": "Two universes",
+  "c": "A practice leader gets exactly the same personal queue. Seniority does not replace your own book of work."
+ },
+ {
+  "n": "s27.png",
+  "s": "Two universes",
+  "c": "A leader also gets a second view with nobody’s work on it — only structural problems, each raised by a named watch with a threshold."
+ },
+ {
+  "n": "s28.png",
+  "s": "Two universes",
+  "c": "At firm level, five watches across six cost centres, ranked by the money at stake and capped at three."
+ }
+];
+
+/* Where the images live. Published, they are artifact assets; on disk they sit
+   beside this file. One map, so the page works in both places. */
+const ASSETS = {
+ "s00.png": "/_blob/94f68db0f37def509ede1cdcb69d7db3",
+ "s01.png": "/_blob/92224b5846948ee2d1a36017e332131c",
+ "s02.png": "/_blob/63dc45d879ee8e83475c36eee04fed95",
+ "s03.png": "/_blob/8b46090b38eda3687fc377a05d9b9d4e",
+ "s04.png": "/_blob/4803e9b5dcfa2e6f62803499a5717098",
+ "s05.png": "/_blob/63d9687dd55f93fc3a7c5f4043928c63",
+ "s06.png": "/_blob/afced0efa12715f13f51ada866f763b3",
+ "s07.png": "/_blob/3b2caedfeb4d783cbad0e951304ddd89",
+ "s08.png": "/_blob/08769345f2dbe7535e0304a67f391500",
+ "s09.png": "/_blob/b4ac289eb430d69f34af00389447cd22",
+ "s10.png": "/_blob/936e08586b129f76c8424f3150db808f",
+ "s11.png": "/_blob/c49d136dae9d65b017a79f4280931930",
+ "s12.png": "/_blob/e2e7f45c013866341514edde286b2748",
+ "s13.png": "/_blob/86e3fe3fb778d72bde26df14bdef0bc5",
+ "s14.png": "/_blob/1ccfc07cf029b21f549ed4feba61a886",
+ "s15.png": "/_blob/86f15fb9f7b546d91661bb883512ec2d",
+ "s16.png": "/_blob/57ca427642a7cd296300e20df45bf61b",
+ "s17.png": "/_blob/33f7a7131b16c9d37f24a7321affefa3",
+ "s18.png": "/_blob/6fd71123a32fca8d896e3f978b7cfadd",
+ "s19.png": "/_blob/01d0e1e0754b55e2c9adff3b82b82001",
+ "s20.png": "/_blob/83d44a2e92d5f5547835fc78ece59cfc",
+ "s21.png": "/_blob/b7e8a7503b1fd2f79aa85aa5266646bb",
+ "s22.png": "/_blob/3dc95fe6ba76abe3a91a6ef3185f351e",
+ "s23.png": "/_blob/37523826e11ddb235e6500ccf7aa229a",
+ "s24.png": "/_blob/1cb46788b5425d4069c250dbc238a0ce",
+ "s25.png": "/_blob/18df5467ff759d378f1485b226d6fb95",
+ "s26.png": "/_blob/15af906d6062cced5c3d40368763233c",
+ "s27.png": "/_blob/0301eb3d12b1b98ffbd236a7fa63f9fd",
+ "s28.png": "/_blob/fc00393543d289aa3b42a4ca25995e96"
+};
+const src = n => ASSETS[n] || ('shots/' + n);
+
+/* Timing is MEASURED FROM THE NARRATION, not guessed from a word count: each
+   hold is the lead-in, the recorded line, and the beat after it. The caption on
+   screen and the voice reading it therefore cannot drift apart, and the same
+   numbers drive the page, the MP4 and the audio track. */
+const HOLDS = [8796, 9887, 9701, 9527, 8830, 8714, 5777, 7321, 9597, 7832, 6671, 6996, 5858, 9550, 10049, 7159, 6868, 6102, 6369, 6566, 6683, 7379, 7507, 8912, 5812, 7333, 7426, 9283, 7820];
+const VOICE = {
+  url: '/_blob/4de29d9d13d5ae351daf2bfa312368be',
+  /* where each shot begins in the one continuous track */
+  starts: [0.0, 8.796, 18.683, 28.384, 37.911, 46.741, 55.455, 61.232, 68.553, 78.15, 85.982, 92.653, 99.649, 105.507, 115.057, 125.106, 132.265, 139.133, 145.235, 151.604, 158.17, 164.853, 172.232, 179.739, 188.651, 194.463, 201.796, 209.222, 218.505],
+  name: 'en_GB-cori-high'
+};
+const shotMs = i => HOLDS[i];
+const TOTAL = SHOTS.reduce((a, _, i) => a + shotMs(i), 0);
+const fmt = ms => { const t = Math.round(ms / 1000);
+  return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const upTo = i => SHOTS.slice(0, i).reduce((a, _, k) => a + shotMs(k), 0);
+
+let i = 0, playing = true, speed = 1, timer = null;
+const $ = id => document.getElementById(id);
+
+/* ---- the scrubber, one tick a shot ---- */
+$('scrub').innerHTML = SHOTS.map((s, k) =>
+  '<button data-go="' + k + '" title="' + k + '. ' + s.s + '" aria-label="Shot ' + (k + 1) + '"></button>').join('');
+
+function paint(){
+  const s = SHOTS[i];
+  const img = $('shot');
+  if(img.getAttribute('data-n') !== s.n){
+    img.classList.add('swap');
+    img.src = src(s.n);
+    img.setAttribute('data-n', s.n);
+    img.alt = s.s + ': ' + s.c;
+    img.onload = () => img.classList.remove('swap');
+    /* a cached image can be ready before onload is attached */
+    if(img.complete) img.classList.remove('swap');
+  }
+  $('sec').textContent = s.s;
+  $('cnt').textContent = (i + 1) + ' / ' + SHOTS.length + '  \u00b7  ' + fmt(upTo(i)) + ' / ' + fmt(TOTAL);
+  const cap = $('cap');
+  cap.classList.remove('on');
+  cap.textContent = s.c;
+  requestAnimationFrame(() => requestAnimationFrame(() => cap.classList.add('on')));
+  $('pbar').style.width = (upTo(i) / TOTAL * 100).toFixed(2) + '%';
+  [].forEach.call($('scrub').children, (b, k) => {
+    b.className = k === i ? 'now' : (k < i ? 'seen' : ''); });
+  /* preload the next frame so the cut is clean */
+  if(SHOTS[i + 1]) new Image().src = src(SHOTS[i + 1].n);
+}
+
+/* ---- the voiceover ----
+   When sound is on the audio element IS the clock: a timer running alongside a
+   media element drifts, and the drift is exactly what makes a voice sound like
+   it is describing the previous slide. Everything else falls back to timers. */
+let au = null, sound = false;
+function shotAt(t){ let k = 0;
+  while(k + 1 < VOICE.starts.length && t >= VOICE.starts[k + 1]) k++; return k; }
+function audio(){
+  if(au || !VOICE.url) return au;
+  au = new Audio(VOICE.url);
+  au.preload = 'auto';
+  au.addEventListener('timeupdate', () => {
+    if(!sound || !playing) return;
+    const k = shotAt(au.currentTime);
+    if(k !== i){ i = k; paint(); }
+  });
+  au.addEventListener('ended', () => { playing = false; setPlay(); });
+  au.addEventListener('error', () => { sound = false; setSound(); if(playing) tick(); });
+  return au;
+}
+function setSound(){ const b = $('snd'); if(!b) return;
+  b.textContent = sound ? '\u{1F50A} Sound on' : '\u{1F507} Sound';
+  b.setAttribute('aria-pressed', sound ? 'true' : 'false'); }
+function seekAudio(){ if(au && sound){ try{ au.currentTime = VOICE.starts[i]; }catch(e){} } }
+
+function stop(){ if(timer){ clearTimeout(timer); timer = null; } }
+function tick(){
+  stop();
+  if(!playing) return;
+  if(sound && au){ return; }        /* the audio is running the clock */
+  timer = setTimeout(() => {
+    if(i < SHOTS.length - 1){ i++; paint(); tick(); }
+    else { playing = false; setPlay(); }
+  }, shotMs(i) / speed);
+}
+function setPlay(){ $('pp').textContent = playing ? 'Pause' : (i >= SHOTS.length - 1 ? 'Replay' : 'Play'); }
+
+$('pp').onclick = () => {
+  if(!playing && i >= SHOTS.length - 1){ i = 0; paint(); seekAudio(); }
+  playing = !playing; setPlay();
+  if(sound && au){ playing ? au.play().catch(() => {}) : au.pause(); }
+  playing ? tick() : stop();
+};
+$('prev').onclick = () => { if(i > 0){ i--; paint(); seekAudio(); playing ? tick() : stop(); } };
+$('next').onclick = () => { if(i < SHOTS.length - 1){ i++; paint(); seekAudio(); playing ? tick() : stop(); } };
+$('scrub').onclick = e => { const b = e.target.closest('[data-go]'); if(!b) return;
+  i = +b.dataset.go; paint(); seekAudio(); playing ? tick() : stop(); };
+[].forEach.call(document.querySelectorAll('[data-sp]'), b => b.onclick = () => {
+  speed = +b.dataset.sp;
+  [].forEach.call(document.querySelectorAll('[data-sp]'), x =>
+    x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  if(au) au.playbackRate = speed;
+  if(playing) tick();
+});
+document.addEventListener('keydown', e => {
+  if(document.body.classList.contains('doc')){ if(e.key.toLowerCase() === 'd'){ toFilm(); } return; }
+  if(e.key === ' '){ e.preventDefault(); $('pp').click(); }
+  else if(e.key === 'ArrowRight'){ e.preventDefault(); $('next').click(); }
+  else if(e.key === 'ArrowLeft'){ e.preventDefault(); $('prev').click(); }
+  else if(e.key === 'Home'){ i = 0; paint(); seekAudio(); playing ? tick() : stop(); }
+  else if(e.key.toLowerCase() === 's'){ const b = $('snd'); if(b && !b.hidden) b.click(); }
+  else if(e.key.toLowerCase() === 'd'){ toDoc(); }
+});
+
+/* ---- read mode: the same shots and the same captions, scrollable ---- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function buildDoc(){
+  let html = '<h1>The system, shown</h1>' +
+    '<p class="lede">Every image below is a photograph of the running prototype, taken by a browser ' +
+    'that clicked the real controls. Nothing here is a mock-up, and all of the data in it is invented.</p>';
+  let sec = null;
+  SHOTS.forEach((s, k) => {
+    if(s.s !== sec){ sec = s.s; html += '<h2>' + esc(sec) + '</h2>'; }
+    html += '<figure class="dshot"><img loading="lazy" src="' + esc(src(s.n)) + '" alt="' + esc(s.c) + '">' +
+            '<p><span class="num">' + String(k + 1).padStart(2, '0') + '</span>' + esc(s.c) + '</p></figure>';
+  });
+  $('docbody').innerHTML = html;
+  $('runl').textContent = SHOTS.length + ' shots \u00b7 ' + fmt(TOTAL) + ' as a film';
+}
+function toDoc(){ playing = false; stop(); setPlay(); buildDoc();
+  document.body.classList.add('doc'); try{ window.scrollTo(0,0); }catch(e){} }
+function toFilm(){ document.body.classList.remove('doc'); paint(); }
+$('toDoc').onclick = toDoc;
+$('toFilm').onclick = toFilm;
+
+/* ---- the hook the frame renderer uses ----
+   The MP4 is shot from this page and asks it how long to hold each frame, so
+   the file and the page cannot drift apart. */
+window.__film = {
+  scenes: SHOTS.length,
+  lines: SHOTS.map(() => 1),
+  msFor: k => shotMs(k),
+  label: k => SHOTS[k].s + ' | ' + SHOTS[k].c.slice(0, 50),
+  shot(k){ playing = false; stop(); i = k; paint(); }
+};
+if(location.hash.indexOf('shot') >= 0){
+  document.body.classList.add('shot'); playing = false; stop();
+}
+
+/* ---- the downloadable copy ----
+   A plain <a download> silently does nothing inside the artifact viewer: a page
+   is never granted download permission. It goes through the downloads
+   capability instead, and the buttons stay hidden wherever that is absent. */
+/* The narrated cut. The silent one is still an asset if it is ever wanted,
+   but there is no reason to offer two files to someone who wants one. */
+const MP4 = {url:'/_blob/ffbaf36f105cf7059fa9c8ce132d7605',
+             name:'the-system-shown.mp4', label:'\u2193 MP4'};
+(async function(){
+  if(!MP4.url || !(window.claude && typeof window.claude.use === 'function')) return;
+  let dls = null;
+  try { dls = await window.claude.use('downloads'); } catch(e){ dls = null; }
+  if(!dls) return;
+  const btns = [].slice.call(document.querySelectorAll('.dl'));
+  const say = t => btns.forEach(b => { b.textContent = t; });
+  const rest = () => setTimeout(() => say(MP4.label), 2800);
+  btns.forEach(b => { b.hidden = false; });
+  let busy = false, cached = null;
+  btns.forEach(b => b.addEventListener('click', async function(){
+    if(busy) return; busy = true;
+    try{
+      if(!cached){ say('\u2193 fetching\u2026');
+        const r = await fetch(MP4.url);
+        if(!r.ok) throw new Error('http ' + r.status);
+        cached = await r.blob(); }
+      say('\u2193 saving\u2026');
+      await dls.save({filename: MP4.name, data: cached});
+      say('\u2713 saved'); rest();
+    }catch(err){
+      const code = err && err.code;
+      if(code === 'declined') say(MP4.label);
+      else if(code === 'host_unavailable'){ say('open in a browser'); rest(); }
+      else if(code === 'rate_limited'){ say('\u2193 try again'); rest(); }
+      else { say('\u2193 MP4 \u00b7 failed'); rest(); }
+    }finally{ busy = false; }
+  }));
+})();
+
+/* Sound starts off: a page that speaks the moment it opens is a page people
+   close. The button is a user gesture, which is also the only way a browser
+   will let the audio start at all. */
+if(VOICE.url){
+  const b = $('snd');
+  b.hidden = false; setSound();
+  b.onclick = () => {
+    sound = !sound; setSound();
+    if(sound){
+      const a = audio();
+      a.playbackRate = speed;
+      try{ a.currentTime = VOICE.starts[i]; }catch(e){}
+      if(playing){ stop(); a.play().catch(() => { sound = false; setSound(); tick(); }); }
+    } else {
+      if(au) au.pause();
+      if(playing) tick();
+    }
+  };
+}
+
+paint();
+setPlay();
+tick();
+</script></body></html>

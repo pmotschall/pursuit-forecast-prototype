@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Ask — an alternative front end</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================================
+   A DIFFERENT BET FROM THE WORKBENCH.
+
+   The workbench is a provenance ledger: dense tables, every figure justified,
+   built for a leader at a desk interrogating numbers. The system both of these
+   replace died for one reason: partners would not type. So this front end never
+   asks anyone to come and read. It brings a short queue of small decisions to
+   them, one at a time, with the evidence attached and the answer drafted.
+
+   THREE THINGS MAKE IT WORK, and each is a decision worth defending:
+
+   1. AN ANSWER THAT CHANGES NOTHING IS THEATRE. Confirming that a relationship
+      is still strong does nothing by itself. So an answer that implies a next
+      touch is followed by one more question - when - and the result is written
+      into the person's own Outlook as an invitation or a task. The system does
+      not keep a reminder list nobody looks at; it puts the reminder where the
+      person already lives. That is a WRITE scope on their calendar, which is a
+      serious escalation from reading headers, and it is called out as such.
+
+   2. A LEADER HAS TWO UNIVERSES, NOT ONE RANK. The naive version of this gives
+      a group leader every ask from everyone beneath them, which is how a queue
+      becomes a thing nobody opens. The version here gives every person TWO
+      views, and they work differently:
+
+        MY UNIVERSE   identical for everyone, from the newest manager to the
+                      head of the firm. Your own pursuits, your own contacts,
+                      your reports' stalled work, and the clients you brought
+                      in. A practice leader has clients like anyone else and is
+                      asked about them like anyone else.
+
+        MY PRACTICE   only for whoever leads a cost centre, a group or the firm,
+        / GROUP       and it does NOT contain the asks of the people below. It
+        / THE FIRM    contains a short, capped, ranked set of structural asks,
+                      and each one exists only because a named WATCH is firing
+                      on live numbers. When nothing fires there is no ask, and
+                      the screen shows every watch and its current reading, so
+                      an empty page is evidence rather than silence.
+
+      No operational ask ever travels upward. A leader learns about one stalled
+      pursuit only if it is their own, their report's, or their client.
+
+   3. THE WATCHES ARE THE PRODUCT. A queue can only ask what somebody taught it
+      to notice, so the rules are written out, named, shown with their current
+      readings and thresholds, and recomputed from the same numbers the summary
+      uses - including the answers given minutes earlier by the people below.
+      Close a pursuit in your own universe and your practice leader's
+      concentration watch moves while they are looking at it.
+
+   4. THE SUMMARY IS SCOPED THE SAME WAY, by both axes: your own book under My
+      universe, your cost centres plus the watch board under the other.
+   ========================================================================== */
+:root{
+  --bg:#f4f2ef; --card:#ffffff; --ink:#1b1a18; --quiet:#6c6762; --line:#e0dcd6;
+  --accent:#0b6b63; --soft:#e8f1ef; --warm:#fdf6ec; --edge:#d8d2ca;
+  --s1:#257de0; --s2:#f47230; --good:#1d6b3f; --crit:#a32020; --warn:#8a6d00;
+  --display:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17161a; --card:#201f24; --ink:#eceae6; --quiet:#a19c95; --line:#343239;
+  --accent:#49b9ad; --soft:#1d3a37; --warm:#2a241c; --edge:#3d3a42;
+  --s1:#6fa8ec; --s2:#f08a4b; --good:#6cc48c; --crit:#e8736b; --warn:#d6b24a;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--display);-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.hin{max-width:760px;margin:0 auto;padding:11px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mark{font-weight:700;letter-spacing:-.01em;font-size:16px}
+.mark em{font-style:normal;color:var(--accent)}
+.grow{flex:1}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.tabs button{border:0;background:transparent;color:var(--quiet);border-radius:999px;padding:5px 13px;font-size:13.5px;font-weight:500}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.tabs button .ct{display:inline-block;margin-left:5px;font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+.lvl{max-width:760px;margin:0 auto;padding:0 18px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lvl .lbl{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--quiet);font-weight:600;margin-right:2px}
+.lvl button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 11px;
+  font-size:13px;color:var(--quiet)}
+.lvl button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+.who{font-size:12.5px;color:var(--quiet)}
+main{max-width:760px;margin:0 auto;padding:20px 18px 120px}
+
+.meter{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.track{flex:1;height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s ease}
+.mlab{font-size:13px;color:var(--quiet);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.ask{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:21px 22px 17px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.04)}
+.kind{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0 0 9px}
+.kind .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.kind.str{color:var(--s2)} .kind.org{color:var(--s1)} .kind.tm{color:var(--warn)}
+.ask h2{margin:0 0 6px;font-size:21px;line-height:1.3;letter-spacing:-.01em;font-weight:600}
+.ask .ctx{margin:0 0 15px;color:var(--quiet);font-size:14.5px}
+.ask .ctx a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--soft)}
+
+.ev{background:var(--warm);border:1px solid var(--edge);border-radius:10px;padding:12px 15px;margin:0 0 16px}
+.ev .src{font-size:11.5px;color:var(--quiet);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:0 0 5px}
+.ev blockquote{margin:0;font-size:14.5px;line-height:1.55}
+.ev .num{font:13px var(--mono);color:var(--quiet);margin-top:7px}
+
+.draft{border:1px solid var(--line);border-radius:10px;margin:0 0 16px;overflow:hidden}
+.draft .dh{background:var(--soft);padding:7px 13px;font-size:11.5px;font-weight:600;
+  letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.draft textarea{width:100%;border:0;padding:13px;font:15px/1.55 var(--display);
+  background:var(--card);color:var(--ink);resize:vertical;min-height:74px;display:block}
+.draft textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
+
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--card);
+  border:1.5px solid var(--line);border-radius:11px;padding:12px 14px;color:var(--ink);
+  transition:border-color .12s,background .12s}
+.opt:hover,.opt:focus-visible{border-color:var(--accent);background:var(--soft);outline:0}
+.opt .key{flex:0 0 22px;height:22px;border:1px solid var(--edge);border-radius:5px;
+  display:grid;place-items:center;font:11.5px var(--mono);color:var(--quiet)}
+.opt .lab{flex:1;font-size:15px;font-weight:500}
+.opt .sub{display:block;font-size:12.5px;color:var(--quiet);font-weight:400;margin-top:1px}
+.opt.primary{border-color:var(--accent);background:var(--soft)}
+.opt.ghost{border-style:dashed}
+.opt.ghost .lab{font-weight:400;color:var(--quiet)}
+
+/* the follow-through step: the answer landed, now when */
+.fol{background:var(--soft);border:1px solid var(--accent);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+.fol .done{font-size:13.5px;color:var(--accent);font-weight:600;margin:0 0 3px;
+  display:flex;align-items:center;gap:7px}
+.fol h3{margin:0 0 4px;font-size:18px;font-weight:600}
+.fol p{margin:0 0 13px;font-size:13.5px;color:var(--quiet)}
+.ol{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--s1);border:1px solid var(--s1);border-radius:999px;padding:1px 8px}
+
+.foot{display:flex;gap:14px;align-items:center;margin:13px 0 0;font-size:12.5px;color:var(--quiet)}
+.foot button{background:none;border:0;color:var(--quiet);text-decoration:underline;padding:0;font-size:12.5px}
+.foot button:hover{color:var(--accent)}
+
+.done2{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px 24px;text-align:center}
+.done2 .big{font-size:34px;margin:0 0 4px}
+.done2 h2{margin:0 0 6px;font-size:20px}
+.done2 p{margin:0 auto 14px;color:var(--quiet);max-width:46ch;font-size:14.5px}
+.held{background:var(--warm);border:1px dashed var(--edge);border-radius:11px;padding:12px 15px;
+  margin:14px 0 0;font-size:13.5px;color:var(--quiet);text-align:left}
+.held b{color:var(--ink)}
+
+.lede{font-size:18px;line-height:1.55;margin:0 0 18px}
+.lede b{font-weight:600}
+.rowset{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 0;margin:0 0 16px}
+.r{display:flex;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid var(--line)}
+.r:last-child{border-bottom:0}
+.r .nm{flex:0 0 150px;font-size:14px;font-weight:500}
+.r .nm span{display:block;font-size:11.5px;color:var(--quiet);font-weight:400}
+.r .bar{flex:1;height:22px;position:relative;background:var(--line);border-radius:4px;overflow:hidden}
+.r .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--s1);border-radius:4px}
+.r .bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
+.r .val{flex:0 0 112px;text-align:right;font:13.5px var(--mono);font-variant-numeric:tabular-nums}
+.r .val span{display:block;font-size:11.5px;color:var(--quiet)}
+.legend{font-size:12.5px;color:var(--quiet);margin:-8px 0 18px;display:flex;gap:16px;flex-wrap:wrap}
+.legend b{display:inline-flex;align-items:center;gap:6px;font-weight:400}
+.legend b i{width:11px;height:11px;border-radius:3px;background:var(--s1);display:inline-block}
+.legend b u{width:2px;height:13px;background:var(--ink);display:inline-block;text-decoration:none}
+
+h3.sec{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--quiet);margin:24px 0 10px;font-weight:600}
+.item{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px 16px;margin:0 0 8px}
+.item b{font-size:14.5px;font-weight:600;display:block}
+.item p{margin:3px 0 0;font-size:13.5px;color:var(--quiet)}
+.item .tags{margin-top:7px;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tag.good{color:var(--good);border-color:var(--good)}
+.tag.crit{color:var(--crit);border-color:var(--crit)}
+.tag.warn{color:var(--warn);border-color:var(--warn)}
+.tag.ol{color:var(--s1);border-color:var(--s1)}
+
+.qbox{display:flex;gap:8px;margin:0 0 14px}
+.qbox input{flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:11px;
+  padding:13px 15px;font:15px var(--display);color:var(--ink)}
+.qbox input:focus{outline:0;border-color:var(--accent)}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 16px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--quiet)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.answer{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:0 var(--r) var(--r) 0;padding:16px 18px;margin:0 0 12px}
+.answer .a{font-size:17px;line-height:1.5;margin:0 0 8px;font-weight:500}
+.answer .b{font-size:13.5px;color:var(--quiet);margin:0}
+
+.trade{background:var(--card);border:1px dashed var(--edge);border-radius:var(--r);padding:18px 20px;margin:26px 0 0}
+.trade h3{margin:0 0 10px;font-size:15px}
+.trade dl{margin:0;display:grid;grid-template-columns:1fr;gap:12px}
+.trade dt{font-weight:600;font-size:14px}
+.trade dd{margin:2px 0 0;font-size:13.5px;color:var(--quiet)}
+.trade a{color:var(--accent)}
+.also{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 0}
+.also a{flex:1 1 220px;background:var(--card);border:1px solid var(--line);border-radius:11px;
+  padding:12px 14px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500}
+.also a:hover{border-color:var(--accent);background:var(--soft)}
+.also a span{display:block;font-size:12.5px;color:var(--quiet);font-weight:400;margin-top:2px}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;background:var(--ink);
+  color:var(--bg);padding:11px 18px;border-radius:999px;font-size:14px;z-index:40;
+  box-shadow:0 6px 24px rgba(0,0,0,.2);max-width:90vw}
+kbd{font:11.5px var(--mono);border:1px solid var(--edge);border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--quiet)}
+/* the second control row: which universe you are in */
+.lvl.two{padding-bottom:12px}
+.lvl.two button[disabled]{opacity:.45;cursor:not-allowed}
+.lvl.two button[disabled]:hover{background:var(--card);border-color:var(--line);color:var(--quiet)}
+
+/* THE WATCH BOARD. Every rule in scope, firing or not, with its reading. This
+   is what makes an empty structural queue readable: you can see the five things
+   that were checked and what each one currently says. */
+.wb{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:0 0 10px;text-align:left}
+.w{display:flex;gap:13px;padding:13px 16px;border-bottom:1px solid var(--line);align-items:flex-start}
+.w:last-child{border-bottom:0}
+.w .st{flex:0 0 66px;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding-top:3px}
+.w.on .st{color:var(--s2)} .w.off .st{color:var(--good)}
+.w .wn{flex:1;font-size:14px;font-weight:600}
+.w .wr{display:block;font-size:13px;color:var(--quiet);font-weight:400;margin-top:3px}
+.w .wr b{color:var(--ink);font-weight:600}
+.w .wt{display:block;font:11.5px var(--mono);color:var(--quiet);margin-top:4px}
+.below{background:var(--card);border:1px dashed var(--edge);border-radius:11px;padding:11px 15px;
+  margin:10px 0 0;font-size:13px;color:var(--quiet);text-align:left}
+.below b{color:var(--ink)}
+.below button{background:none;border:0;color:var(--accent);text-decoration:underline;font-size:13px;padding:0}
+.strip{font-size:12.5px;color:var(--quiet);margin:0 0 16px}
+.strip b{color:var(--ink);font-weight:600}
+
+@media (max-width:620px){
+  main{padding:16px 13px 120px}
+  .ask{padding:17px 16px 13px;border-radius:12px}
+  .ask h2{font-size:19px}
+  .opt .key{display:none}
+  .r{flex-wrap:wrap;gap:8px}
+  .r .nm{flex:1 1 100%}
+  .r .val{flex:0 0 auto;text-align:left}
+  .r .bar{flex:1 1 100%}
+  .who{display:none}
+}
+</style></head><body>
+
+<header>
+  <div class="hin">
+    <span class="mark">The&nbsp;<em>Ask</em></span>
+    <div class="grow"></div>
+    <div class="tabs" role="tablist" aria-label="Where to be">
+      <button role="tab" id="t-queue" aria-selected="true" data-tab="queue">Asks<span class="ct" id="qct"></span></button>
+      <button role="tab" id="t-digest" aria-selected="false" data-tab="digest">Summary</button>
+      <button role="tab" id="t-ask" aria-selected="false" data-tab="ask">Ask anything</button>
+    </div>
+  </div>
+  <div class="lvl" id="lvl"></div>
+  <div class="lvl two" id="vw"></div>
+</header>
+
+<main id="main" role="tabpanel" aria-live="polite"></main>
+<div class="sr" id="live" aria-live="assertive"></div>
+<script>
+const WORKBENCH = 'https://claude.ai/artifact/17B2y4SCXDzN5PMkZVZLUW';
+const CODEBROWSER = 'https://claude.ai/artifact/5i1yitH9v5TQ8YXWDEA6W2';
+const TODAY = '8 March 2027';
+const QTR = 'Q1';          /* the live quarter on the demo clock */
+const ORG_CAP = 3;         /* the limit on a leader's structural queue */
+
+/* ===========================================================================
+   WHO IS LOOKING, AND WHICH OF THEIR TWO UNIVERSES.
+
+   `who` is a person. `view` is 'mine' or 'org'. Everybody has 'mine' and it
+   behaves identically for all of them; only somebody who leads something has
+   'org', and 'org' is a different kind of queue rather than a wider one.
+
+   ENTERPRISE NOTE. In Dataverse this is not a dropdown. `who` is the signed-in
+   user, `reports` comes from the Workday supervisory organisation, and `leads`
+   comes from cost-centre ownership. The dropdown exists so one person can see
+   all four seats in a demo; shipping it would be a data leak.
+   ========================================================================= */
+const WHO = [
+  {k:'ortega', nm:'M. Ortega', role:'Senior manager', cc:'410',
+   reports:['L. Okafor','D. Alvarez','J. Park'], leads:null},
+  {k:'iyer',   nm:'R. Iyer',   role:'Practice leader', cc:'410',
+   reports:['M. Ortega','S. Vance'],
+   leads:{lvl:'prac', at:'410 Forensic Accounting', short:'410'}},
+  {k:'novak',  nm:'P. Novak',  role:'Group leader', cc:'430',
+   reports:['R. Iyer','S. Chen','J. Haig'],
+   leads:{lvl:'grp', at:'Disputes and Investigations', short:'the group'}},
+  {k:'firm',   nm:'Firm leadership', role:'', cc:null, reports:[],
+   leads:{lvl:'firm', at:'all six cost centres', short:'the firm'}}
+];
+const LVL_ORDER = ['prac','grp','firm'];
+let who = 'ortega', view = 'mine';
+const me = () => WHO.find(x => x.k === who);
+const leads = () => me().leads;
+const orgLvl = () => (leads() || {}).lvl;
+
+const CC = [
+  {code:'410',name:'Forensic Accounting',group:'Disputes and Investigations',lead:'R. Iyer',
+   goal:900,won:540,pipe:180,q1g:225,q1b:236,
+   clients:{'Sable Insurance Group':115,'Trellis Foods':52,'Vantage Payments':13}},
+  {code:'420',name:'Data Analytics',group:'Disputes and Investigations',lead:'S. Chen',
+   goal:780,won:540,pipe:280,q1g:195,q1b:188,
+   clients:{'Meridian Steel Corp':150,'Northwind Logistics':130}},
+  {code:'430',name:'Economic Damages',group:'Disputes and Investigations',lead:'P. Novak',
+   goal:960,won:460,pipe:420,q1g:240,q1b:222,
+   clients:{'Northwind Logistics':240,'Harborline Health System':180}},
+  {code:'440',name:'Investigations',group:'Disputes and Investigations',lead:'J. Haig',
+   goal:600,won:180,pipe:90,q1g:145,q1b:87,
+   clients:{'Pinefield Mutual':50,'Ardent Rail':40}},
+  {code:'510',name:'Construction',group:'Advisory',lead:'T. Reyes',
+   goal:540,won:395,pipe:200,q1g:135,q1b:140,
+   clients:{'Caldera Infrastructure':115,'Harbor Point JV':85}},
+  {code:'520',name:'Valuation',group:'Advisory',lead:'K. Osei',
+   goal:420,won:150,pipe:80,q1g:105,q1b:71,
+   clients:{'Lennox Brands':45,'Meridian Steel Corp':35}}
+];
+const ccOf = code => CC.find(c => c.code === code) || {};
+
+/* A person's book. Deliberately NOT a personal goal: goals are set on a cost
+   centre, not on a human, and the workbench says the same thing when you drop it
+   to an individual. Showing somebody a personal target here would contradict it. */
+const BOOK = {
+  'M. Ortega': {won:165,pipe:95,cc:'410'},
+  'L. Okafor': {won:95, pipe:40,cc:'410'},
+  'D. Alvarez':{won:120,pipe:25,cc:'410'},
+  'J. Park':   {won:85, pipe:30,cc:'420'},
+  'R. Iyer':   {won:110,pipe:15,cc:'410'},
+  'S. Vance':  {won:50, pipe:5, cc:'410'},
+  'P. Novak':  {won:240,pipe:130,cc:'430'},
+  'S. Chen':   {won:300,pipe:150,cc:'420'},
+  'J. Haig':   {won:60, pipe:20,cc:'440'}
+};
+
+const PURSUIT = {
+  'P-20418':{name:'Meridian Steel, patent damages', client:'Meridian Steel Corp', owner:'P. Novak',
+    stage:'In delivery', est:935, runs:'January to October 2027'},
+  'P-20455':{name:'Harborline Health, FCPA investigation', client:'Harborline Health System',
+    owner:'M. Ortega', stage:'In delivery', est:765, runs:'January to August 2027'},
+  'P-20470':{name:'Pinefield Mutual, reserve adequacy review', client:'Pinefield Mutual',
+    owner:'R. Iyer', stage:'In delivery', est:480, runs:'February to September 2027'},
+  'P-20610':{name:'Northwind Logistics, antitrust damages', client:'Northwind Logistics',
+    owner:'P. Novak', stage:'Open pursuit', est:510, prob:75, runs:'from May 2027, 7 months', startsM:5},
+  'P-20622':{name:'Sable Insurance, claims review', client:'Sable Insurance Group',
+    owner:'M. Ortega', stage:'Open pursuit', est:300, prob:38, runs:'from June 2027, 5 months', startsM:6},
+  'P-20641':{name:'Vantage Payments, AML lookback', client:'Vantage Payments',
+    owner:'D. Alvarez', stage:'Open pursuit', est:260, prob:5, runs:'from January 2028', startsM:13}
+};
+
+/* ===========================================================================
+   THE ASKS.
+
+   `scope` decides which of a person's two universes an ask belongs to, and it
+   is the whole argument of this design:
+
+     own        MY UNIVERSE. The person who owns the work. Never travels upward.
+     team       MY UNIVERSE. Their manager, because it has stalled or needs a
+                decision the owner cannot take alone.
+     origin     MY UNIVERSE. Whoever brought the client in, however senior. A
+                practice leader's own clients are their own business, not their
+                practice's reporting.
+     structural MY PRACTICE / GROUP / FIRM. Not about any one pursuit: coverage,
+                a quarter that can no longer be made, a concentration nobody has
+                noticed. Raised ONLY by a firing watch, ranked, and capped.
+
+   `unless` makes an ask disappear when another one is answered, which is how a
+   manager's "your report has not replied" ask closes itself the moment the
+   report replies - without anybody being told twice.
+
+   An ask with `follow` does not end when answered. The answer lands, and then
+   one more question asks WHEN, and writes the result into Outlook.
+   ========================================================================= */
+const FOLLOW_BECK = {
+  q:'When will you see him?',
+  why:'A confirmed 5 that produces no next touch is how he got to 109 days quiet in the first place.',
+  opts:[
+    {k:'1',lab:'Invite him to the Forensic Accounting roundtable',
+     sub:'22 April, Chicago. Draft invitation in your Outlook now.',out:'invite',
+     ol:'Calendar invitation drafted · Alan Beck · Forensic Accounting roundtable, 22 April'},
+    {k:'2',lab:'Email him this week',sub:'Outlook task, due Friday 12 March.',out:'email',
+     ol:'Outlook task · email Alan Beck · due Fri 12 March'},
+    {k:'3',lab:'No reminder',sub:'He is in hand. Nothing is written to your calendar.',out:'none'}
+  ]
+};
+
+const ASKS = [
+  /* ================= M. Ortega, senior manager ================= */
+  {id:'a1', scope:'own', owner:'M. Ortega', kind:'Money moves', mins:0.5, pid:'P-20418',
+   q:'Move $50K of analytics work out of May?',
+   ctx:'On <b>Meridian Steel, patent damages</b>. The client said so on the scope review; nobody has told the forecast yet.',
+   ev:{src:'Transcript, scope review, 3 March',
+       quote:'“We will push the analytics workstream to June. Our data team is tied up with the mill commissioning until the end of May.”',
+       num:'420 Data Analytics · May 2027 · $65K → $15K, and June $45K → $95K'},
+   opts:[{k:'1',lab:'Yes, move it',sub:'Updates May and June, leaves the estimate alone',out:'moved'},
+         {k:'2',lab:'Move it, but only half',sub:'$25K instead of $50K',out:'moved-half'},
+         {k:'3',lab:'No, the forecast is right',sub:'Records why, and stops asking',out:'rejected'}]},
+
+  {id:'a2', scope:'own', owner:'M. Ortega', kind:'Going quiet', mins:0.5, pid:'P-20622',
+   q:'Is Sable still live?',
+   ctx:'<b>Sable Insurance, claims review</b> is marked Warm at $300K. Nothing has happened for 49 days, so the probability has fallen on its own from 50% to 38%. It is also two thirds of your practice’s entire open pipeline, which is why R. Iyer is being asked a different question about it.',
+   ev:{src:'Last activity, 18 January',quote:'Scoping note emailed to Omar Haddad. No reply since.',
+       num:'Weighted value has dropped $36K while nobody was looking'},
+   opts:[{k:'1',lab:'Still live, I will chase this week',sub:'Resets the clock and puts it back to 50%',out:'chasing',
+          follow:{q:'When will you chase it?',
+            why:'“This week” has been the answer for seven weeks. A date is the only part of this that changes anything.',
+            opts:[
+              {k:'1',lab:'Call Omar Haddad on Tuesday',sub:'Outlook task, due Tue 10 March, with the scoping note attached.',out:'call',
+               ol:'Outlook task · call Omar Haddad at Sable · due Tue 10 March'},
+              {k:'2',lab:'Hold 30 minutes on Thursday',sub:'Blocks the time in your calendar to write the follow up.',out:'hold',
+               ol:'Calendar hold · 30 min, Thu 12 March · Sable follow up'},
+              {k:'3',lab:'No reminder',sub:'Nothing written. The clock resets anyway.',out:'none'}]}},
+         {k:'2',lab:'Down to Qualifying',sub:'Drops it to 25% honestly rather than letting it drift',out:'downgraded'},
+         {k:'3',lab:'Dead, close it',sub:'Takes $300K out of the pipeline',out:'closed'}]},
+
+  {id:'a4', scope:'own', owner:'M. Ortega', kind:'Draft ready', mins:1, pid:'P-20455',
+   q:'Send this to Marcus Lau?',
+   ctx:'He asked for the outstanding data request list on <b>Harborline Health</b> two days ago and has not had it. The next step was drafted from his email.',
+   ev:{src:'Email from M. Lau, 6 March',
+       quote:'“Can you send over what is still outstanding from the data request? I want to chase internal audit before Friday.”',
+       num:'Next step on P-20455 · due 10 March · owner L. Okafor'},
+   draft:'Send M. Lau the outstanding data request list. He asked on 6 March and has not had it; he wants to chase internal audit before Friday.',
+   opts:[{k:'1',lab:'Looks right, keep it',sub:'Saves it as written and marks it hand-checked',out:'kept',
+          follow:{q:'Put it in your day?',
+            why:'He wants it before Friday, and the next step is dated 10 March. Those are two different promises.',
+            opts:[
+              {k:'1',lab:'Task for tomorrow morning',sub:'Outlook task, due Mon 9 March, ahead of the dated next step.',out:'task',
+               ol:'Outlook task · send M. Lau the outstanding data list · due Mon 9 March'},
+              {k:'2',lab:'No reminder',sub:'The next step is enough.',out:'none'}]}},
+         {k:'2',lab:'Keep my edit',sub:'Saves what is in the box above',out:'edited'},
+         {k:'3',lab:'Not mine, reassign',sub:'Sends it to L. Okafor',out:'reassigned'}]},
+
+  {id:'a6', scope:'own', owner:'M. Ortega', kind:'Confirm a score', mins:0.5,
+   q:'Priya Raman went from 4 to 5 on her own. Is that right?',
+   ctx:'Partner at <b>Haldane Price</b>, co-counsel with us on Harborline. You hold the relationship. The system raised the baseline last Monday and nobody has looked at it since.',
+   ev:{src:'Calculated from activity, raised 2 March',
+       quote:'3 meetings and 22 emails in six weeks, two of them with her introducing us to her own client. Last touch 4 days ago.',
+       num:'Baseline 4 → 5 of 5 · raised by the nightly job, not by a person'},
+   opts:[{k:'1',lab:'Yes, she is a 5',sub:'Confirms it, then asks what you will do with it',out:'raman-yes',
+          follow:{q:'Do something with it?',
+            why:'A 5 is worth something only while it is warm. The six weeks that produced this score were six weeks of her doing the work.',
+            opts:[
+              {k:'1',lab:'Invite her to the roundtable',sub:'22 April, Chicago. Draft invitation in your Outlook now.',out:'raman-invite',
+               ol:'Calendar invitation drafted · Priya Raman · Forensic Accounting roundtable, 22 April'},
+              {k:'2',lab:'Ask her about her own client',sub:'Outlook task, due Thu 11 March. She introduced them in February.',out:'raman-task',
+               ol:'Outlook task · follow up Priya Raman on her client introduction · due Thu 11 March'},
+              {k:'3',lab:'No reminder',sub:'Nothing written to your calendar.',out:'none'}]}},
+         {k:'2',lab:'No, hold her at 4',sub:'Your figure wins and the baseline keeps moving underneath',out:'raman-no'},
+         {k:'3',lab:'Ask me later',sub:'Back in the queue next week',out:'raman-later'}]},
+
+  {id:'b1', scope:'team', owner:'L. Okafor', mgr:'M. Ortega', kind:'Your team', mins:0.5,
+   q:'L. Okafor has not touched three forecasts in 40 days.',
+   ctx:'All three are on <b>Harborline Health</b>, which she runs day to day. The months are rolling forward on run rate because nobody has said otherwise.',
+   ev:{src:'Forecast lines, 410 Forensic Accounting',
+       quote:'Last hand entry 27 January. Three lines, $218K between them, all still spreading on run rate.',
+       num:'Run rate is a guess the system makes when nobody tells it anything'},
+   opts:[{k:'1',lab:'Ask her, with the three lines attached',sub:'Sends her an ask of her own rather than a chase from you',out:'asked',
+          follow:{q:'Follow it up yourself?',
+            why:'An ask she can ignore is not a plan. A date in your calendar is.',
+            opts:[
+              {k:'1',lab:'Check back Friday',sub:'Outlook task, due Fri 12 March.',out:'check',
+               ol:'Outlook task · check L. Okafor’s three Harborline lines · due Fri 12 March'},
+              {k:'2',lab:'Raise it at the Monday one to one',sub:'Adds it to the agenda item already in your calendar.',out:'agenda',
+               ol:'Outlook · added to the agenda of your 1:1 with L. Okafor, Mon 9 March'},
+              {k:'3',lab:'No reminder',sub:'The ask is with her.',out:'none'}]}},
+         {k:'2',lab:'Run rate is fine here',sub:'Records that the spread is deliberate, and stops asking',out:'runrate'},
+         {k:'3',lab:'I will do them myself',sub:'Moves the three lines to you',out:'took-lines'}]},
+
+  {id:'b2', scope:'team', owner:'D. Alvarez', mgr:'M. Ortega', kind:'Your team', mins:0.5, pid:'P-20641',
+   q:'Vantage has sat at 5% since September. Work it or close it?',
+   ctx:'<b>D. Alvarez</b> owns it. Two emails, no reply, expected start January 2028. It contributes nothing to this year and has been decaying since it was opened.',
+   ev:{src:'P-20641, Vantage Payments',
+       quote:'Opened 4 September. Two emails sent, neither answered. No meeting ever held. Probability at the 5% floor since 12 November.',
+       num:'$260K face value · $13K weighted · outside 2027 entirely'},
+   opts:[{k:'1',lab:'Close it',sub:'Takes it off her list and out of the pipeline',out:'closed-v'},
+         {k:'2',lab:'Give her a route in',sub:'Theo Mbeki is the only contact; nobody senior has tried',out:'route',
+          follow:{q:'Who makes the introduction?',
+            why:'Telling someone to try harder on a cold account is not a route in.',
+            opts:[
+              {k:'1',lab:'I will ask Alan Beck',sub:'He sits on two boards in payments. Outlook task for Tuesday.',out:'beck-intro',
+               ol:'Outlook task · ask Alan Beck for a route into Vantage · due Tue 10 March'},
+              {k:'2',lab:'No reminder',sub:'She will find her own way in.',out:'none'}]}},
+         {k:'3',lab:'Leave it, it is harmless',sub:'Records the judgement. It stays at 5%.',out:'left'}]},
+
+  /* ================= R. Iyer, practice leader of 410 =================
+     Her personal universe is built from exactly the same four scopes as
+     M. Ortega's. Leading a practice adds a second view; it does not change
+     this one, and it does not excuse her from it. */
+  {id:'i1', scope:'own', owner:'R. Iyer', kind:'Money moves', mins:0.5, pid:'P-20470',
+   q:'Pinefield’s phase two slips six weeks. Move $90K?',
+   ctx:'On <b>Pinefield Mutual, reserve adequacy review</b>, which you run. Their actuarial team confirmed the delay on Thursday. The forecast still has phase two starting in April.',
+   ev:{src:'Call notes, 5 March',
+       quote:'“Our reserving committee does not sign off the methodology until the second week of May, so there is no point you starting phase two before that.”',
+       num:'410 Forensic Accounting · April $90K → $0K, June $40K → $130K'},
+   opts:[{k:'1',lab:'Yes, move it to June',sub:'April empties, June takes it. The estimate is unchanged.',out:'pine-move'},
+         {k:'2',lab:'Split it across May and June',sub:'$45K each, in case the committee is early',out:'pine-split'},
+         {k:'3',lab:'Leave April alone',sub:'Records that you expect them to be late to their own deadline',out:'pine-keep'}]},
+
+  {id:'i2', scope:'own', owner:'R. Iyer', kind:'Confirm a score', mins:0.5,
+   q:'Rosa Delgado has slipped from 4 to 3. Accept it?',
+   ctx:'General Counsel’s deputy at <b>Harborline Health</b>, an account billing $765K this year. You hold her. The drop is decay, not anything she did.',
+   ev:{src:'Calculated from activity, lowered 1 March',
+       quote:'3 meetings and 18 emails in total, but the last touch was 71 days ago. Everything recent on this account has gone through M. Ortega and L. Okafor.',
+       num:'Baseline 4 → 3 of 5 · the account is in delivery and she is not in the room'},
+   opts:[{k:'1',lab:'Accept the 3, and fix it',sub:'Takes the drop honestly, then asks for a date',out:'rosa-fix',
+          follow:{q:'When do you see her?',
+            why:'Accepting a 3 and doing nothing is just agreeing to lose her. The account has five months left to run.',
+            opts:[
+              {k:'1',lab:'Lunch before the April steering meeting',sub:'You are both there on 14 April. Draft invitation in Outlook.',out:'rosa-lunch',
+               ol:'Calendar invitation drafted · Rosa Delgado · lunch before the Harborline steering meeting, 14 April'},
+              {k:'2',lab:'Call her this week',sub:'Outlook task, due Thu 11 March.',out:'rosa-call',
+               ol:'Outlook task · call Rosa Delgado at Harborline · due Thu 11 March'},
+              {k:'3',lab:'No reminder',sub:'The score stands at 3 and nothing is written down.',out:'none'}]}},
+         {k:'2',lab:'Hold her at 4, with a reason',sub:'Your figure wins; the baseline keeps moving underneath it',out:'rosa-hold'},
+         {k:'3',lab:'She is really a 2',sub:'Lowers it further than the system did',out:'rosa-two'}]},
+
+  {id:'i3', scope:'team', owner:'M. Ortega', mgr:'R. Iyer', kind:'Your team', mins:0.5, unless:'a2',
+   q:'M. Ortega has had the Sable question for three weeks.',
+   ctx:'He has been asked four times whether <b>Sable Insurance</b> is still live and has not answered. It is two thirds of your practice’s open pipeline, which makes his silence your problem rather than his.',
+   ev:{src:'Ask history, P-20622',
+       quote:'Asked 15, 22 and 29 February and 6 March. Deferred twice, ignored twice. The probability has fallen from 50% to 38% in the meantime.',
+       num:'He is not being chased by the system. You are the escalation, and this is the first time you have been told.'},
+   opts:[{k:'1',lab:'Raise it at your one to one',sub:'Adds it to the agenda rather than sending a fifth ask',out:'sable-1to1',
+          follow:{q:'Which one to one?',
+            why:'Four automated asks did nothing. The fifth will not be different.',
+            opts:[
+              {k:'1',lab:'Monday, 9 March',sub:'Added to the agenda already in your calendar.',out:'sable-mon',
+               ol:'Outlook · added to the agenda of your 1:1 with M. Ortega, Mon 9 March · Sable'},
+              {k:'2',lab:'No reminder',sub:'You will remember.',out:'none'}]}},
+         {k:'2',lab:'I will call Omar Haddad myself',sub:'Goes over him, on the record, because the practice carries it',out:'sable-me'},
+         {k:'3',lab:'Leave it with him',sub:'Records that you chose to, so nobody can say you were not told',out:'sable-leave'}]},
+
+  {id:'c1', scope:'origin', originator:'R. Iyer', kind:'Your client', mins:1,
+   q:'Nobody holds Ella Finch at Meridian.',
+   ctx:'You brought Meridian in. Their Head of Internal Audit owns an Ohio mill controls review that nobody has bid, and the firm has had one call with her in four months.',
+   ev:{src:'Relationship, Meridian Steel Corp',
+       quote:'Scored 0 of 5. One meeting, four emails, last touch 10 November. You are the owner of record and have not been back.',
+       num:'8 contacts at this account · 5 scored 4 or better · she is the only nought'},
+   opts:[{k:'1',lab:'I will take it',sub:'Keeps it with you, and asks for a date',out:'took',
+          follow:{q:'When?',
+            why:'She has been at 0 of 5 for four months. Another month is the same as never.',
+            opts:[
+              {k:'1',lab:'Call her this week',sub:'Outlook task, due Wed 11 March.',out:'call-finch',
+               ol:'Outlook task · call Ella Finch at Meridian · due Wed 11 March'},
+              {k:'2',lab:'Add her to the Ohio site visit',sub:'You are there on 24 March. Draft invitation in Outlook.',out:'visit',
+               ol:'Calendar invitation drafted · Ella Finch · Ohio site visit, 24 March'},
+              {k:'3',lab:'No reminder',sub:'Ownership moves to you regardless.',out:'none'}]}},
+         {k:'2',lab:'Give it to M. Ortega',sub:'He is on the account weekly and you are not',out:'handed'},
+         {k:'3',lab:'Not worth pursuing',sub:'Records the judgement so it stops appearing',out:'parked'}]},
+
+  /* ================= P. Novak, group leader =================
+     The firm's largest relationship is a PERSONAL ask for him, and the firm's
+     referral concentration is a STRUCTURAL ask about the same man. Two
+     different questions about one person, in two different universes, and
+     neither one is a substitute for the other. */
+  {id:'a5', scope:'own', owner:'P. Novak', kind:'Confirm a score', mins:0.5,
+   q:'Is Alan Beck still a 5?',
+   ctx:'Partner at <b>Calder and Voss</b>, our largest referral source. You hold the relationship. The figure is calculated and you can overrule it.',
+   ev:{src:'Calculated from activity',
+       quote:'11 meetings, 46 emails, spoke at our roundtable, 9 matters referred worth $2.2M. Less one point: last touch was 109 days ago.',
+       num:'Baseline 5 of 5 · nobody has overruled it'},
+   opts:[{k:'1',lab:'Yes, that is right',sub:'Confirms it, then asks when you will next see him',out:'confirmed',follow:FOLLOW_BECK},
+         {k:'2',lab:'Lower it, with a reason',sub:'Your figure holds and the baseline keeps moving underneath',out:'lowered',follow:FOLLOW_BECK},
+         {k:'3',lab:'Ask me later',sub:'Back in the queue next week',out:'deferred'}]},
+
+  {id:'n1', scope:'own', owner:'P. Novak', kind:'Going quiet', mins:0.5, pid:'P-20610',
+   q:'Has anyone asked Northwind whether May is still real?',
+   ctx:'<b>Northwind Logistics, antitrust damages</b> is yours, $510K at 75%, expected to start in May and run seven months. Your group’s coverage problem is partly solved by this starting on time, and the last conversation with the client about timing was in January.',
+   ev:{src:'Last client contact, 14 January',
+       quote:'“We will know more once the court sets the scheduling conference.” The conference was set for 2 February and nobody has been back since.',
+       num:'$510K · 75% · 7 months from May means $146K of it lands in Q4'},
+   opts:[{k:'1',lab:'Confirm the date with the client',sub:'Asks for a date rather than assuming one',out:'nw-confirm',
+          follow:{q:'How?',
+            why:'A pursuit at 75% with a two-month-old date is a 75% nobody has earned.',
+            opts:[
+              {k:'1',lab:'Call their GC this week',sub:'Outlook task, due Wed 11 March.',out:'nw-call',
+               ol:'Outlook task · call Northwind’s GC about the May start · due Wed 11 March'},
+              {k:'2',lab:'Put 30 minutes in with their counsel',sub:'Draft invitation in Outlook for 17 March.',out:'nw-meet',
+               ol:'Calendar invitation drafted · Northwind counsel · scheduling and start date, 17 March'},
+              {k:'3',lab:'No reminder',sub:'Nothing written to your calendar.',out:'none'}]}},
+         {k:'2',lab:'Push the start to July',sub:'Honest about the slip, and takes $146K out of Q4',out:'nw-push'},
+         {k:'3',lab:'May is fine',sub:'Records that you are confident, and who said so',out:'nw-keep'}]},
+
+  {id:'n2', scope:'team', owner:'J. Haig', mgr:'P. Novak', kind:'Your team', mins:0.5,
+   q:'J. Haig is the only contact on three of 440’s four open items.',
+   ctx:'He leads <b>440 Investigations</b> and reports to you. He is also the sole relationship on three of the four live things in his practice, while carrying a quarter that cannot be made.',
+   ev:{src:'Relationship owners, 440 Investigations',
+       quote:'Pinefield Mutual, Ardent Rail and the Cowley matter all show J. Haig as owner and only scored contact. No second person at the firm has met any of them.',
+       num:'A practice of nine people with one relationship holder'},
+   opts:[{k:'1',lab:'Put a second name on each',sub:'Names someone else from 440 on all three, this week',out:'haig-second',
+          follow:{q:'Agree it with him?',
+            why:'Assigning someone else’s relationships without them in the room is how it gets undone quietly.',
+            opts:[
+              {k:'1',lab:'30 minutes on Wednesday',sub:'Draft invitation in Outlook, 11 March.',out:'haig-meet',
+               ol:'Calendar invitation drafted · J. Haig · 440 relationship cover, 30 min, Wed 11 March'},
+              {k:'2',lab:'No reminder',sub:'You will raise it at the group meeting.',out:'none'}]}},
+         {k:'2',lab:'He has enough on',sub:'Records that the quarter comes first and this waits',out:'haig-wait'},
+         {k:'3',lab:'Not a problem',sub:'Small practice, one relationship holder. Stops asking.',out:'haig-fine'}]},
+
+  {id:'c2', scope:'origin', originator:'P. Novak', kind:'Your client', mins:0.5,
+   q:'Calder and Voss referred a matter six days ago. Nobody has replied.',
+   ctx:'You hold the Calder relationship and it is our largest referral source. The referral came in on 2 March and has had no response from anyone at the firm.',
+   ev:{src:'Email, Nadia Oakes at Calder and Voss, 2 March',
+       quote:'“We have a mid-market valuation dispute that needs an expert by the end of the month. Can someone take a look?”',
+       num:'9 matters referred by this firm since 2017 · 6 won · $8.4M in fees'},
+   opts:[{k:'1',lab:'Send it to K. Osei in Valuation',sub:'520 is $190K short for the year and this is their work',out:'to-osei',
+          follow:{q:'Close the loop with Nadia?',
+            why:'The referral source needs an answer more than the matter needs an owner. Six days of silence is the thing that stops the next one.',
+            opts:[
+              {k:'1',lab:'Reply to her today',sub:'Outlook task, due today, with K. Osei copied.',out:'reply',
+               ol:'Outlook task · reply to Nadia Oakes on the valuation referral · due today'},
+              {k:'2',lab:'No reminder',sub:'K. Osei will pick it up.',out:'none'}]}},
+         {k:'2',lab:'We cannot staff it',sub:'Declines, and tells her today rather than in three weeks',out:'declined'},
+         {k:'3',lab:'I will look at it myself',sub:'Takes it, with a date',out:'took-ref'}]},
+
+  /* ================= structural: raised by a watch, never by a person =======
+     Each of these exists only while its watch is firing. Answering one does not
+     make it true or false; the numbers do. `at` is money at stake in $K and is
+     what the cap ranks on - see the honest problem with that on `s3`. */
+  {id:'s1', scope:'structural', watch:'quarter', reach:'prac', cc:'440',
+   group:'Disputes and Investigations', kind:'Quarter miss', mins:1,
+   at:() => ccOf('440').q1g - ccOf('440').q1b,
+   fires:() => { const c = ccOf('440'); return (c.q1g - c.q1b) > c.q1g * 0.10; },
+   q:() => '440 Investigations will miss ' + QTR + ' by ' + money(ccOf('440').q1g - ccOf('440').q1b) + '.',
+   ctx:'Two months are closed and March is nearly gone. There is not enough work in the quarter for the gap to close, whatever anyone does now. <b>J. Haig</b> leads 440 and reports to the group.',
+   ev:{src:'Against plan, 440 Investigations, ' + QTR + ' 2027',
+       quote:'Goal $145K. Actual to end February $58K. March forecast $29K, all of it on work already won. Nothing in the pipeline can start and bill inside the quarter.',
+       num:'The miss is arithmetic now, not a risk · 440 is also $330K short for the year'},
+   opts:[{k:'1',lab:'Accept it and protect Q2',sub:'Records the miss as known, and moves the conversation to the quarter that can still be changed',out:'protect',
+          follow:{q:'Get J. Haig in the room?',
+            why:'A miss that is only recorded is a miss that repeats in Q2.',
+            opts:[
+              {k:'1',lab:'Hold an hour this week',sub:'Calendar invitation to J. Haig, Thu 12 March, on the Q2 pipeline.',out:'q2-meet',
+               ol:'Calendar invitation drafted · J. Haig · 440 Q2 pipeline review, Thu 12 March'},
+              {k:'2',lab:'No reminder',sub:'He has been told.',out:'none'}]}},
+         {k:'2',lab:'Move work into 440',sub:'Three Investigations-shaped workstreams are being done in 410',out:'move-work'},
+         {k:'3',lab:'Challenge the goal',sub:'Flags that $600K may have been wrong for this practice all year',out:'challenge'}]},
+
+  {id:'s5', scope:'structural', watch:'quarter', reach:'prac', cc:'520', group:'Advisory',
+   kind:'Quarter miss', mins:1,
+   at:() => ccOf('520').q1g - ccOf('520').q1b,
+   fires:() => { const c = ccOf('520'); return (c.q1g - c.q1b) > c.q1g * 0.10; },
+   q:() => '520 Valuation will miss ' + QTR + ' by ' + money(ccOf('520').q1g - ccOf('520').q1b) +
+     ', and nobody answered the work that would have covered it.',
+   ctx:() => 'A mid-market valuation dispute came in from <b>Calder and Voss</b> on 2 March, needs an expert by the end of the month, and is exactly 520’s work. ' +
+     (answered.c2 === 'to-osei'
+       ? 'It was sent to K. Osei today, on P. Novak’s instruction. That is six days later than it should have been, and the quarter is still missed.'
+       : answered.c2
+         ? 'It has now been dealt with one way or another, but not for six days.'
+         : 'Six days later it has had no reply from anyone at the firm.'),
+   ev:{src:'Against plan, 520 Valuation, ' + QTR + ' 2027',
+       quote:'Goal $105K. On the books $71K, all of it work already won, no open pipeline that can start inside the quarter. The referral is the only new work that has come near this practice in five weeks.',
+       num:'$34K short this quarter · $190K short for the year · one unanswered email'},
+   opts:[{k:'1',lab:'Make the referral somebody’s job today',sub:'Names K. Osei and a deadline, rather than hoping',out:'ref-owner',
+          follow:{q:'Who tells Calder and Voss?',
+            why:'The practice losing the quarter and the relationship losing patience are two different costs, and only one of them recovers.',
+            opts:[
+              {k:'1',lab:'P. Novak replies today',sub:'Outlook task on his calendar, due today, with K. Osei copied.',out:'ref-novak',
+               ol:'Outlook task · P. Novak · reply to Calder and Voss on the valuation referral · due today'},
+              {k:'2',lab:'No reminder',sub:'He holds the relationship and will know.',out:'none'}]}},
+         {k:'2',lab:'Ask why it sat for six days',sub:'Treats the routing as the problem rather than the quarter',out:'ref-why'},
+         {k:'3',lab:'Accept the quarter',sub:'Records it. Advisory carries the miss.',out:'ref-accept'}]},
+
+  {id:'s0', scope:'structural', watch:'conc', reach:'prac', cc:'410',
+   group:'Disputes and Investigations', kind:'Concentration', mins:1,
+   at:() => { const c = ccOf('410'); return c.goal - c.won - ccPipe(c); },
+   fires:() => concOf(ccOf('410')).share > 0.60,
+   /* The copy has to survive its own data moving. When M. Ortega closes Sable
+      three screens away the top client here becomes somebody else, and the
+      "going cold" clause stops being true - so it is conditional rather than
+      typed in. This is the ordinary cost of a live reading, and it is the
+      reason generated ask text tends to end up vague. */
+   q:() => 'Most of 410’s open pipeline is one client' +
+     (concOf(ccOf('410')).name === 'Sable Insurance Group' ? ', and it is the one going cold.' : '.'),
+   ctx:() => { const c = ccOf('410'), k = concOf(c), cold = k.name === 'Sable Insurance Group';
+     return 'Of the practice’s <b>' + money(k.tot) + '</b> of open pipeline, <b>' + money(k.top) +
+       '</b> is ' + esc(k.name) + ' — ' + Math.round(k.share * 100) + '%' +
+       (cold ? ' — and it has been quiet for 49 days' : '') + '. The practice is ' +
+       money(c.goal - c.won - k.tot) + ' short for the year.'; },
+   ev:{src:'Pipeline by client, 410 Forensic Accounting',
+       quote:() => { const c = ccOf('410'), cl = ccClients(c), k = concOf(c);
+         const rest = Object.keys(cl).filter(n => n !== k.name && cl[n] > 0);
+         return 'Behind it there is ' + (rest.length
+           ? rest.map(n => n + ' at ' + money(cl[n])).join(' and ')
+           : 'nothing at all') + '. ' + (k.name === 'Sable Insurance Group'
+           ? 'The largest thing that could close the practice’s gap is the thing that is decaying on its own, and no decision anyone in 410 makes this month changes that.'
+           : 'A practice this concentrated has one client’s decision between it and a flat quarter, whoever that client is.'); },
+       num:() => { const k = concOf(ccOf('410'));
+         return 'Concentration watch · ' + Math.round(k.share * 100) + '% in one client · threshold 60%'; }},
+   opts:[{k:'1',lab:'Make origination the ask this month',sub:'Tells the practice this is the problem, rather than asking everyone to work harder',out:'origination',
+          follow:{q:'Say it where it will be heard?',
+            why:'A priority announced in passing is not a priority.',
+            opts:[
+              {k:'1',lab:'Put it on the practice meeting agenda',sub:'Monday 9 March. Added to the invitation already in your calendar.',out:'prac-agenda',
+               ol:'Outlook · added to the 410 practice meeting agenda, Mon 9 March · pipeline concentration'},
+              {k:'2',lab:'No reminder',sub:'You will raise it when it comes up.',out:'none'}]}},
+         {k:'2',lab:'Chase Sable myself',sub:'It is M. Ortega’s pursuit, but the practice carries the consequence',out:'chase-sable'},
+         {k:'3',lab:'Known and accepted',sub:'Records it so it stops surfacing until the shape changes',out:'known-410'}]},
+
+  {id:'s2', scope:'structural', watch:'cover', reach:'grp', group:'Disputes and Investigations',
+   kind:'Pipeline coverage', mins:1,
+   at:() => { const t = ccTotals(CC.filter(c => c.group === 'Disputes and Investigations'));
+              return Math.max(0, t.goal - t.won - t.pipe); },
+   fires:() => coverOf(CC.filter(c => c.group === 'Disputes and Investigations')).cov < 1.5,
+   q:() => 'The group has ' + coverOf(CC.filter(c => c.group === 'Disputes and Investigations')).cov.toFixed(2) +
+     'x of pipeline against the goal it still has to win.',
+   ctx:() => { const cs = CC.filter(c => c.group === 'Disputes and Investigations'), k = coverOf(cs);
+     return 'Across <b>Disputes and Investigations</b>. ' + money(k.won) + ' won of a ' + money(k.goal) +
+       ' plan, so <b>' + money(k.need) + '</b> still has to be won, and there is <b>' + money(k.have) +
+       '</b> of open pipeline in total to win it from. The summary counts that pipeline at full value. This watch is the correction.'; },
+   ev:{src:'Pipeline coverage, Disputes and Investigations, 2027',
+       quote:'Q4 is the worst of it. Goal $840K, on the books $512K, and $357K of that is open pipeline rather than signed work. Pipeline at that distance converts at about half, so the quarter is short before anything goes wrong.',
+       num:() => { const k = coverOf(CC.filter(c => c.group === 'Disputes and Investigations'));
+         return 'Coverage watch · ' + k.cov.toFixed(2) + 'x · threshold 1.5x · healthy is 2.5x'; }},
+   opts:[{k:'1',lab:'Call a pipeline review',sub:'All four practice leaders, on the coverage gap specifically',out:'review',
+          follow:{q:'Put it in the diary?',
+            why:'A review that is agreed but not scheduled happens in May.',
+            opts:[
+              {k:'1',lab:'90 minutes, week of 16 March',sub:'Calendar invitation to the four practice leaders.',out:'pipe-meet',
+               ol:'Calendar invitation drafted · 4 practice leaders · pipeline coverage review, 90 min, w/c 16 March'},
+              {k:'2',lab:'No reminder',sub:'It will come up anyway.',out:'none'}]}},
+         {k:'2',lab:'Set an origination target for Q2',sub:'Coverage is a funnel problem, so timing cannot fix it. New work can.',out:'orig-target'},
+         {k:'3',lab:'Accept the gap',sub:'Records that it is known rather than missed',out:'accepted'}]},
+
+  {id:'s3', scope:'structural', watch:'behind', reach:'grp', group:'Disputes and Investigations',
+   kind:'Structural', mins:0.5, at:null,
+   fires:() => earliestOpen().m > 3,
+   q:() => QTR + ' has no pipeline behind it at all.',
+   ctx:() => 'Every pound of January to March is work already won. The earliest open pursuit anywhere is <b>' +
+     esc(earliestOpen().nm) + '</b>, expected to start in ' + esc(earliestOpen().when) +
+     ', so a single slip in ' + QTR + ' has nothing to absorb it.',
+   ev:{src:'Pipeline by expected start date',
+       quote:'No open pursuit has an expected start before 1 May. January to March is entirely delivery on signed engagements, which is why the quarter looks healthy and is also completely rigid.',
+       num:'Not new, and not an emergency. It is the reason a ' + QTR + ' slip is expensive. It also has no number attached, so it ranks last under any cap — which is the honest flaw in ranking by money.'},
+   opts:[{k:'1',lab:'Acknowledged, no action',sub:'Records that it is understood, and stops surfacing until it changes',out:'ack'},
+         {k:'2',lab:'Ask for Q1 origination next year',sub:'Flags it into the planning cycle rather than this quarter',out:'planning'},
+         {k:'3',lab:'Ask me again in April',sub:'Back when Q2 is the live quarter',out:'defer-q1'}]},
+
+  {id:'s4', scope:'structural', watch:'refer', reach:'firm', kind:'Concentration', mins:1, at:1200,
+   fires:() => true,
+   q:'One quiet partner accounts for two thirds of our referred work.',
+   ctx:'Alan Beck at <b>Calder and Voss</b> is credited with 9 of the 14 matters referred to the firm since 2017. He has not been in contact for 109 days. This is not the same question as whether he is still a 5, which is P. Novak’s to answer and does not reach this screen.',
+   ev:{src:'Referral credit, all sources',
+       quote:'Beck 9 matters, $8.4M. The next largest source is 3 matters. No second relationship at Calder scores above 4, and he retires within three years.',
+       num:'A single point of failure worth roughly $1.2M a year · answering this does not clear the watch; only a second producing relationship does'},
+   opts:[{k:'1',lab:'Build a second relationship there',sub:'Nadia Oakes is a 4 and takes his matters when he retires',out:'second',
+          follow:{q:'Who owns that, and by when?',
+            why:'“Build a relationship” with no name and no date is the kind of action that appears in three consecutive board packs.',
+            opts:[
+              {k:'1',lab:'P. Novak, review in 90 days',sub:'Outlook task on his calendar, due 6 June, with the referral figures.',out:'novak-own',
+               ol:'Outlook task · P. Novak · second relationship at Calder and Voss · due 6 June'},
+              {k:'2',lab:'No reminder',sub:'Recorded as a decision only.',out:'none'}]}},
+         {k:'2',lab:'Accept the concentration',sub:'Records it as a known and tolerated risk',out:'tolerate'},
+         {k:'3',lab:'Not a firm matter',sub:'Pushes it to the group that holds the relationship',out:'pushed'}]}
+];
+
+/* ===========================================================================
+   THE WATCHES. These are the actual product of the structural view, and the
+   reason a leader's queue can be short without being useless. Each one is a
+   named rule with a threshold and a live reading, and the org view shows every
+   watch in scope WHETHER OR NOT IT IS FIRING - so an empty structural queue is
+   five readings rather than a blank page.
+
+   Deliberately not a watch: the plain gap to plan. That is on the summary, six
+   rows at a time, and a leader can read it. A watch is for a shape you would
+   NOT notice by reading the gap.
+
+   ENTERPRISE TODO. In the prototype each watch has its asks hand written, which
+   is why s5 can say "and nobody answered the work that would have covered it".
+   A real one generates the ask from a template, and loses that. The answer is
+   probably both: generated asks for coverage, hand-written asks for the three
+   or four patterns worth prose. Either way the rules must be addable without a
+   release, or they will not be added.
+   ========================================================================= */
+const WATCHES = [
+  {id:'quarter', min:'prac', name:'A quarter that can no longer be made',
+   thr:'more than 10% short of the quarter goal, with the quarter two thirds gone',
+   read:cs => { const sh = cs.filter(c => (c.q1g - c.q1b) > c.q1g * 0.10);
+     const near = cs.slice().sort((a,b) => (b.q1g-b.q1b) - (a.q1g-a.q1b))[0];
+     if(!sh.length) return cs.length === 1
+       ? '<b>' + esc(near.name) + '</b> is inside tolerance: ' +
+         (near.q1b >= near.q1g ? money(near.q1b - near.q1g) + ' over' : money(near.q1g - near.q1b) + ' short') +
+         ' on a ' + money(near.q1g) + ' quarter.'
+       : 'All ' + cs.length + ' inside tolerance. The nearest is <b>' + esc(near.name) + '</b>.';
+     return sh.map(c => '<b>' + esc(c.name) + ' ' + money(c.q1g - c.q1b) + ' short</b>').join(', ') +
+       '. The other ' + (cs.length - sh.length) + ' ' + (cs.length - sh.length === 1 ? 'is' : 'are') +
+       ' inside tolerance.'; }},
+
+  {id:'conc', min:'prac', name:'Open pipeline concentrated in one client',
+   thr:'more than 60% of a cost centre’s open pipeline in a single client',
+   read:cs => { const ks = cs.map(c => ({c:c, k:concOf(c)})).filter(x => x.k.tot > 0)
+                  .sort((a,b) => b.k.share - a.k.share);
+     if(!ks.length) return 'No open pipeline anywhere in scope, which is a worse problem than concentration.';
+     const w = ks[0];
+     return '<b>' + esc(w.c.name) + '</b> is the most concentrated: ' + money(w.k.top) + ' of ' +
+       money(w.k.tot) + ' in ' + esc(w.k.name) + ', <b>' + Math.round(w.k.share * 100) + '%</b>.' +
+       (ks.length > 1 ? ' Next is ' + esc(ks[1].c.name) + ' at ' + Math.round(ks[1].k.share * 100) + '%.' : ''); }},
+
+  {id:'cover', min:'grp', name:'Pipeline coverage of the goal still to win',
+   thr:'below 1.5x; healthy is 2.5x at this range',
+   read:cs => { const k = coverOf(cs);
+     return money(k.have) + ' of open pipeline against <b>' + money(k.need) + '</b> still to win: <b>' +
+       k.cov.toFixed(2) + 'x</b>. The summary counts pipeline at full value; this does not.'; }},
+
+  {id:'behind', min:'grp', name:'A quarter with no pipeline behind it',
+   thr:'no open pursuit able to start inside the live quarter',
+   read:() => { const e = earliestOpen();
+     if(e.m > 12) return 'Nothing open starts inside 2027 at all. The earliest is ' + esc(e.when) + '.';
+     return 'The earliest open pursuit is <b>' + esc(e.nm) + '</b>, expected to start in <b>' + esc(e.when) +
+       '</b>. ' + (e.m > 3 ? QTR + ' is entirely delivery on signed work.' : QTR + ' has pipeline behind it.'); }},
+
+  {id:'refer', min:'firm', name:'A referral source we could not replace',
+   thr:'more than 50% of referred matters credited to one person',
+   read:() => '<b>9 of 14</b> matters referred since 2017 are credited to one partner, <b>64%</b>. ' +
+     'The next largest source is 3. He has been quiet for 109 days.'}
+];
+
+/* ===========================================================================
+   WHO SEES WHAT. The rule the whole design rests on.
+
+   Read the two halves of this function as two different products. The first is
+   a personal work queue and it is the same for everybody. The second is a
+   structural monitor and it contains nobody's work at all.
+   ========================================================================= */
+function visible(a, v){
+  v = v || view;
+  const M = me();
+  if(v === 'mine'){
+    /* an ask that another answer has settled should not be asked again */
+    if(a.unless && answered[a.unless]) return false;
+    if(a.scope === 'own')    return a.owner === M.nm;
+    if(a.scope === 'team')   return a.mgr === M.nm && M.reports.indexOf(a.owner) >= 0;
+    if(a.scope === 'origin') return a.originator === M.nm;
+    return false;   /* structural never appears in a personal universe */
+  }
+  const L = M.leads;
+  if(!L || a.scope !== 'structural' || !a.reach) return false;
+  if(LVL_ORDER.indexOf(L.lvl) < LVL_ORDER.indexOf(a.reach)) return false;
+  if(L.lvl === 'firm') return true;
+  if(L.lvl === 'grp')  return !a.group || a.group === L.at;
+  /* a practice leader sees only the cost centres they actually lead */
+  return !!a.cc && ccOf(a.cc).lead === M.nm;
+}
+
+/* What the structural view is deliberately NOT showing, anywhere, to this
+   person - so an empty page reads as the filter working rather than the system
+   being dead. Asks they can see in their own universe are not counted. */
+/* How to name the scope in prose. `leads().at` is a label for a chip, not a
+   phrase you can drop into a sentence: "open inside all six cost centres". */
+function scopeWord(){
+  const L = leads();
+  if(!L) return 'your book';
+  return L.lvl === 'firm' ? 'the firm' : L.at;
+}
+function heldBack(){
+  const L = leads();
+  if(!L) return 0;
+  return ASKS.filter(a =>
+    !answered[a.id] && (a.scope === 'own' || a.scope === 'team') &&
+    !(a.unless && answered[a.unless]) && !visible(a, 'mine') && inOrgScope(a)).length;
+}
+function inOrgScope(a){
+  const L = leads();
+  if(!L) return false;
+  if(L.lvl === 'firm') return true;
+  const b = BOOK[a.owner];
+  if(!b) return false;
+  const c = ccOf(b.cc);
+  return L.lvl === 'grp' ? c.group === L.at : c.lead === me().nm;
+}
+
+/* ===========================================================================
+   STATE. Answers are kept in memory only; this is a prototype and says so.
+   `answered` is shared across all four seats on purpose: when M. Ortega answers
+   the Sable question, R. Iyer's ask about his silence closes itself and her
+   concentration watch moves. That is the whole point of one system.
+   ========================================================================= */
+let tab = 'queue', at = 0, answered = {}, started = null, toastMsg = '',
+    askQ = '', askA = null, pending = null, outlook = [], briefId = null, orgAll = false;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* $K below a million, $M above it: "$1,520K" is correct and unreadable. */
+const money = n => { const v = Math.round(n);
+  return Math.abs(v) >= 1000
+    ? '$' + (v / 1000).toFixed(2).replace(/\.?0+$/, '') + 'M'
+    : '$' + v.toLocaleString() + 'K'; };
+const T = v => typeof v === 'function' ? v() : v;
+const MON = ['','January','February','March','April','May','June','July','August',
+             'September','October','November','December','January 2028'];
+const KINDCLS = {structural:'str', origin:'org', team:'tm'};
+
+/* ===========================================================================
+   WHAT AN ANSWER DID, written out so the summary can be specific rather than
+   saying "saved".
+     d      moves weighted pipeline, in $K
+     cc/cl  WHICH cost centre and WHICH client it moves, so the concentration
+            and coverage watches recompute rather than just the firm total
+     kills  the pursuit is gone, which changes the earliest-start watch
+     shift  the pursuit's expected start month moves
+   ========================================================================= */
+const EFFECT = {
+  moved:{t:'Moved $50K from May to June on Meridian.',d:0},
+  'moved-half':{t:'Moved $25K from May to June on Meridian.',d:0},
+  rejected:{t:'Kept the Meridian forecast, and recorded why.',d:0},
+  chasing:{t:'Sable back to 50%: you are chasing it.',d:36,cc:'410',cl:'Sable Insurance Group'},
+  downgraded:{t:'Sable down to Qualifying, 25%.',d:-39,cc:'410',cl:'Sable Insurance Group'},
+  closed:{t:'Sable closed. $300K out of the pipeline.',d:-115,cc:'410',cl:'Sable Insurance Group',kills:'P-20622'},
+  kept:{t:'Next step on Harborline confirmed, marked hand-checked.',d:0},
+  edited:{t:'Next step on Harborline saved as you wrote it.',d:0},
+  reassigned:{t:'Harborline next step reassigned to L. Okafor.',d:0},
+  'raman-yes':{t:'Priya Raman confirmed at 5 of 5.',d:0},
+  'raman-no':{t:'Priya Raman held at 4 by hand, with your reason recorded.',d:0},
+  'raman-later':{t:'Priya Raman back in the queue next week.',d:0},
+  asked:{t:'L. Okafor asked about her three untouched forecast lines.',d:0},
+  runrate:{t:'Run rate recorded as deliberate on the Harborline lines.',d:0},
+  'took-lines':{t:'Three Harborline forecast lines moved to you.',d:0},
+  'closed-v':{t:'Vantage closed. $260K of face value out of the pipeline.',d:-13,
+    cc:'410',cl:'Vantage Payments',kills:'P-20641'},
+  route:{t:'A route into Vantage is being found rather than demanded.',d:0},
+  left:{t:'Vantage left at 5%, on the record as tolerated.',d:0},
+  'pine-move':{t:'Pinefield phase two moved from April to June.',d:0},
+  'pine-split':{t:'Pinefield phase two split across May and June.',d:0},
+  'pine-keep':{t:'Pinefield April left alone, against the client’s own date.',d:0},
+  'rosa-fix':{t:'Rosa Delgado accepted at 3, and you are fixing it.',d:0},
+  'rosa-hold':{t:'Rosa Delgado held at 4 by hand, with your reason recorded.',d:0},
+  'rosa-two':{t:'Rosa Delgado lowered to 2, below what the system said.',d:0},
+  'sable-1to1':{t:'Sable going to your one to one with M. Ortega.',d:0},
+  'sable-me':{t:'You are calling Omar Haddad yourself, over M. Ortega.',d:0},
+  'sable-leave':{t:'Sable left with M. Ortega, on the record as your choice.',d:0},
+  took:{t:'You now own Ella Finch at Meridian.',d:0},
+  handed:{t:'Ella Finch handed to M. Ortega, who is on the account weekly.',d:0},
+  parked:{t:'Ella Finch parked, with your reason on the record.',d:0},
+  confirmed:{t:'Alan Beck confirmed at 5 of 5.',d:0},
+  lowered:{t:'Alan Beck set by hand, with your reason recorded.',d:0},
+  deferred:{t:'Alan Beck back in the queue next week.',d:0},
+  'nw-confirm':{t:'Northwind’s May start is being confirmed with the client.',d:0},
+  'nw-push':{t:'Northwind start pushed to July.',d:-109,cc:'430',cl:'Northwind Logistics',
+    shift:{pid:'P-20610',m:7}},
+  'nw-keep':{t:'Northwind May start confirmed on your judgement, and who said so.',d:0},
+  'haig-second':{t:'A second name going on all three of 440’s sole relationships.',d:0},
+  'haig-wait':{t:'440’s single relationship holder recorded as known, and waiting.',d:0},
+  'haig-fine':{t:'440’s sole relationships accepted as normal for a small practice.',d:0},
+  'to-osei':{t:'Calder referral sent to K. Osei in Valuation.',d:0},
+  declined:{t:'Calder referral declined today rather than in three weeks.',d:0},
+  'took-ref':{t:'You took the Calder referral yourself.',d:0},
+  protect:{t:'440 Q1 miss accepted; the conversation moved to Q2.',d:0},
+  'move-work':{t:'Three Investigations workstreams moving from 410 into 440.',d:0},
+  challenge:{t:'440’s $600K goal formally challenged.',d:0},
+  'ref-owner':{t:'The Calder valuation referral now has an owner and a deadline.',d:0},
+  'ref-why':{t:'Asked why a referral sat unanswered for six days.',d:0},
+  'ref-accept':{t:'520’s Q1 miss accepted. Advisory carries it.',d:0},
+  origination:{t:'Origination made the 410 ask of the month.',d:0},
+  'chase-sable':{t:'You are chasing Sable yourself, over M. Ortega.',d:0},
+  'known-410':{t:'410’s concentrated pipeline recorded as known.',d:0},
+  review:{t:'Pipeline coverage review called with the four practice leaders.',d:0},
+  'orig-target':{t:'A Q2 origination target set for each practice in the group.',d:0},
+  accepted:{t:'Coverage gap accepted as known.',d:0},
+  ack:{t:'Q1 having no pipeline recorded as understood.',d:0},
+  planning:{t:'Q1 origination flagged into next year’s planning.',d:0},
+  'defer-q1':{t:'Q1 pipeline question back in April.',d:0},
+  second:{t:'A second relationship at Calder and Voss is being built.',d:0},
+  tolerate:{t:'Referral concentration accepted as a known risk.',d:0},
+  pushed:{t:'Referral concentration pushed to the group that holds the relationship.',d:0}
+};
+const effects = () => Object.keys(answered).map(k => EFFECT[answered[k]]).filter(Boolean);
+
+/* ===========================================================================
+   SCOPE ARITHMETIC. One place, so the summary, the watches and the answers
+   cannot disagree. Every pipeline figure is computed through ccClients, which
+   is what makes a watch move when somebody three levels down answers an ask.
+   ========================================================================= */
+function ccClients(c){
+  const out = {};
+  Object.keys(c.clients).forEach(k => { out[k] = c.clients[k]; });
+  effects().forEach(e => { if(e.cc === c.code && e.cl)
+    out[e.cl] = Math.max(0, (out[e.cl] || 0) + e.d); });
+  return out;
+}
+function ccPipe(c){ const cl = ccClients(c);
+  return Object.keys(cl).reduce((a,k) => a + cl[k], 0); }
+function concOf(c){
+  const cl = ccClients(c), ks = Object.keys(cl).filter(k => cl[k] > 0);
+  const tot = ks.reduce((a,k) => a + cl[k], 0);
+  if(!tot) return {tot:0, top:0, name:'nothing', share:0};
+  const top = ks.slice().sort((a,b) => cl[b] - cl[a])[0];
+  return {tot:tot, top:cl[top], name:top, share:cl[top] / tot};
+}
+function ccTotals(cs){
+  return cs.reduce((a,c) => ({goal:a.goal + c.goal, won:a.won + c.won, pipe:a.pipe + ccPipe(c)}),
+                   {goal:0, won:0, pipe:0});
+}
+function coverOf(cs){
+  const t = ccTotals(cs), need = t.goal - t.won;
+  return {goal:t.goal, won:t.won, have:t.pipe, need:need,
+          cov:need <= 0 ? 99 : t.pipe / need};
+}
+function deadIds(){ return effects().map(e => e.kills).filter(Boolean); }
+function startOf(id){
+  const sh = effects().map(e => e.shift).filter(s => s && s.pid === id)[0];
+  return sh ? sh.m : PURSUIT[id].startsM;
+}
+function earliestOpen(){
+  const dead = deadIds();
+  const ids = Object.keys(PURSUIT).filter(i => PURSUIT[i].startsM && dead.indexOf(i) < 0);
+  if(!ids.length) return {m:99, nm:'nothing', when:'no open pursuit at all'};
+  const b = ids.map(i => ({i:i, m:startOf(i)})).sort((a,b) => a.m - b.m)[0];
+  return {m:b.m, nm:PURSUIT[b.i].client, when:MON[b.m] || 'beyond 2028'};
+}
+function centresInScope(){
+  const L = leads();
+  if(view === 'org' && L){
+    if(L.lvl === 'firm') return CC;
+    if(L.lvl === 'grp')  return CC.filter(c => c.group === L.at);
+    return CC.filter(c => c.lead === me().nm);
+  }
+  const b = BOOK[me().nm];
+  return b ? CC.filter(c => c.code === b.cc) : [];
+}
+function peopleInScope(){
+  if(view === 'org') return null;
+  const M = me();
+  if(!BOOK[M.nm]) return [];      /* firm leadership holds no book in this data */
+  return [M.nm].concat(M.reports.filter(r => BOOK[r]));
+}
+function firmTotals(){
+  const t = ccTotals(CC), books = t.won + t.pipe;
+  return {goal:t.goal, won:t.won, pipe:t.pipe, books:books, gap:t.goal - books,
+          adj:effects().reduce((a,e) => a + (e.d || 0), 0),
+          short:CC.filter(c => c.goal > c.won + ccPipe(c))};
+}
+function scopeTotals(){
+  const ppl = peopleInScope();
+  if(ppl){
+    const t = ppl.reduce((a,p) => ({won:a.won + BOOK[p].won, pipe:a.pipe + BOOK[p].pipe}), {won:0,pipe:0});
+    return {kind:'people', people:ppl, won:t.won, pipe:t.pipe, books:t.won + t.pipe};
+  }
+  const cs = centresInScope(), t = ccTotals(cs);
+  return {kind:'centres', centres:cs, goal:t.goal, won:t.won, pipe:t.pipe, books:t.won + t.pipe,
+          gap:t.goal - (t.won + t.pipe), short:cs.filter(c => c.goal > c.won + ccPipe(c))};
+}
+
+/* ===========================================================================
+   THE STRUCTURAL QUEUE: watches evaluated, asks raised, ranked, capped.
+   ========================================================================= */
+const atOf = a => { const v = T(a.at); return v == null ? -1 : v; };
+function orgQueue(){
+  const lvl = orgLvl(), cs = centresInScope();
+  const board = WATCHES
+    .filter(w => LVL_ORDER.indexOf(lvl) >= LVL_ORDER.indexOf(w.min))
+    .map(w => {
+      const mine = ASKS.filter(a => a.watch === w.id && visible(a, 'org'));
+      const live = mine.filter(a => a.fires());
+      return {w:w, reading:w.read(cs), fired:live.length > 0,
+              open:live.filter(a => !answered[a.id]),
+              done:live.filter(a => answered[a.id]).length,
+              mute:mine.length - live.length};
+    });
+  let all = [];
+  board.forEach(b => { all = all.concat(b.open); });
+  all.sort((a,b) => atOf(b) - atOf(a));
+  return {board:board, all:all, shown:orgAll ? all : all.slice(0, ORG_CAP),
+          over:orgAll ? 0 : Math.max(0, all.length - ORG_CAP),
+          firing:board.filter(b => b.fired).length};
+}
+function openAsks(){
+  if(view === 'org') return leads() ? orgQueue().shown : [];
+  return ASKS.filter(a => !answered[a.id] && visible(a));
+}
+const minsOf = list => { const m = list.reduce((a,x) => a + x.mins, 0);
+  return m < 1 ? 'under a minute' : 'about ' + Math.round(m) + ' minute' + (Math.round(m) === 1 ? '' : 's'); };
+
+function whyAsked(a){
+  if(a.scope === 'own')  return 'You own it, it changes a number, and nobody else has been asked.';
+  if(a.scope === 'team') return 'It is your report’s work, it has stalled, and the decision is not theirs to take alone. They have not been chased; they have been asked separately.';
+  if(a.scope === 'origin') return 'You brought this client in. Origination follows the person rather than the owner, which is why it sits in your own universe and not in your practice reporting.';
+  const w = WATCHES.find(x => x.id === a.watch) || {};
+  return 'The watch called \u201c' + (w.name || 'structural') + '\u201d is firing: ' + (w.thr || '') +
+    '. No person’s work reaches this screen, however senior you are.';
+}
+
+/* ===========================================================================
+   THE QUEUE
+   ========================================================================= */
+function viewFollow(){
+  const f = pending.follow;
+  return '<div class="fol"><p class="done">✓ ' + esc((EFFECT[pending.out] || {t:'Saved.'}).t) + '</p>' +
+      '<h3>' + esc(f.q) + '</h3><p>' + esc(f.why) + '</p>' +
+      '<div class="opts">' +
+        f.opts.map(o => '<button class="opt' + (o.k === '1' ? ' primary' : '') + '" data-fol="' + o.out + '">' +
+          '<span class="key">' + o.k + '</span><span class="lab">' + esc(o.lab) +
+          '<span class="sub">' + esc(o.sub) + '</span></span>' +
+          (o.ol ? '<span class="ol">Outlook</span>' : '') + '</button>').join('') +
+      '</div></div>' +
+      '<p class="mlab" style="text-align:center">Writing to your calendar and tasks, not to a list inside this system.</p>';
+}
+
+function boardHTML(oq){
+  return '<div class="wb">' + oq.board.map(b =>
+    '<div class="w ' + (b.fired ? 'on' : 'off') + '">' +
+      '<span class="st">' + (b.fired ? (b.open.length ? 'Firing' : 'Answered') : 'Clear') + '</span>' +
+      '<span class="wn">' + esc(b.w.name) +
+        '<span class="wr">' + b.reading + '</span>' +
+        '<span class="wt">Threshold: ' + esc(b.w.thr) + '</span>' +
+      '</span></div>').join('') + '</div>';
+}
+
+function viewQueue(){
+  if(pending) return viewFollow();
+  const oq = (view === 'org' && leads()) ? orgQueue() : null;
+  const left = openAsks();
+  if(!left.length) return viewEmpty(oq);
+  const a = left[Math.min(at, left.length - 1)];
+  const total = oq ? ASKS.filter(x => visible(x, 'org') && x.fires()).length
+                   : ASKS.filter(x => visible(x)).length;
+  const doneN = Math.max(0, total - (oq ? oq.all.length : left.length));
+  const pct = total ? Math.round((doneN / total) * 100) : 0;
+
+  return (oq
+      ? '<p class="strip"><b>' + oq.board.length + ' watch' + (oq.board.length === 1 ? '' : 'es') +
+        '</b> on ' + esc(leads().at) + ', <b>' + oq.firing + ' firing</b>. ' +
+        'Nothing operational is on this screen, however senior you are. ' +
+        '<button data-tab="digest" style="background:none;border:0;color:var(--accent);text-decoration:underline;' +
+        'font-size:12.5px;padding:0">See all the readings</button></p>'
+      : '') +
+    '<div class="meter"><div class="track"><div class="fill" style="width:' + pct + '%"></div></div>' +
+      '<span class="mlab">' + left.length + ' left · ' + minsOf(left) + '</span></div>' +
+    '<section class="ask" aria-labelledby="askh">' +
+      '<p class="kind ' + (KINDCLS[a.scope] || '') + '"><span class="dot"></span>' + esc(a.kind) + '</p>' +
+      '<h2 id="askh">' + esc(T(a.q)) + '</h2>' +
+      '<p class="ctx">' + T(a.ctx) + (a.pid ? ' <a href="#" data-brief="' + a.pid + '">' + a.pid + '</a>' : '') + '</p>' +
+      '<div class="ev"><p class="src">' + esc(a.ev.src) + '</p>' +
+        '<blockquote>' + esc(T(a.ev.quote)) + '</blockquote>' +
+        '<div class="num">' + esc(T(a.ev.num)) + '</div></div>' +
+      (a.draft ? '<div class="draft"><div class="dh">Drafted for you · edit it if it is wrong</div>' +
+        '<textarea id="draft" aria-label="Draft next step">' + esc(a.draft) + '</textarea></div>' : '') +
+      '<div class="opts">' +
+        a.opts.map(o => '<button class="opt' + (o.k === '1' ? ' primary' : '') + '" data-ans="' + o.out + '">' +
+          '<span class="key">' + o.k + '</span><span class="lab">' + esc(o.lab) +
+          '<span class="sub">' + esc(o.sub) + '</span></span>' +
+          (o.follow ? '<span class="ol">then when</span>' : '') + '</button>').join('') +
+        '<button class="opt ghost" data-ans="__skip"><span class="key">S</span>' +
+          '<span class="lab">Not now<span class="sub">Back tomorrow. Deferring is an answer, not a failure.</span></span></button>' +
+      '</div>' +
+      '<div class="foot"><span>' + (doneN + 1) + ' of ' + total + '</span><span class="grow"></span>' +
+        '<button data-why>Why am I being asked this?</button></div>' +
+    '</section>' +
+    (oq && oq.over
+      ? '<div class="below"><b>' + oq.over + ' more ask' + (oq.over === 1 ? '' : 's') + ' below the line.</b> ' +
+        'The cap is ' + ORG_CAP + ', and the ranking is money at stake, which is why a structural problem ' +
+        'with no number on it sorts last whatever it costs you. ' +
+        '<button data-orgall>Show all ' + oq.all.length + '</button></div>'
+      : oq && orgAll && oq.all.length > ORG_CAP
+        ? '<div class="below">Cap off: showing all ' + oq.all.length + '. ' +
+          '<button data-orgcap>Put the cap back</button></div>'
+        : '');
+}
+
+function viewEmpty(oq){
+  const did = Object.keys(answered).length;
+  const M = me();
+  let body;
+
+  if(oq){
+    const held = heldBack();
+    body = '<section class="done2"><p class="big" aria-hidden="true">✓</p>' +
+      '<h2>' + (oq.firing ? 'Every firing watch has been answered' : 'Nothing structural is firing') + '</h2>' +
+      '<p>' + esc(oq.board.length) + ' watch' + (oq.board.length === 1 ? '' : 'es') + ' on ' +
+        esc(leads().at) + '. Here is what each one currently says, so that this page is evidence ' +
+        'rather than silence.</p>' +
+      boardHTML(oq) +
+      (held ? '<div class="held"><b>' + held + ' operational ask' + (held === 1 ? '' : 's') +
+        '</b> ' + (held === 1 ? 'is' : 'are') + ' open across ' + esc(scopeWord()) +
+        ' right now, and ' + (held === 1 ? 'it is' : 'they are') + ' not on this page at any point. ' +
+        (held === 1 ? 'It is' : 'They are') + ' with the people who own the work, and with their managers ' +
+        'if ' + (held === 1 ? 'it has' : 'they have') + ' stalled. An empty structural queue means the ' +
+        'filter is doing its job.</div>' : '') +
+      '</section>';
+  } else if(!BOOK[M.nm]){
+    body = '<section class="done2"><p class="big" aria-hidden="true">—</p>' +
+      '<h2>Firm leadership holds no book in this data</h2>' +
+      '<p>Which is a simplification, and worth naming: in a real firm the chair has clients of their own ' +
+      'and would be asked about them here, exactly like everybody else. Switch to <b>The firm</b> for the ' +
+      'structural view, which is the part that is genuinely theirs.</p>' +
+      '<div class="held">The point of the two universes is that these are different products. A personal ' +
+      'queue scales by seniority only in the sense that senior people have more clients. A structural ' +
+      'monitor does not scale at all: it is five rules, and it is the same five rules for everyone who ' +
+      'leads something.</div></section>';
+  } else {
+    body = '<section class="done2"><p class="big" aria-hidden="true">✓</p>' +
+      '<h2>Nothing needs you in your own universe</h2>' +
+      '<p>Your own pursuits, your own contacts' +
+      (M.reports.length ? ', your reports’ stalled work' : '') +
+      (ASKS.some(a => a.originator === M.nm) ? ' and the clients you brought in' : '') +
+      ' are all answered.</p>' +
+      (leads() ? '<div class="held">Your <b>' + esc(orgLabel()) + '</b> view is a different queue, not a ' +
+        'wider one. It contains no asks belonging to anyone who works for you.</div>' : '') +
+      '</section>';
+  }
+
+  return body +
+    (did ? '<button class="opt primary" style="max-width:280px;margin:14px auto 0" data-tab="digest">' +
+      '<span class="key">→</span><span class="lab">See what changed</span></button>' : '') +
+    (did ? '<button class="opt ghost" style="margin-top:10px" data-reset><span class="key">R</span>' +
+      '<span class="lab">Run the queue again<span class="sub">Resets the demo. Answers are held in memory only.</span></span></button>' : '');
+}
+
+/* ===========================================================================
+   THE EXECUTIVE SUMMARY. Scoped by both axes: your own book under My universe,
+   your cost centres plus the watch board under the other.
+   ========================================================================= */
+function viewDigest(){
+  const M = me(), S = scopeTotals(), F = firmTotals();
+  let lede, rows = '', legend = '';
+
+  if(S.kind === 'people' && !S.people.length){
+    lede = 'Firm leadership holds no book in this prototype, so there is nothing personal to total. ' +
+      'The structural view is under <b>The firm</b>, and it is the part that is genuinely theirs.';
+  } else if(S.kind === 'people'){
+    /* A person has no goal. Goals sit on a cost centre, which is what the
+       workbench says when you drop it to an individual, and the two front ends
+       must not contradict each other on a point of policy. */
+    const home = ccOf(BOOK[M.nm].cc);
+    const maxV = Math.max.apply(null, S.people.map(p => BOOK[p].won + BOOK[p].pipe));
+    lede = (S.people.length === 1
+      ? 'Your book is <b>' + money(S.books) + '</b>: '
+      : 'You and your ' + (S.people.length - 1) + ' report' + (S.people.length === 2 ? '' : 's') +
+        ' hold <b>' + money(S.books) + '</b>: ') +
+      money(S.won) + ' won and ' + money(S.pipe) + ' still open. ' +
+      'There is no target on this screen, because a goal is set on a cost centre and not on a person. ' +
+      'Yours contributes to <b>' + esc(home.name) + '</b>, which needs ' +
+      money(home.goal - home.won - ccPipe(home)) + ' more.';
+    rows = S.people.map(p => {
+      const b = BOOK[p], v = b.won + b.pipe, w = Math.round((v / maxV) * 100);
+      return '<div class="r"><div class="nm">' + esc(p) + '<span>' + esc(ccOf(b.cc).name) +
+        (p === M.nm ? ' · you' : '') + '</span></div>' +
+        '<div class="bar" role="img" aria-label="' + esc(p) + ': ' + money(v) + ' on the books">' +
+          '<i style="width:' + w + '%"></i></div>' +
+        '<div class="val">' + money(v) + '<span>' + money(b.won) + ' won</span></div></div>';
+    }).join('');
+    legend = '<p class="legend"><b><i></i>On the books: won work plus open pipeline</b>' +
+      '<b>No goal line: goals sit on cost centres</b><b>As at ' + TODAY + '</b></p>';
+  } else {
+    const cs = S.centres, maxV = Math.max.apply(null, cs.map(c => Math.max(c.goal, c.won + ccPipe(c))));
+    lede = esc(leads().lvl === 'firm' ? 'The firm' : leads().at) + ' is <b>' + money(S.books) +
+      '</b> against a plan of <b>' + money(S.goal) + '</b> for 2027' +
+      (S.gap > 0 ? ', <b>' + money(S.gap) + ' short</b>' : ', <b>' + money(-S.gap) + ' ahead</b>') +
+      '. ' + (cs.length === 1
+        ? (S.short.length ? 'It is behind.' : 'It is on plan.')
+        : S.short.length + ' of ' + cs.length + ' cost centres ' +
+          (S.short.length === 1 ? 'is' : 'are') + ' behind.') + ' <b>' + money(S.pipe) +
+      '</b> of what is on the books is pipeline rather than won work, counted here at full value — ' +
+      'which is what the coverage watch below exists to correct.';
+    rows = cs.map(c => {
+      const pv = ccPipe(c), b = c.won + pv, d = b - c.goal;
+      return '<div class="r"><div class="nm">' + esc(c.name) + '<span>' + c.code + ' · ' + esc(c.lead) + '</span></div>' +
+        '<div class="bar" role="img" aria-label="' + esc(c.name) + ': ' + money(b) +
+          ' on the books against a goal of ' + money(c.goal) + '">' +
+          '<i style="width:' + Math.round((b / maxV) * 100) + '%"></i>' +
+          '<u style="left:' + Math.round((c.goal / maxV) * 100) + '%"></u></div>' +
+        '<div class="val">' + money(b) + '<span style="color:' + (d < 0 ? 'var(--crit)' : 'var(--good)') + '">' +
+          (d < 0 ? money(-d) + ' short' : d > 0 ? money(d) + ' over' : 'on plan') + '</span></div></div>';
+    }).join('');
+    legend = '<p class="legend"><b><i></i>On the books: won work plus pipeline</b>' +
+      '<b><u></u>The goal</b><b>As at ' + TODAY + '</b></p>';
+  }
+
+  const oq = (view === 'org' && leads()) ? orgQueue() : null;
+  const changes = effects();
+  const notes = NOTES.filter(n => !n.reach
+    || (view === 'org' && leads() && LVL_ORDER.indexOf(orgLvl()) >= LVL_ORDER.indexOf(n.reach)));
+
+  return '<p class="lede">' + lede + '</p>' +
+    (rows ? '<div class="rowset">' + rows + '</div>' + legend : '') +
+
+    (oq
+      ? '<h3 class="sec">What is being watched</h3>' + boardHTML(oq) +
+        '<p class="strip">' + oq.firing + ' of ' + oq.board.length + ' firing, raising ' +
+        oq.all.length + ' open ask' + (oq.all.length === 1 ? '' : 's') +
+        '. These readings are computed from the same numbers as the rows above, including anything ' +
+        'answered today by the people who own the work.</p>'
+      : '') +
+
+    (outlook.length
+      ? '<h3 class="sec">In your Outlook</h3>' +
+        outlook.map(o => '<div class="item"><b>' + esc(o) + '</b>' +
+          '<div class="tags"><span class="tag ol">Written to Outlook</span></div></div>').join('')
+      : '') +
+
+    '<h3 class="sec">Changed by answers today</h3>' +
+    (changes.length
+      ? changes.map(e => '<div class="item"><b>' + esc(e.t) + '</b>' +
+          (e.d ? '<p>' + (e.d > 0 ? '+' : '−') + money(Math.abs(e.d)) + ' of pipeline' +
+            (e.cc ? ' in ' + e.cc + ' ' + esc(ccOf(e.cc).name) : '') + '</p>' : '') + '</div>').join('')
+      : '<div class="item"><b>Nothing yet</b><p>Answer the asks and this fills in. It is the only place ' +
+        'the system tells you that your two minutes moved a number — and, if you are a leader, ' +
+        'that somebody else’s two minutes moved one of your watches.</p></div>') +
+
+    (notes.length
+      ? '<h3 class="sec">Worth knowing, nothing to decide</h3>' +
+        notes.map(n => '<div class="item"><b>' + esc(n.t) + '</b><p>' + esc(n.p) + '</p>' +
+          '<div class="tags">' + n.tags.map(g => '<span class="tag ' + (g[1] || '') + '">' + esc(g[0]) + '</span>').join('') +
+          '</div></div>').join('')
+      : '');
+}
+
+/* Notes carry a reach for the same reason asks do, and they are never shown in
+   a personal universe: a note is context on a book, not on a person. */
+const NOTES = [
+  {t:'410’s open pipeline is concentrated in one client', reach:'prac',
+   p:'Most of the practice’s open pipeline is Sable Insurance, and there is no second client in it above $52K.',
+   tags:[['Concentration','crit'],['410','']]},
+  {t:'Q1 has no pipeline at all', reach:'prac',
+   p:'The earliest open pursuit starts in May. January to March is entirely won work, so a slip anywhere in it has nothing behind it.',
+   tags:[['Structural','warn'],['Not new','']]},
+  {t:'Vantage Payments sits outside the year', reach:null,
+   p:'Expected start January 2028, two emails, no reply, probability at the 5% floor. It is in the pipeline and contributes nothing to 2027.',
+   tags:[['P-20641',''],['5%','crit']]},
+  {t:'Calder and Voss added four partners', reach:null,
+   p:'Our largest referral source grew. One of the four, Clara Benitez, is in Houston, where we had no contact until November.',
+   tags:[['Opportunity','good'],['News, 1 December','']]},
+  {t:'Referred work is concentrated in one partner', reach:'grp',
+   p:'Nine of the fourteen matters referred to the firm since 2017 are credited to Alan Beck, who has been quiet for 109 days and retires within three years.',
+   tags:[['Concentration','crit'],['$1.2M a year','']]}
+];
+
+/* ===========================================================================
+   ASK ANYTHING. A question answered in a sentence, with the working underneath.
+   Every answer is computed from the data above and from the same scope the
+   summary uses, so the two screens cannot quote different numbers - and the
+   same question gives a different answer in each of your two universes.
+   ========================================================================= */
+const QUESTIONS = [
+  {q:'Where am I against plan?', test:/against plan|how are we doing|where (is|am)/i,
+   a:() => { const S = scopeTotals();
+     if(S.kind === 'people') return S.people.length
+       ? money(S.books) + ' on the books, and no personal target to miss.'
+       : 'Firm leadership holds no book here, so there is nothing personal to answer.';
+     return money(S.books) + ' against ' + money(S.goal) + ', so ' +
+       (S.gap > 0 ? money(S.gap) + ' short.' : money(-S.gap) + ' ahead.'); },
+   b:() => { const S = scopeTotals(), F = firmTotals();
+     if(S.kind === 'people'){
+       if(!S.people.length) return 'Switch to the firm view for the structural answer.';
+       const h = ccOf(BOOK[me().nm].cc);
+       return 'Goals sit on cost centres, not people. Your work lands in ' + esc(h.name) +
+         ', which is ' + money(h.goal - h.won - ccPipe(h)) + ' short. Firm wide the gap is ' +
+         money(F.gap) + '.'; }
+     const k = coverOf(S.centres);
+     return (S.centres.length === 1
+       ? (S.short.length ? 'The one cost centre in scope is behind.' : 'The one cost centre in scope is on plan.')
+       : S.short.length + ' of ' + S.centres.length + ' cost centres ' +
+         (S.short.length === 1 ? 'is' : 'are') + ' behind.') +
+       ' Netted this scope needs ' + money(Math.max(S.gap,0)) +
+       '; taken one at a time the short ones need ' +
+       money(S.short.reduce((a,c) => a + (c.goal - c.won - ccPipe(c)), 0)) +
+       '. Coverage of the goal still to win is ' + k.cov.toFixed(2) + 'x.' +
+       (F.adj ? ' That includes what answers moved today.' : ''); }},
+
+  {q:'What is firing right now?', test:/firing|watch|watches|alert/i,
+   a:() => { if(view !== 'org' || !leads()) return 'Nothing. Watches belong to the practice view.';
+     const o = orgQueue();
+     return o.firing + ' of ' + o.board.length + ' watches, raising ' + o.all.length + ' open ask' +
+       (o.all.length === 1 ? '' : 's') + '.'; },
+   b:() => { if(view !== 'org' || !leads()) return 'A personal universe has no watches in it. It has ' +
+       'your own work, your reports’ stalled work and your own clients, and all of it is yours to ' +
+       'answer whatever your title is. Watches are the structural view, and they only exist for ' +
+       'somebody who leads a cost centre, a group or the firm.';
+     const o = orgQueue();
+     return o.board.map(b => b.w.name + ': ' + (b.fired ? 'firing' : 'clear')).join('. ') + '. ' +
+       (o.over ? o.over + ' of the asks they raise are below the cap of ' + ORG_CAP + '.'
+               : 'All of them are on the queue.'); }},
+
+  {q:'What is at risk this quarter?', test:/at risk|risk|miss/i,
+   a:() => { const bad = CC.filter(c => (c.q1g - c.q1b) > c.q1g * 0.10);
+     return bad.length ? bad.map(c => c.code + ' ' + c.name).join(' and ') + ', this quarter.'
+                       : 'No cost centre is more than 10% short of its quarter.'; },
+   b:() => { const bad = CC.filter(c => (c.q1g - c.q1b) > c.q1g * 0.10);
+     return bad.map(c => c.code + ' ' + c.name + ' is ' + money(c.q1g - c.q1b) + ' short of ' +
+       money(c.q1g)).join('; ') + '. Both are arithmetic now rather than risks, because no open ' +
+       'pursuit anywhere can start and bill inside ' + QTR + ' — the earliest starts in ' +
+       earliestOpen().when + '.'; }},
+
+  {q:'Who should I call today?', test:/call today|who should i/i,
+   a:() => view === 'mine'
+     ? (who === 'ortega' ? 'Omar Haddad at Sable.'
+        : who === 'iyer' ? 'Rosa Delgado at Harborline.'
+        : who === 'novak' ? 'Alan Beck.' : 'Nobody: you hold no book here.')
+     : 'The practice leader whose quarter is already lost.',
+   b:() => view === 'mine'
+     ? (who === 'ortega' ? 'It is the only live pursuit of yours decaying right now, it is worth $300K, ' +
+          'and one call puts the probability back from 38% to 50%. It is also most of your practice’s ' +
+          'open pipeline, which is why R. Iyer has an ask about your silence.'
+        : who === 'iyer' ? 'She has gone from 4 to 3 on an account that bills $765K and has five months ' +
+          'left to run, and everything recent on it has gone through two of your people rather than you.'
+        : who === 'novak' ? '109 days quiet, nine referrals, $2.2M, and he retires within three years. ' +
+          'That is the personal version. The firm has a different question about the same man.'
+        : 'In a real firm the chair has clients and this would not be empty.')
+     : 'Whichever quarter is already arithmetic cannot be changed by a call. The call worth making is ' +
+       'about the quarter that still can be, with the person who owns it.'},
+
+  {q:'Which relationships are going cold?', test:/cold|going quiet|rot/i,
+   a:() => 'Three worth acting on.',
+   b:() => 'Alan Beck, our largest referral source, 109 days since the last touch. Ella Finch at ' +
+     'Meridian, 118 days and scored 0 of 5 at an account billing $935K. Rosa Delgado at Harborline, ' +
+     '71 days and just dropped from 4 to 3. Omar Haddad at Sable is a fourth, at 49 days with a ' +
+     'scoping note unanswered.'},
+
+  {q:'Why am I not being asked about 440?', test:/440|why (am|are) i not|not being asked/i,
+   a:() => view === 'org' && leads() && orgLvl() !== 'prac'
+     ? 'You are: it is the quarter watch.'
+     : 'Because none of it is yours.',
+   b:() => 'Operational asks in 440 go to the people who own that work and to J. Haig, who manages ' +
+     'them. The only way 440 reaches a group or firm screen is as a structural ask, which means a ' +
+     'watch has to fire on it. Its quarter watch is firing, so it is on the list — ranked by ' +
+     money(ccOf('440').q1g - ccOf('440').q1b) + ', which puts it below bigger problems. A practice ' +
+     'leader in 410 never sees it at all, because they do not lead it.'},
+
+  {q:'How much has Calder and Voss sent us?', test:/calder|referral|sent us/i,
+   a:() => 'Nine matters and $2.2M, almost all through one partner.',
+   b:() => 'Alan Beck is credited with nine referrals. Peter Lund with three more worth $640K. ' +
+     'Six contacts there now, where there was one. That concentration is the risk: he is 109 days ' +
+     'quiet, he retires within three years, and no second relationship there scores above 4. It is ' +
+     'the firm’s referral watch, and it is the one watch that answering does not clear.'}
+];
+function answerFor(q){
+  const hit = QUESTIONS.find(x => x.test.test(q));
+  if(!hit) return null;
+  return {a:T(hit.a), b:T(hit.b)};
+}
+
+function viewAsk(){
+  return '<div class="qbox"><input id="q" type="text" value="' + esc(askQ) +
+      '" placeholder="Ask about the pipeline, a client, a person" aria-label="Ask a question"></div>' +
+    '<div class="chips">' + QUESTIONS.map((x,i) =>
+      '<button class="chip" data-q="' + i + '">' + esc(x.q) + '</button>').join('') + '</div>' +
+    (askA ? '<div class="answer"><p class="a">' + esc(askA.a) + '</p><p class="b">' + askA.b + '</p></div>'
+      : '<div class="answer"><p class="a">Ask in your own words, or take one of those.</p>' +
+        '<p class="b">Answers are scoped to the seat and the universe you are in, so the same question ' +
+        'gives one answer in your own universe and a different one in your practice view. Seven are ' +
+        'wired up for this prototype. A real one would route the question against the same Dataverse ' +
+        'the workbench reads, and would say <b>“I do not know”</b> rather than guess — which is ' +
+        'the hard part, and the reason this pattern usually fails.</p></div>') +
+
+    '<div class="trade"><h3>What this front end gives up</h3><dl>' +
+      '<dt>You cannot interrogate a number here.</dt>' +
+      '<dd>There is no grid, so there is no way to ask “why is May $65K” and follow it to the cell, ' +
+        'the source and the audit row. That is what <a target="_blank" rel="noopener" href="' + WORKBENCH +
+        '">the workbench</a> is for, and a firm needs both: this for the ninety per cent who only ever ' +
+        'answer questions, that for the ten per cent who ask them.</dd>' +
+      '<dt>A queue can only ask what somebody taught it to notice.</dt>' +
+      '<dd>In the personal universe, a decision the system did not spot never reaches you and you would ' +
+        'not know. In the structural view this is worse and also more honest, because the rules are ' +
+        'named: there are five watches, you can read all five and their current readings, and a ' +
+        'pattern made of twenty small operational failures reaches a leader only if somebody wrote ' +
+        'the sixth. The watches are the actual product, and they must be addable without a release.</dd>' +
+      '<dt>Ranking by money at stake buries the thing with no number on it.</dt>' +
+      '<dd>The cap is ' + ORG_CAP + ' and the sort is money, so “Q1 has no pipeline behind it” — ' +
+        'which has no figure attached and never will — sorts last at every level. It is visible only ' +
+        'by lifting the cap. A real one needs a second axis, probably “how long has this been true ' +
+        'and nobody acted”, or the cheap problems win forever.</dd>' +
+      '<dt>Two universes mean two places to hide.</dt>' +
+      '<dd>Keeping operational asks out of a leader’s structural view is the point, and it means a ' +
+        'leader can honestly say they were never told. The held-back count on the empty screen is the ' +
+        'mitigation: it says how many operational asks are open in their scope without saying what ' +
+        'they are. Whether that is enough is a governance question, not a design one.</dd>' +
+      '<dt>Writing to Outlook is a write scope.</dt>' +
+      '<dd>Reading mail headers to score a relationship is intrusive enough. Creating calendar items and ' +
+        'tasks in somebody’s mailbox is a different permission and a different conversation with the ' +
+        'works council. It should be opt-in per person, revocable, and it must never write to a ' +
+        'client’s calendar — only draft an invitation for the user to send.</dd>' +
+      '<dt>Deferring forever looks like done.</dt>' +
+      '<dd>“Not now” is deliberately easy, which means an ask can be deferred indefinitely and ' +
+        'the queue still reads as empty. It needs a deferral count somewhere a leader can see, or it ' +
+        'quietly becomes a way of never deciding.</dd>' +
+    '</dl>' +
+    '<div class="also">' +
+      '<a target="_blank" rel="noopener" href="' + WORKBENCH + '">The workbench' +
+        '<span>The other front end. Dense, traced, built for interrogating a figure.</span></a>' +
+      '<a target="_blank" rel="noopener" href="' + CODEBROWSER + '">The enterprise build' +
+        '<span>The routing rule, the watches, the connectors, and what it takes to run either of these.</span></a>' +
+    '</div></div>';
+}
+
+function viewBrief(id){
+  const p = PURSUIT[id];
+  if(!p) return '<p>Not found.</p>';
+  return '<button class="opt ghost" style="margin:0 0 16px" data-tab="queue">' +
+      '<span class="key">←</span><span class="lab">Back to the asks</span></button>' +
+    '<section class="ask"><p class="kind"><span class="dot"></span>' + esc(p.stage) + '</p>' +
+    '<h2>' + esc(p.name) + '</h2>' +
+    '<p class="ctx">' + esc(id) + ' · ' + esc(p.client) + ' · owner ' + esc(p.owner) +
+      (p.prob ? ' · ' + p.prob + '% likely' : '') + '</p>' +
+    '<div class="ev"><p class="src">The shape of it</p>' +
+      '<blockquote>' + money(p.est) + ' over ' + esc(p.runs) + '.' +
+      (p.prob ? ' Weighted that is ' + money(p.est * p.prob / 100) + '.' : '') + '</blockquote>' +
+      '<div class="num">A brief, not a record. Everything about this matter, with every figure traced ' +
+        'to its source, is in <a target="_blank" rel="noopener" href="' + WORKBENCH + '#pursuit-' +
+        esc(id.toLowerCase()) + '">the workbench</a>.</div></div></section>';
+}
+
+/* ===========================================================================
+   RENDER, ANSWER, KEYBOARD
+   ========================================================================= */
+function orgLabel(){
+  const L = leads();
+  if(!L) return '';
+  return L.lvl === 'firm' ? 'The firm' : L.at;
+}
+function viewRule(){
+  const M = me(), L = M.leads;
+  if(view === 'mine') return BOOK[M.nm]
+    ? 'Your own pursuits and contacts' + (M.reports.length ? ', your reports’ stalled work' : '') +
+      (ASKS.some(a => a.originator === M.nm) ? ', and the clients you brought in' : '') +
+      '. The same queue for everybody.'
+    : 'No personal book in this data.';
+  if(!L) return '';
+  return 'Structural asks only, raised by a watch, ranked by what is at stake, capped at ' + ORG_CAP +
+    '. No operational ask reaches this screen.';
+}
+
+function render(){
+  const M = me(), L = M.leads;
+  document.getElementById('lvl').innerHTML =
+    '<span class="lbl">Looking as</span>' +
+    WHO.map(w => '<button data-who="' + w.k + '" aria-pressed="' + (w.k === who) + '">' +
+      esc(w.nm) + '</button>').join('') +
+    '<span class="who">' + esc(M.role || 'the firm') +
+      (M.cc ? ' · ' + M.cc + ' ' + esc(ccOf(M.cc).name) : '') + ' · ' + TODAY + '</span>';
+  document.getElementById('vw').innerHTML =
+    '<span class="lbl">Universe</span>' +
+    '<button data-view="mine" aria-pressed="' + (view === 'mine') + '">My universe</button>' +
+    (L ? '<button data-view="org" aria-pressed="' + (view === 'org') + '">' + esc(orgLabel()) + '</button>'
+       : '<button disabled title="This seat leads no cost centre, so there is no structural view to show">' +
+         'No structural view</button>') +
+    '<span class="who">' + esc(viewRule()) + '</span>';
+
+  const n = openAsks().length;
+  document.getElementById('qct').textContent = n ? n : '';
+  ['queue','digest','ask'].forEach(k =>
+    document.getElementById('t-' + k).setAttribute('aria-selected', String(tab === k && !briefId)));
+
+  const m = document.getElementById('main');
+  m.innerHTML = briefId ? viewBrief(briefId)
+    : tab === 'digest' ? viewDigest()
+    : tab === 'ask' ? viewAsk()
+    : viewQueue();
+
+  if(toastMsg){
+    document.querySelectorAll('.toast').forEach(el => el.remove());
+    const t = document.createElement('div');
+    t.className = 'toast'; t.textContent = toastMsg;
+    document.body.appendChild(t);
+    document.getElementById('live').textContent = toastMsg;
+    setTimeout(() => t.remove(), 2600);
+    toastMsg = '';
+  }
+  const q = document.getElementById('q');
+  if(q){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+function answer(out){
+  const left = openAsks();
+  const a = left[Math.min(at, left.length - 1)];
+  if(!a) return;
+  if(started === null) started = Date.now();
+
+  if(out === '__skip'){
+    at = at + 1 >= left.length ? 0 : at + 1;
+    toastMsg = 'Deferred. Back tomorrow.';
+    render(); return;
+  }
+  if(out === 'edited'){
+    const d = document.getElementById('draft');
+    if(d) EFFECT.edited.t = 'Next step on Harborline saved: “' +
+      d.value.trim().slice(0,60) + (d.value.trim().length > 60 ? '…' : '') + '”';
+  }
+  const opt = a.opts.find(o => o.out === out);
+  answered[a.id] = out;
+  at = 0;
+  /* an answer that implies a next touch is not finished until there is a date */
+  if(opt && opt.follow){ pending = {ask:a, out:out, follow:opt.follow}; render(); return; }
+  toastMsg = (EFFECT[out] || {t:'Saved.'}).t;
+  render();
+}
+
+function followUp(out){
+  const f = pending.follow, o = f.opts.find(x => x.out === out);
+  pending = null;
+  if(o && o.ol){ outlook.push(o.ol); toastMsg = o.ol; }
+  else toastMsg = 'Nothing written to your calendar.';
+  render();
+}
+
+document.addEventListener('click', e => {
+  const wh = e.target.closest('[data-who]');
+  if(wh){ who = wh.dataset.who;
+    if(view === 'org' && !leads()) view = 'mine';
+    at = 0; pending = null; briefId = null; orgAll = false; askA = answerFor(askQ); render(); return; }
+  const vv = e.target.closest('[data-view]');
+  if(vv){ view = vv.dataset.view; at = 0; pending = null; briefId = null; orgAll = false;
+    askA = answerFor(askQ); render(); return; }
+  const tb = e.target.closest('[data-tab]');
+  if(tb){ tab = tb.dataset.tab; briefId = null; render(); return; }
+  const oa = e.target.closest('[data-orgall]');
+  if(oa){ orgAll = true; at = 0; render(); return; }
+  const oc = e.target.closest('[data-orgcap]');
+  if(oc){ orgAll = false; at = 0; render(); return; }
+  const br = e.target.closest('[data-brief]');
+  if(br){ e.preventDefault(); briefId = br.dataset.brief; render(); return; }
+  const fo = e.target.closest('[data-fol]');
+  if(fo){ followUp(fo.dataset.fol); return; }
+  const an = e.target.closest('[data-ans]');
+  if(an){ answer(an.dataset.ans); return; }
+  const rs = e.target.closest('[data-reset]');
+  if(rs){ answered = {}; at = 0; started = null; outlook = []; pending = null; orgAll = false;
+    toastMsg = 'Queue reset.'; render(); return; }
+  const wy = e.target.closest('[data-why]');
+  if(wy){ const left = openAsks(); const a = left[Math.min(at, left.length - 1)];
+    toastMsg = a ? whyAsked(a) : ''; render(); return; }
+  const ch = e.target.closest('[data-q]');
+  if(ch){ askQ = QUESTIONS[+ch.dataset.q].q; askA = answerFor(askQ); render(); return; }
+});
+
+document.addEventListener('input', e => {
+  if(e.target.id === 'q'){ askQ = e.target.value;
+    const next = askQ.trim().length > 3 ? answerFor(askQ) : null;
+    if(JSON.stringify(next) !== JSON.stringify(askA)){ askA = next; render(); } }
+});
+
+/* Keyboard: the whole queue is answerable without a mouse, which is the point of
+   a queue. Guarded so typing in the draft or the question box is never hijacked. */
+document.addEventListener('keydown', e => {
+  const t = e.target.tagName;
+  if(t === 'TEXTAREA' || t === 'INPUT') return;
+  if(briefId && (e.key === 'Escape' || e.key === 'Backspace')){ briefId = null; render(); return; }
+  if(tab !== 'queue' || briefId) return;
+  if(pending){
+    const o = pending.follow.opts[+e.key - 1];
+    if(o){ e.preventDefault(); followUp(o.out); }
+    return;
+  }
+  const left = openAsks();
+  if(!left.length){
+    if(e.key.toLowerCase() === 'r' && Object.keys(answered).length){
+      answered = {}; at = 0; started = null; outlook = []; orgAll = false; render(); }
+    return;
+  }
+  const a = left[Math.min(at, left.length - 1)];
+  if(e.key === '1' || e.key === '2' || e.key === '3'){
+    const o = a.opts[+e.key - 1]; if(o){ e.preventDefault(); answer(o.out); } return; }
+  if(e.key.toLowerCase() === 's'){ e.preventDefault(); answer('__skip'); return; }
+  if(e.key === '?'){ e.preventDefault();
+    toastMsg = '1, 2, 3 to answer · S to defer · Esc to go back'; render(); }
+});
+
+render();
+</script></body></html>

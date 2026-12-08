@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Replacing Salesforce — the walkthrough and the trial case</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================================
+   A FILM, NOT A DECK.
+
+   The ask was for a demo video. This is the nearest honest thing: a walkthrough
+   that plays itself, with narration timed to the visual and the technology
+   named as it appears. It is not an .mp4, and the reasons that is deliberate:
+
+   - It links into the three live prototypes, so a sceptic can stop the film and
+     go and press the thing being described.
+   - The costs and the migration requirements are DATA in here, not pixels. Read
+     mode turns the whole film into a document you can scroll, quote and email,
+     from exactly the same source. A video of a cost table cannot be corrected.
+   - Nothing about it goes stale silently. When a figure changes it changes in
+     one place and both the film and the document follow.
+
+   Play it in a meeting; hand over the read mode afterwards.
+
+   EVERY FIGURE IN ACT V IS AN ESTIMATE AND SAYS SO ON THE SLIDE. The one
+   number that decides the business case - what the firm pays Salesforce today -
+   is deliberately left blank, because inventing it would be the single most
+   dishonest thing this file could do.
+   ========================================================================== */
+:root{
+  --bg:#131217; --stage:#1b1a20; --card:#232128; --ink:#edeae5; --quiet:#a29d96;
+  --line:#322f38; --edge:#403c47; --accent:#49b9ad; --soft:#16302e;
+  --s1:#6fa8ec; --s2:#f08a4b; --good:#6cc48c; --crit:#e8736b; --warn:#d6b24a;
+  --display:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+body.doc{
+  --bg:#f4f2ef; --stage:#ffffff; --card:#ffffff; --ink:#1b1a18; --quiet:#6c6762;
+  --line:#e0dcd6; --edge:#d8d2ca; --accent:#0b6b63; --soft:#e8f1ef;
+  --s1:#257de0; --s2:#c25410; --good:#1d6b3f; --crit:#a32020; --warn:#7a6000;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 var(--display);-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- the film ---------- */
+#film{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.bar{height:3px;background:var(--line);flex:0 0 auto}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s linear}
+.top{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line)}
+.act{font:11.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.sn{font:11.5px var(--mono);color:var(--quiet)}
+.grow{flex:1}
+.top .ttl{font-size:13px;color:var(--quiet);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
+
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:26px 28px 10px;overflow:hidden;position:relative}
+.inner{width:100%;max-width:1060px;display:flex;flex-direction:column;gap:18px;
+  max-height:100%;min-height:0}
+h1.sh{font-size:clamp(22px,3.1vw,38px);line-height:1.18;letter-spacing:-.02em;margin:0;font-weight:600}
+h1.sh em{font-style:normal;color:var(--accent)}
+.vis{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;
+  scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.vis::-webkit-scrollbar{width:7px}
+.vis::-webkit-scrollbar-thumb{background:var(--edge);border-radius:4px}
+
+.say{flex:0 0 auto;padding:0 28px 14px;width:100%;max-width:1060px;margin:0 auto}
+.say p{margin:0 0 7px;font-size:clamp(14px,1.45vw,18px);line-height:1.5;color:var(--quiet);
+  opacity:0;transform:translateY(5px);transition:opacity .45s ease,transform .45s ease}
+.say p.on{opacity:1;transform:none;color:var(--ink)}
+.say p.on b{color:var(--accent);font-weight:600}
+.say p.on .num{font-family:var(--mono);font-size:.94em}
+
+.ctl{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 20px;
+  border-top:1px solid var(--line);flex-wrap:wrap}
+.ctl button{background:var(--card);border:1px solid var(--line);border-radius:8px;
+  padding:6px 12px;font-size:13px}
+.ctl button:hover{border-color:var(--accent);color:var(--accent)}
+.ctl button.pri{background:var(--accent);border-color:var(--accent);color:#06100f;font-weight:600}
+.ctl .seg{display:flex;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px}
+.ctl .seg button{border:0;background:transparent;padding:3px 9px;border-radius:6px;font-size:12.5px}
+.ctl .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.ctl .hint{font:11.5px var(--mono);color:var(--quiet)}
+.scrub{flex:1 1 220px;min-width:140px;display:flex;gap:2px;align-items:center}
+.scrub b{flex:1;height:14px;background:var(--line);border-radius:2px;cursor:pointer;border:0;padding:0}
+.scrub b.seen{background:var(--edge)}
+.scrub b.now{background:var(--accent)}
+.scrub b:hover{outline:1px solid var(--accent)}
+
+/* ---------- shared visual language ---------- */
+.rowset{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto}
+.r{display:flex;align-items:center;gap:12px;padding:9px 15px;border-bottom:1px solid var(--line);font-size:13.5px}
+.r:last-child{border-bottom:0}
+.r .nm{flex:0 0 190px;font-weight:500}
+.r .nm span{display:block;font-size:11px;color:var(--quiet);font-weight:400}
+.r .bar2{flex:1;height:18px;background:var(--line);border-radius:4px;position:relative;overflow:hidden;min-width:60px}
+.r .bar2 i{position:absolute;left:0;top:0;bottom:0;background:var(--s1);border-radius:4px}
+.r .bar2 u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
+.r .val{flex:0 0 112px;text-align:right;font:13px var(--mono)}
+.r .val span{display:block;font-size:11px;color:var(--quiet)}
+table.t{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table.t th{text-align:left;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--quiet);padding:9px 13px;border-bottom:1px solid var(--line);font-weight:600;background:var(--stage)}
+table.t td{padding:8px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tr:last-child td{border-bottom:0}
+table.t td.n{font:12.5px var(--mono);text-align:right;white-space:nowrap}
+table.t tr.tot td{font-weight:600;background:var(--stage)}
+table.t td b{font-weight:600}
+.chip{display:inline-block;font:10.5px var(--mono);letter-spacing:.04em;padding:1px 7px;
+  border-radius:999px;border:1px solid var(--edge);color:var(--quiet);white-space:nowrap}
+.chip.a{color:var(--accent);border-color:var(--accent)}
+.chip.b{color:var(--s1);border-color:var(--s1)}
+.chip.c{color:var(--s2);border-color:var(--s2)}
+.chip.g{color:var(--good);border-color:var(--good)}
+.chip.r{color:var(--crit);border-color:var(--crit)}
+.chip.w{color:var(--warn);border-color:var(--warn)}
+.cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.c2{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.cd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.cd h4{margin:0 0 5px;font-size:13.5px;font-weight:600}
+.cd p{margin:0;font-size:12.5px;color:var(--quiet);line-height:1.5}
+.cd .hd{font:10.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+.big{font:600 clamp(28px,4vw,52px)/1 var(--display);letter-spacing:-.02em}
+.big small{display:block;font:400 13px/1.5 var(--display);color:var(--quiet);letter-spacing:0;margin-top:7px}
+.note{font-size:12px;color:var(--quiet);margin:8px 0 0}
+.note b{color:var(--ink)}
+
+/* the layered stack drawing */
+.stk{display:flex;flex-direction:column;gap:7px}
+.ly{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+  border-left:3px solid var(--edge);border-radius:10px;padding:10px 14px;opacity:.35;
+  transition:opacity .4s ease,border-color .4s ease}
+.ly.on{opacity:1;border-left-color:var(--accent)}
+.ly .lb{flex:0 0 150px;font-size:13px;font-weight:600}
+.ly .ld{flex:1;font-size:12.5px;color:var(--quiet)}
+.ly .lk{flex:0 0 auto}
+
+/* a fake screen, used for the demo scenes */
+.scr{background:var(--card);border:1px solid var(--edge);border-radius:11px;overflow:hidden;
+  box-shadow:0 10px 40px rgba(0,0,0,.35)}
+body.doc .scr{box-shadow:0 2px 14px rgba(0,0,0,.07)}
+.scr .cb{display:flex;align-items:center;gap:7px;padding:7px 12px;background:var(--stage);border-bottom:1px solid var(--line)}
+.scr .cb i{width:8px;height:8px;border-radius:50%;background:var(--edge)}
+.scr .cb span{font:11px var(--mono);color:var(--quiet);margin-left:5px}
+.scr .bd{padding:13px 15px}
+.grid{width:100%;border-collapse:collapse;font:12px var(--mono)}
+.grid th{font:10px var(--mono);color:var(--quiet);text-transform:uppercase;letter-spacing:.06em;
+  padding:5px 7px;border-bottom:1px solid var(--line);text-align:right}
+.grid th:first-child{text-align:left}
+.grid td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.grid td:first-child{text-align:left;font-family:var(--display);font-size:12.5px}
+.grid tr:last-child td{border-bottom:0}
+.grid .hl{background:var(--soft);outline:1px solid var(--accent);border-radius:3px}
+.grid .cl{color:var(--quiet)}
+.src{font:10px var(--mono);color:var(--quiet)}
+.ask{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+.ask .k{font:10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--s2);margin:0 0 6px}
+.ask h4{margin:0 0 5px;font-size:16px;font-weight:600}
+.ask .cx{margin:0 0 10px;font-size:12.5px;color:var(--quiet)}
+.ask .ev{background:var(--stage);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12px;margin:0 0 10px}
+.ask .ev .s{font:10px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--quiet);margin:0 0 4px}
+.ask .op{display:flex;align-items:center;gap:9px;border:1.5px solid var(--line);border-radius:9px;
+  padding:8px 11px;font-size:12.5px;margin:0 0 6px}
+.ask .op.p{border-color:var(--accent);background:var(--soft)}
+.ask .op .kk{flex:0 0 18px;height:18px;border:1px solid var(--edge);border-radius:4px;
+  display:grid;place-items:center;font:10px var(--mono);color:var(--quiet)}
+.ask .op .ll{flex:1}
+.ask .op .ss{display:block;font-size:11px;color:var(--quiet)}
+.w{display:flex;gap:11px;padding:9px 13px;border-bottom:1px solid var(--line);align-items:flex-start;font-size:12.5px}
+.w:last-child{border-bottom:0}
+.w .st{flex:0 0 58px;font:10px var(--mono);font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding-top:2px}
+.w.on .st{color:var(--s2)} .w.off .st{color:var(--good)}
+.w .wn{flex:1;font-weight:600}
+.w .wr{display:block;font-weight:400;color:var(--quiet);margin-top:2px}
+
+/* a small node map */
+svg.map{width:100%;height:auto;display:block}
+svg.map .bx{fill:var(--card);stroke:var(--edge)}
+svg.map .bx.me{fill:var(--soft);stroke:var(--accent)}
+svg.map text{font:11px var(--display);fill:var(--ink)}
+svg.map text.q{font-size:9.5px;fill:var(--quiet)}
+svg.map line{stroke:var(--edge)}
+svg.map line.s{stroke:var(--accent);stroke-width:2}
+
+/* timeline */
+.tl{display:flex;flex-direction:column;gap:5px}
+.tr2{display:flex;align-items:center;gap:10px;font-size:12.5px}
+.tr2 .lbl{flex:0 0 165px;font-weight:500}
+.tr2 .track{flex:1;height:20px;background:var(--line);border-radius:4px;position:relative}
+.tr2 .track i{position:absolute;top:0;bottom:0;background:var(--s1);border-radius:4px;opacity:.85}
+.tr2 .track b{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--warn)}
+.wk{display:flex;gap:10px;margin-left:175px;font:10px var(--mono);color:var(--quiet);justify-content:space-between}
+
+/* ---------- read mode ---------- */
+#doc{display:none;max-width:860px;margin:0 auto;padding:40px 22px 120px}
+body.doc #film{display:none}
+body.doc #doc{display:block}
+#doc h1{font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.02em;margin:0 0 6px}
+#doc .sub{color:var(--quiet);font-size:15px;margin:0 0 28px}
+#doc h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);
+  margin:40px 0 14px;padding-top:16px;border-top:1px solid var(--line);font-weight:700}
+#doc h3{font-size:19px;margin:26px 0 8px;font-weight:600;letter-spacing:-.01em}
+#doc p{font-size:15px;line-height:1.65;margin:0 0 10px;color:var(--ink)}
+#doc p b{color:var(--accent)}
+#doc .dv{margin:14px 0 22px}
+#doc .foot{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--quiet)}
+#doc .also{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}
+#doc .also a,.also a{flex:1 1 230px;background:var(--card);border:1px solid var(--line);border-radius:11px;
+  padding:12px 14px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;display:block}
+#doc .also a:hover,.also a:hover{border-color:var(--accent)}
+#doc .also a span,.also a span{display:block;font-size:12.5px;color:var(--quiet);font-weight:400;margin-top:2px}
+.topdoc{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:9px 22px;display:flex;gap:10px;align-items:center;z-index:5;margin:-40px -22px 28px}
+.topdoc button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px}
+.topdoc button:hover{border-color:var(--accent);color:var(--accent)}
+
+/* The downloadable copy of this film. It is rendered FROM this page by a
+   headless browser that asks the film itself how long to hold each frame, so
+   the file and the page cannot drift apart. See out/README.md in the repo. */
+.dl{display:inline-flex;align-items:center;gap:6px;
+  background:var(--card);border:1px solid var(--line);border-radius:8px;
+  padding:6px 12px;font-size:13px;color:var(--ink);white-space:nowrap;
+  font-family:inherit;cursor:pointer}
+.dl[hidden]{display:none}
+.dl:hover{border-color:var(--accent);color:var(--accent)}
+.topdoc .dl{margin-left:10px}
+body.shot .dl{display:none}
+
+/* Frame-render mode. A headless browser drives the film through window.__film
+   to produce the MP4, so the video and this page cannot drift apart: one
+   script, one set of figures, one set of drawings. The transport controls are
+   hidden because a button in a video is a lie. */
+body.shot .ctl{display:none}
+body.shot #stage{padding:34px 40px 12px}
+body.shot .say{padding:0 40px 28px}
+body.shot .say p{transition:none}
+
+/* The common case is somebody presenting from a laptop, where the stage is
+   about 500px tall. Everything steps down rather than being cut off. */
+@media (max-height:800px){
+  #stage{padding:16px 24px 6px}
+  h1.sh{font-size:clamp(18px,2.3vw,27px)}
+  .say{padding:0 24px 10px}
+  .say p{font-size:14px;margin-bottom:5px}
+  table.t{font-size:12px} table.t th,table.t td{padding:6px 10px}
+  .cd{padding:10px 12px} .cd p{font-size:11.5px} .cd h4{font-size:12.5px}
+  .big{font-size:clamp(22px,3vw,34px)}
+  .ly{padding:7px 12px} .ly .ld{font-size:11.5px}
+  .r{padding:7px 13px;font-size:12.5px}
+  .note{font-size:11.5px}
+  .inner{gap:12px}
+}
+@media (max-width:760px){
+  .r .nm{flex:1 1 100%} .r{flex-wrap:wrap} .r .val{flex:0 0 auto;text-align:left}
+  .c2{grid-template-columns:1fr}
+  .ly .lb{flex:0 0 110px}
+  .tr2 .lbl{flex:0 0 110px} .wk{margin-left:120px}
+  .top .ttl{display:none}
+  table.t{font-size:12px} table.t th,table.t td{padding:6px 9px}
+}
+</style></head><body>
+<div id="film">
+  <div class="bar"><i id="pb"></i></div>
+  <div class="top">
+    <span class="act" id="actl">Act I</span>
+    <span class="sn" id="snl">1 / 1</span>
+    <span class="grow"></span>
+    <span class="ttl" id="ttl"></span>
+  </div>
+  <div id="stage"><div class="inner"><h1 class="sh" id="sh"></h1><div class="vis" id="vis"></div></div></div>
+  <div class="say" id="say"></div>
+  <div class="ctl">
+    <button class="pri" id="pp">Pause</button>
+    <button id="prev">&larr;</button>
+    <button id="next">&rarr;</button>
+    <div class="seg" role="group" aria-label="Speed">
+      <button data-sp="1" aria-pressed="true">1&times;</button>
+      <button data-sp="1.5" aria-pressed="false">1.5&times;</button>
+      <button data-sp="2" aria-pressed="false">2&times;</button>
+    </div>
+    <div class="scrub" id="scrub"></div>
+    <span class="hint">space &middot; &larr; &rarr;</span>
+    <button class="dl" hidden title="1920&times;1080 H.264, 8:33, 6.7 MB. Rendered from this page, so it cannot disagree with it.">&darr; MP4</button>
+    <button id="toDoc">Read it instead</button>
+  </div>
+</div>
+
+<div id="doc">
+  <div class="topdoc">
+    <button id="toFilm">&#9654; Play the film</button>
+    <button class="dl" hidden>&darr; MP4</button>
+    <span class="grow"></span>
+    <span class="sn" id="runl"></span>
+  </div>
+  <div id="docbody"></div>
+</div>
+<div class="sr" id="live" aria-live="polite"></div>
+<script>
+const WORKBENCH = 'https://claude.ai/artifact/17B2y4SCXDzN5PMkZVZLUW';
+const ASKAPP    = 'https://claude.ai/artifact/8itNgnMSsGjWaYodSVG1bm';
+const CODE      = 'https://claude.ai/artifact/5i1yitH9v5TQ8YXWDEA6W2';
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const links = () => '<div class="also">' +
+  '<a target="_blank" rel="noopener" href="'+WORKBENCH+'">The workbench<span>The provenance ledger. Every figure traceable to its source.</span></a>' +
+  '<a target="_blank" rel="noopener" href="'+ASKAPP+'">The Ask<span>The two-minute queue, and the structural watch board.</span></a>' +
+  '<a target="_blank" rel="noopener" href="'+CODE+'">The enterprise build<span>37 files, 122 tests, 80 things to do, and what blocks each one.</span></a>' +
+  '</div>';
+
+/* ===========================================================================
+   THE VISUALS. Each returns HTML for the stage. They are drawings of the real
+   screens rather than screenshots, because a screenshot of a prototype goes
+   stale the moment the prototype changes and nobody notices.
+   ========================================================================= */
+const V = {};
+
+V.cover = () => '<div style="text-align:center">' +
+  '<div class="big" style="font-size:clamp(22px,2.6vw,34px)">Three prototypes, one database,<br>and a twelve-week trial that risks nothing' +
+  '<small>Built on invented data. No firm data has touched any of this.</small></div>' +
+  links() + '</div>';
+
+V.died = () => '<div class="cards">' +
+  '<div class="cd"><p class="hd">The loop</p><h4>Partners would not type</h4>' +
+    '<p>Not because the screens were bad. Because typing was the price of admission and the benefit went to somebody else.</p></div>' +
+  '<div class="cd"><p class="hd">Then</p><h4>The data rotted</h4>' +
+    '<p>Half-entered pipeline, contacts owned by people who left, forecasts last touched in February.</p></div>' +
+  '<div class="cd"><p class="hd">Then</p><h4>The reports went unreliable</h4>' +
+    '<p>And once a report is unreliable, nobody looks at it.</p></div>' +
+  '<div class="cd" style="border-color:var(--crit)"><p class="hd" style="color:var(--crit)">Which removes</p>' +
+    '<h4>The last reason to type</h4><p>The loop closes. No feature fixes a closed loop.</p></div>' +
+  '</div><p class="note"><b>Every design decision in the prototypes is downstream of this one failure.</b> ' +
+  'If the replacement ships with more mandatory data entry than Salesforce, it fails the same way, however good it looks.</p>';
+
+V.needs = () => '<table class="t"><tr><th>What the firm needs</th><th>Does Salesforce do it today</th></tr>' +
+  '<tr><td><b>Forecast by project &times; cost centre &times; month</b><br><span class="src">The unit of planning in a disputes practice. One matter, several practices, twelve months.</span></td>' +
+    '<td>No. It lives in spreadsheets, and the spreadsheets are the real system. <span class="chip r">the gap</span></td></tr>' +
+  '<tr><td><b>Intermediaries and referral credit</b><br><span class="src">Law firms refer the work. The client is not the buyer.</span></td>' +
+    '<td>Partially, as free-text and custom fields nobody maintains. <span class="chip w">unreliable</span></td></tr>' +
+  '<tr><td><b>Home-room reporting</b><br><span class="src">Attribute a line to the worker’s own cost centre, not the delivering one.</span></td>' +
+    '<td>No. <span class="chip r">the gap</span></td></tr>' +
+  '<tr><td><b>A period close nobody can argue with</b><br><span class="src">Closed months are Workday’s and immutable.</span></td>' +
+    '<td>No. Anything is editable, so every number is negotiable. <span class="chip r">the gap</span></td></tr>' +
+  '<tr><td>Accounts, contacts, activities, campaigns</td>' +
+    '<td>Yes, and well. <span class="chip g">keep the idea</span></td></tr></table>';
+
+V.twofront = () => '<div class="c2">' +
+  '<div class="cd" style="border-color:var(--s1)"><p class="hd" style="color:var(--s1)">For the ten per cent who ask questions</p>' +
+    '<h4>The workbench</h4><p>Dense tables. Every figure carries its source. Built for a leader at a desk interrogating a number until it gives way.</p></div>' +
+  '<div class="cd" style="border-color:var(--accent)"><p class="hd">For the ninety per cent who only answer them</p>' +
+    '<h4>The Ask</h4><p>A short queue of small decisions, one at a time, evidence attached, answer drafted. Two minutes a week.</p></div>' +
+  '</div>' +
+  '<div class="stk" style="margin-top:12px"><div class="ly on"><span class="lb">One Dataverse</span>' +
+  '<span class="ld">Both front ends read and write the same tables, the same security roles, the same audit trail. ' +
+  'Two apps, one system of record — the alternative is two versions of the truth, which is what the firm has now.</span></div></div>';
+
+V.grid = () => '<div class="scr"><div class="cb"><i></i><i></i><i></i><span>Workbench — forecast grid — 2027</span></div><div class="bd">' +
+  '<table class="grid"><tr><th>Project and cost centre</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th><th>Total</th></tr>' +
+  '<tr><td>Meridian Steel · 410 Forensic</td><td class="cl">30</td><td class="cl">45</td><td>40</td><td>35</td><td>50</td><td>45</td><td>245</td></tr>' +
+  '<tr><td>Meridian Steel · 420 Analytics</td><td class="cl">13</td><td class="cl">13</td><td>12</td><td>12</td><td class="hl">65</td><td>45</td><td>160</td></tr>' +
+  '<tr><td>Harborline · 410 Forensic</td><td class="cl">55</td><td class="cl">60</td><td>58</td><td>52</td><td>48</td><td>40</td><td>313</td></tr>' +
+  '<tr><td>Sable Insurance · 410 Forensic</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>22</td><td>115</td></tr></table>' +
+  '<p class="note" style="margin-top:9px"><span class="chip">Jan, Feb greyed: closed in Workday</span> ' +
+  '<span class="chip b">May $65K selected</span></p></div></div>';
+
+V.prov = () => '<div class="c2" style="align-items:start">' +
+  V.gridmini() +
+  '<div class="cd"><p class="hd">Inspector &middot; one cell</p><h4>420 Analytics &middot; May 2027 &middot; $65K</h4>' +
+  '<table class="t" style="border:0;background:transparent;margin-top:8px">' +
+  '<tr><td>Source</td><td><span class="chip b">User forecast</span></td></tr>' +
+  '<tr><td>Entered by</td><td>M. Ortega, 14 Feb 2027</td></tr>' +
+  '<tr><td>Reason given</td><td>“Scope review, phase two confirmed”</td></tr>' +
+  '<tr><td>Was</td><td>$40K, spread on run rate</td></tr>' +
+  '<tr><td>Code</td><td><a style="color:var(--accent)" target="_blank" rel="noopener" href="'+CODE+'#f=functions%2Fsrc%2Fdomain%2Fforecast.ts">forecast.ts</a></td></tr>' +
+  '</table><p class="note">Nine source codes, one per figure. <b>Nothing on screen is allowed to be sourceless.</b></p></div></div>';
+V.gridmini = () => '<div class="scr"><div class="cb"><i></i><i></i><i></i><span>the cell</span></div><div class="bd">' +
+  '<table class="grid"><tr><th>Cost centre</th><th>Apr</th><th>May</th><th>Jun</th></tr>' +
+  '<tr><td>420 Analytics</td><td>12</td><td class="hl">65</td><td>45</td></tr></table>' +
+  '<p class="src" style="margin-top:8px">wd Workday &middot; uf user forecast &middot; rr run rate &middot; sd spread &middot; ai suggestion &middot; ' +
+  'xx outside dates &middot; ol Outlook &middot; ia Intapp &middot; hs HubSpot &middot; ca calculated</p></div></div>';
+
+V.closed = () => '<div style="text-align:center">' +
+  '<div class="ask" style="max-width:600px;margin:0 auto;border-color:var(--crit)">' +
+  '<p class="k" style="color:var(--crit)">Refused</p>' +
+  '<h4>That month is closed.</h4>' +
+  '<p class="cx">Jan 27 is Workday actual revenue. It is not editable here, and it is not editable by an administrator here either. ' +
+  'If it is wrong, it is wrong in Workday.</p>' +
+  '<div class="ev"><p class="s">Where the refusal lives</p>' +
+  'Server side, in the Function that writes the cell — not in the grid. A UI-only guard is a guard that the import job, ' +
+  'the Power Automate flow and the next developer all walk straight through.</div></div>' +
+  '<p class="note" style="max-width:640px;margin:12px auto 0">This is the single most important line of code in the build. ' +
+  '<b>A system where every number is editable is a system where every number is negotiable</b>, and that is how the last one lost its authority.</p></div>';
+
+V.decay = () => '<div class="rowset"><table class="t" style="border:0">' +
+  '<tr><th>Open pursuit</th><th>Status</th><th class="n">Quiet</th><th class="n">Was</th><th class="n">Now</th><th class="n">Weighted</th></tr>' +
+  '<tr><td>Northwind Logistics, antitrust</td><td>Hot</td><td class="n">6 d</td><td class="n">75%</td><td class="n">75%</td><td class="n">$316K</td></tr>' +
+  '<tr><td>Sable Insurance, claims review</td><td>Warm</td><td class="n" style="color:var(--warn)">49 d</td><td class="n">50%</td><td class="n" style="color:var(--crit)">38%</td><td class="n">$115K</td></tr>' +
+  '<tr><td>Meridian, second mill review</td><td>Qualifying</td><td class="n">20 d</td><td class="n">25%</td><td class="n">25%</td><td class="n">$92K</td></tr>' +
+  '<tr><td>Vantage Payments, AML lookback</td><td>Prospecting</td><td class="n" style="color:var(--crit)">70 d</td><td class="n">10%</td><td class="n" style="color:var(--crit)">5%</td><td class="n">$13K</td></tr>' +
+  '</table></div>' +
+  '<p class="note">The decayed figure is <b>computed and never stored</b>, so a touch restores it and nobody can quietly rewrite history. ' +
+  'The rate lives in a policy table, not in code: if the partnership will not accept decay, the answer is to change the policy, ' +
+  'not to switch it off in a deployment.</p>';
+
+V.score = () => '<div class="c2" style="align-items:start"><div class="cd"><p class="hd">Relationship &middot; calculated</p>' +
+  '<h4>Alan Beck &middot; Calder and Voss <span class="chip a">5 of 5</span></h4>' +
+  '<p style="margin-top:8px">11 meetings &middot; 46 emails &middot; spoke at our roundtable &middot; 9 matters referred, $2.2M.<br>' +
+  '<span style="color:var(--crit)">Less one point: last touch 109 days ago.</span></p>' +
+  '<p class="note">Counts only, from Graph. <b>No subjects, no bodies, ever.</b></p></div>' +
+  '<div class="cd"><p class="hd">And overridable</p><h4>With a reason, in four seconds</h4>' +
+  '<p>A partner who sees a 2 against a client they have acted for since 2015 will reject the whole system unless they can ' +
+  'fix it immediately and say why. The override exists to end that argument, not as a loophole: the baseline keeps ' +
+  'moving underneath and both figures stay visible.</p>' +
+  '<p class="note">An unmeasured tie reads <b>“not measured”</b>, never zero. Zero is a claim; absence is not.</p></div></div>';
+
+V.map = () => '<div class="scr"><div class="cb"><i></i><i></i><i></i><span>Relationship map — strongest ties</span></div><div class="bd">' +
+  '<svg class="map" viewBox="0 0 760 240" aria-label="A relationship map: M. Ortega at the centre, connected to four organisations by tie strength.">' +
+  '<line class="s" x1="380" y1="120" x2="150" y2="55"/><line class="s" x1="380" y1="120" x2="620" y2="55"/>' +
+  '<line x1="380" y1="120" x2="150" y2="190"/><line x1="380" y1="120" x2="620" y2="190"/>' +
+  '<rect class="bx me" x="300" y="100" width="160" height="40" rx="8"/>' +
+  '<text x="380" y="118" text-anchor="middle">M. Ortega</text><text class="q" x="380" y="132" text-anchor="middle">410 Forensic Accounting</text>' +
+  '<rect class="bx" x="55" y="35" width="190" height="40" rx="8"/><text x="150" y="53" text-anchor="middle">Calder and Voss LLP</text>' +
+  '<text class="q" x="150" y="67" text-anchor="middle">6 contacts · best tie 5 · referrer</text>' +
+  '<rect class="bx" x="525" y="35" width="190" height="40" rx="8"/><text x="620" y="53" text-anchor="middle">Meridian Steel Corp</text>' +
+  '<text class="q" x="620" y="67" text-anchor="middle">8 contacts · best tie 4 · $935K</text>' +
+  '<rect class="bx" x="55" y="170" width="190" height="40" rx="8"/><text x="150" y="188" text-anchor="middle">Harborline Health</text>' +
+  '<text class="q" x="150" y="202" text-anchor="middle">4 contacts · best tie 4</text>' +
+  '<rect class="bx" x="525" y="170" width="190" height="40" rx="8"/><text x="620" y="188" text-anchor="middle">Haldane Price LLP</text>' +
+  '<text class="q" x="620" y="202" text-anchor="middle">1 contact · best tie 5 · co-counsel</text>' +
+  '</svg>' +
+  '<p class="note" style="margin-top:4px"><span class="chip a">Strongest five</span> <span class="chip">All, compact</span> ' +
+  '<span class="chip">Click a box to zoom into it</span></p></div></div>';
+
+V.askcard = () => '<div class="c2" style="align-items:start">' +
+  '<div class="ask"><p class="k">Going quiet</p><h4>Is Sable still live?</h4>' +
+  '<p class="cx">Marked Warm at $300K. Nothing for 49 days, so the probability has fallen on its own from 50% to 38%.</p>' +
+  '<div class="ev"><p class="s">Last activity, 18 January</p>“Scoping note emailed to Omar Haddad. No reply since.”' +
+  '<br><span class="src">Weighted value has dropped $36K while nobody was looking.</span></div>' +
+  '<div class="op p"><span class="kk">1</span><span class="ll">Still live, I will chase this week<span class="ss">Resets the clock and puts it back to 50%</span></span><span class="chip b">then when</span></div>' +
+  '<div class="op"><span class="kk">2</span><span class="ll">Down to Qualifying<span class="ss">Drops it to 25% honestly rather than letting it drift</span></span></div>' +
+  '<div class="op"><span class="kk">3</span><span class="ll">Dead, close it<span class="ss">Takes $300K out of the pipeline</span></span></div></div>' +
+  '<div><div class="cd"><p class="hd">Why this shape</p><h4>Four things in every ask</h4>' +
+  '<p><b>A question</b> that can be answered in one keystroke. <b>The evidence</b> that produced it, quoted. ' +
+  '<b>Three options</b> including an honest downgrade. And <b>a consequence</b> — each one moves a number and says which.</p></div>' +
+  '<div class="cd" style="margin-top:10px"><p class="hd">The budget</p><h4 class="big" style="font-size:34px">10 min<small>a week, per person. ' +
+  'The design target, and the thing the trial actually measures.</small></h4></div></div></div>';
+
+V.outlook = () => '<div class="c2" style="align-items:start">' +
+  '<div class="ask" style="border-color:var(--accent)"><p class="k" style="color:var(--accent)">✓ Alan Beck confirmed at 5 of 5</p>' +
+  '<h4>When will you see him?</h4>' +
+  '<p class="cx">A confirmed 5 that produces no next touch is how he got to 109 days quiet in the first place.</p>' +
+  '<div class="op p"><span class="kk">1</span><span class="ll">Invite him to the Forensic Accounting roundtable' +
+  '<span class="ss">22 April, Chicago. Draft invitation in your Outlook now.</span></span><span class="chip b">Outlook</span></div>' +
+  '<div class="op"><span class="kk">2</span><span class="ll">Email him this week<span class="ss">Outlook task, due Friday 12 March.</span></span><span class="chip b">Outlook</span></div>' +
+  '<div class="op"><span class="kk">3</span><span class="ll">No reminder<span class="ss">He is in hand. Nothing is written to your calendar.</span></span></div></div>' +
+  '<div class="cd" style="border-color:var(--warn)"><p class="hd" style="color:var(--warn)">And this is the escalation to argue about</p>' +
+  '<h4>A write scope on a mailbox</h4>' +
+  '<p>Reading headers to count meetings is intrusive enough. <b>Creating items in somebody’s calendar is a different permission ' +
+  'and a different conversation with the works council.</b></p>' +
+  '<p class="note" style="margin-top:9px">Delegated, never application. Opt-in per person, revocable. Idempotent, so answering twice ' +
+  'does not make two invitations. It <b>drafts</b> and never sends. It never writes to a client’s calendar.<br><br>' +
+  '<a style="color:var(--accent)" target="_blank" rel="noopener" href="'+CODE+'#f=functions%2Fsrc%2Fconnectors%2FoutlookWrite.ts">outlookWrite.ts</a> ' +
+  'currently throws on every call, with that reason in the file.</p></div></div>';
+
+V.watch = () => '<div class="c2" style="align-items:start">' +
+  '<div><div class="cd" style="padding:11px 13px;margin-bottom:9px"><p class="hd">Every seat has two</p>' +
+  '<h4 style="font-size:13px">My universe <span class="chip">identical for everybody</span></h4>' +
+  '<p style="font-size:12px">Own work, reports’ stalled work, clients you brought in. A practice leader is a fee earner and is asked like one.</p></div>' +
+  '<div class="cd" style="padding:11px 13px;border-color:var(--s2)"><p class="hd" style="color:var(--s2)">Only if you lead something</p>' +
+  '<h4 style="font-size:13px">My practice / group / the firm</h4>' +
+  '<p style="font-size:12px">Structural asks only, raised by a firing watch, ranked by what is at stake, capped at three. ' +
+  '<b>No operational ask reaches it, at any seniority.</b></p></div></div>' +
+  '<div class="rowset"><div class="w on"><span class="st">Firing</span><span class="wn">A quarter that can no longer be made' +
+  '<span class="wr">Investigations $58K short, Valuation $34K short. The other 4 inside tolerance.</span></span></div>' +
+  '<div class="w on"><span class="st">Firing</span><span class="wn">Pipeline concentrated in one client' +
+  '<span class="wr">Forensic Accounting: $115K of $180K in Sable Insurance, 64%.</span></span></div>' +
+  '<div class="w on"><span class="st">Firing</span><span class="wn">Coverage of the goal still to win' +
+  '<span class="wr">$1.25M of pipeline against $1.94M still to win: 0.65x.</span></span></div>' +
+  '<div class="w off"><span class="st">Clear</span><span class="wn">A quarter with no pipeline behind it' +
+  '<span class="wr">The earliest open pursuit can start inside the quarter.</span></span></div>' +
+  '<div class="w on"><span class="st">Firing</span><span class="wn">A referral source we could not replace' +
+  '<span class="wr">9 of 14 matters credited to one partner, 64%.</span></span></div></div></div>' +
+  '<p class="note">A clear watch still shows its reading, so an empty page is <b>evidence rather than silence</b>. ' +
+  'Deliberately not a watch: the plain gap to plan. That is on the summary, and a leader can read it.</p>';
+
+V.couple = () => '<div class="stk">' +
+  '<div class="ly on"><span class="lb">M. Ortega</span><span class="ld">answers one ask in his own queue: <b>Sable is dead, close it</b>. Eight seconds.</span><span class="lk"><span class="chip">senior manager</span></span></div>' +
+  '<div class="ly on" style="border-left-color:var(--s1)"><span class="lb">The database</span><span class="ld">$300K leaves the pipeline. 410’s open pipeline falls from $180K to $65K.</span><span class="lk"><span class="chip b">Dataverse</span></span></div>' +
+  '<div class="ly on" style="border-left-color:var(--s2)"><span class="lb">R. Iyer</span><span class="ld">Her ask about his silence <b>closes itself</b>. Her practice goes from $180K short to $295K short. ' +
+  'And her concentration watch is still firing — now reading <b>Trellis Foods at 80%</b>, because killing the big client shrank the base.</span>' +
+  '<span class="lk"><span class="chip c">practice leader</span></span></div>' +
+  '</div><p class="note">Nobody told her. <b>The levels are not reports, they are one computation.</b> ' +
+  'That also means the prose in a structural ask has to survive its own data moving, which is the honest cost of a live reading ' +
+  'and the reason generated ask copy drifts vague.</p>';
+
+/* --------------------------- the stack, built up --------------------------- */
+const LAYERS = [
+  {lb:'Power Apps',  ld:'A model-driven app for the workbench. A custom page plus two PCF controls for the grid and the map. The Ask is a canvas app over the same tables.', k:'<span class="chip b">licensed per user</span>'},
+  {lb:'Power BI',    ld:'One semantic model. Every measure defined once in DAX, row-level security from the same business units. Nothing re-derives a total in a report.', k:'<span class="chip b">per user</span>'},
+  {lb:'Dataverse',   ld:'The system of record. 14 tables, business units per cost centre, security roles, column-level security on the sensitive columns, and audit on by default.', k:'<span class="chip a">configuration, not code</span>'},
+  {lb:'Azure Functions', ld:'Five connectors and a nightly timer: Workday, Microsoft Graph, Intapp, HubSpot, and the suggestion job. This is where the bespoke code actually lives.', k:'<span class="chip c">bespoke code</span>'},
+  {lb:'Power Automate', ld:'Goal approvals and the handful of notifications. Deliberately thin: a flow nobody can read is worse than a function somebody can test.', k:'<span class="chip a">configuration</span>'},
+  {lb:'Entra ID, Key Vault, Purview', ld:'Identity, app registrations per connector at least privilege, every secret in Key Vault behind a managed identity, DLP policy on the environment, App Insights on everything.', k:'<span class="chip g">plumbing you cannot skip</span>'}
+];
+V.stack = n => '<div class="stk">' + LAYERS.map((l,i) =>
+  '<div class="ly' + (i < n ? ' on' : '') + '"><span class="lb">' + l.lb + '</span>' +
+  '<span class="ld">' + l.ld + '</span><span class="lk">' + l.k + '</span></div>').join('') + '</div>' +
+  (n >= LAYERS.length ? '<p class="note"><b>Roughly a quarter of this is code.</b> The rest is configuration, ' +
+    'and that ratio is the argument for the platform: a firm of this size cannot staff a bespoke system, ' +
+    'but it can staff five connectors and a data model.</p>' : '');
+
+V.custom = () => '<table class="t"><tr><th>Component</th><th>What it is</th><th class="n">Lines</th><th>Tested</th></tr>' +
+  '<tr><td>Domain logic</td><td>Forecast spreading, probability decay, relationship scoring, goals and netting, scope rules, ask routing, the watches</td><td class="n">~1,900</td><td><span class="chip g">122 tests</span></td></tr>' +
+  '<tr><td>Connectors</td><td>Workday, Graph, Intapp, HubSpot, suggestions, Outlook write</td><td class="n">~900</td><td><span class="chip w">stubs, and they say so</span></td></tr>' +
+  '<tr><td>Dataverse schema</td><td>Tables, relationships, option sets, security roles</td><td class="n">~440 (JSON)</td><td><span class="chip a">declarative</span></td></tr>' +
+  '<tr><td>Power BI measures</td><td>DAX, one definition per figure</td><td class="n">~120</td><td><span class="chip">eyeball</span></td></tr>' +
+  '<tr><td>Infrastructure</td><td>Bicep: Functions, Key Vault, Storage, App Insights, role assignments</td><td class="n">~130</td><td><span class="chip a">declarative</span></td></tr>' +
+  '</table><p class="note">The prototypes are single-file vanilla JavaScript on invented data and are <b>not</b> the build. ' +
+  'The domain logic above is real, typed and tested; the connector bodies throw, with the reason in the file. ' +
+  '<a style="color:var(--accent)" target="_blank" rel="noopener" href="'+CODE+'">Read all 37 files</a>.</p>';
+
+V.notdoing = () => '<div class="cards">' +
+  '<div class="cd"><p class="hd">Not in scope</p><h4>No model writing to records</h4><p>Suggestions are drafted for a human to accept or reject, and cannot apply themselves. That stays true whatever the model can do.</p></div>' +
+  '<div class="cd"><p class="hd">Not in scope</p><h4>No write-back to Workday. Ever.</h4><p>And none to Intapp without Risk signing it off: a pursuit record updated from a CRM can look like influencing a conflicts decision.</p></div>' +
+  '<div class="cd"><p class="hd">Not in scope</p><h4>No mobile app, no client portal</h4><p>Both get asked for. Neither is the reason the last system failed.</p></div>' +
+  '<div class="cd"><p class="hd">Not in scope</p><h4>No time and billing</h4><p>That is the practice management system’s job and the boundary should stay sharp.</p></div>' +
+  '</div><p class="note">Exactly one write-back is proposed: <b>campaign-sourced pipeline to HubSpot</b>, with the weighted figure, ' +
+  'the unweighted figure and the as-at date — because an unlabelled number ends up in a board paper six months later as though it were current.</p>';
+
+/* --------------------------- migration --------------------------- */
+V.migshape = () => '<div class="c2">' +
+  '<div class="cd" style="border-color:var(--good)"><p class="hd" style="color:var(--good)">The easy part</p>' +
+  '<h4>Moving the data</h4><p>Accounts, contacts, activities and campaigns are a well-trodden extract and load. ' +
+  'A competent engineer does the mechanics in two or three weeks.</p></div>' +
+  '<div class="cd" style="border-color:var(--crit)"><p class="hd" style="color:var(--crit)">The actual job</p>' +
+  '<h4>Deciding what is true</h4><p>Which of four duplicate contacts is the real one. Who owns referral credit, ' +
+  'when that credit is compensation. Which of 340 custom fields anybody uses. <b>None of that is an engineering question, ' +
+  'and none of it can be answered by us.</b></p></div></div>' +
+  '<p class="note">Budget the migration as <b>one third extract and load, two thirds getting named humans to make decisions</b> ' +
+  'and write them down. Every project of this kind that overruns, overruns on the second third.</p>';
+
+V.migneed = () => '<table class="t"><tr><th>What we need out of Salesforce</th><th>Who has to produce it</th><th>By</th></tr>' +
+  '<tr><td><b>Full metadata export</b> — every object, field, picklist, validation rule, workflow and flow</td><td>Salesforce admin</td><td class="n">week 1</td></tr>' +
+  '<tr><td><b>Field usage report</b> — population rate per field over the last 24 months</td><td>Salesforce admin</td><td class="n">week 1</td></tr>' +
+  '<tr><td><b>Full data export</b> of accounts, contacts, opportunities, activities, campaigns, attachments</td><td>Salesforce admin</td><td class="n">week 2</td></tr>' +
+  '<tr><td><b>Report and dashboard inventory</b>, with last-run date and who ran it</td><td>Salesforce admin</td><td class="n">week 2</td></tr>' +
+  '<tr><td><b>Integration inventory</b> — every inbound and outbound feed, including the ones nobody remembers</td><td>IT</td><td class="n">week 2</td></tr>' +
+  '<tr><td><b>Licence contract</b> — term, renewal date, notice period, true-up terms</td><td>Procurement</td><td class="n">week 1</td></tr>' +
+  '<tr><td><b>A named data owner per object</b>, who can decide and be quoted</td><td>The business</td><td class="n">week 1</td></tr>' +
+  '</table><p class="note">The licence contract is first for a reason. <b>The renewal date governs the whole programme</b>, ' +
+  'and it is the only item on this list that cannot be influenced.</p>';
+
+V.migmap = () => '<table class="t"><tr><th>Salesforce</th><th>Here</th><th>Difficulty</th></tr>' +
+  '<tr><td>Account</td><td><code>cr_organisation</code>, plus party roles from Intapp</td><td><span class="chip g">direct, after dedupe</span></td></tr>' +
+  '<tr><td>Contact</td><td><code>cr_person</code> with a computed relationship baseline</td><td><span class="chip w">dedupe is the work</span></td></tr>' +
+  '<tr><td>Opportunity</td><td><code>cr_pursuit</code> — but status, probability and expected start all change meaning</td><td><span class="chip w">re-interpretation</span></td></tr>' +
+  '<tr><td>Opportunity line items</td><td><code>cr_forecastline</code> &times; 12 months &times; cost centre</td><td><span class="chip r">does not exist in Salesforce</span></td></tr>' +
+  '<tr><td>Campaign, CampaignMember</td><td>stays in HubSpot, read by reference</td><td><span class="chip g">do not migrate</span></td></tr>' +
+  '<tr><td>Task, Event</td><td>aggregated counts only, from Graph, going forward</td><td><span class="chip g">do not migrate</span></td></tr>' +
+  '<tr><td>Custom fields (340 of them)</td><td>whatever survives the usage report</td><td><span class="chip r">the political one</span></td></tr>' +
+  '</table><p class="note">The row that matters is the fourth. <b>Forecast by project, cost centre and month does not exist in ' +
+  'Salesforce as the firm uses it</b> — it lives in spreadsheets. So that data comes from Workday actuals plus a ' +
+  'one-off collection from the people who keep those spreadsheets, and that collection is a scheduled piece of work, not an import script.</p>';
+
+V.decisions = () => '<table class="t"><tr><th>Decision</th><th>Why it is not ours</th><th>Owner</th></tr>' +
+  '<tr><td><b>Origination credit</b> — does it follow the Intapp matter opener, the HubSpot deal creator, or a hand-maintained field?</td>' +
+  '<td>Origination credit is compensation. Expect this to be contested, and expect it to take longer than the build.</td><td>Managing partner, Finance</td></tr>' +
+  '<tr><td><b>Netting</b> — does the firm manage to the netted gap or the sum of the shortfalls?</td>' +
+  '<td>They differ by a lot, and both are defensible. Pick one and put it in the measure.</td><td>Finance</td></tr>' +
+  '<tr><td><b>Individual goals</b> — are there any?</td>' +
+  '<td>The prototypes show no personal target, because a goal sits on a cost centre. If the firm sets individual goals, two screens change.</td><td>Managing partner</td></tr>' +
+  '<tr><td><b>Mailbox access</b> for activity aggregates</td>' +
+  '<td>Not a technical question. Needs privacy and works-council sign-off, and the Outlook write is a second, larger ask.</td><td>GC, HR, works council</td></tr>' +
+  '<tr><td><b>Every watch threshold</b> — 60% concentration, 1.5&times; coverage, a 10% quarter miss</td>' +
+  '<td>These are numbers this build invented. A threshold nobody owns is a threshold everybody ignores.</td><td>The four practice leaders</td></tr>' +
+  '</table><p class="note">There are <b>eleven</b> of these written up in <code>docs/OPEN-QUESTIONS.md</code>. ' +
+  'Three are blocking. <b>Two of the eleven can change the design rather than just delay it</b>, which is why they are week-one items and not week-eight items.</p>';
+
+V.dontmigrate = () => '<div class="cards">' +
+  '<div class="cd" style="border-color:var(--good)"><p class="hd" style="color:var(--good)">Leave behind</p><h4>Dead pipeline</h4>' +
+  '<p>Anything with no activity in twelve months. Migrating it imports the exact problem the decay mechanism exists to prevent.</p></div>' +
+  '<div class="cd" style="border-color:var(--good)"><p class="hd" style="color:var(--good)">Leave behind</p><h4>Unowned contacts</h4>' +
+  '<p>If the owner has left and nobody has touched the record in two years, it is not a relationship. It can go to the archive.</p></div>' +
+  '<div class="cd" style="border-color:var(--good)"><p class="hd" style="color:var(--good)">Leave behind</p><h4>Seven years of tasks</h4>' +
+  '<p>Replaced by aggregated activity counts going forward. Nobody has ever read task 41,000.</p></div>' +
+  '<div class="cd" style="border-color:var(--good)"><p class="hd" style="color:var(--good)">Leave behind</p><h4>Reports nobody runs</h4>' +
+  '<p>The inventory will show most dashboards have not been opened in a year. Rebuild the ones that have.</p></div>' +
+  '</div><p class="note">All of it goes to a <b>read-only Salesforce archive</b>, kept for the retention period and searchable. ' +
+  'That costs almost nothing and removes the only real argument for migrating everything, which is fear.</p>';
+
+V.ownership = () => '<table class="t"><tr><th>Field</th><th>Owner</th><th>This app may</th></tr>' +
+  '<tr><td>Closed-period revenue, period open/closed</td><td><b>Workday</b></td><td>read</td></tr>' +
+  '<tr><td>Worker, title, cost centre, manager</td><td><b>Workday</b></td><td>read — and it drives the security boundary</td></tr>' +
+  '<tr><td>Conflicts cleared, engagement letter, party structure</td><td><b>Intapp</b></td><td>read</td></tr>' +
+  '<tr><td>Campaigns, event participation, marketing consent</td><td><b>HubSpot</b></td><td>read</td></tr>' +
+  '<tr><td>Email and meeting counts</td><td><b>Graph</b>, aggregated</td><td>read — counts only, no subjects, no bodies</td></tr>' +
+  '<tr class="tot"><td>Forecast cells, pursuit status, probability override, relationship override, goals</td><td><b>This app</b></td><td>write</td></tr>' +
+  '</table><p class="note"><b>One owner per row. No exceptions and no “both”.</b> ' +
+  'Two systems each believing they own a field is the failure that ends integrations, and it always starts as a convenience.</p>';
+
+V.cutover = () => '<div class="tl">' +
+  '<div class="tr2"><span class="lbl">Salesforce</span><div class="track"><i style="left:0;right:0;background:var(--edge)"></i>' +
+  '<b style="right:22%"></b></div></div>' +
+  '<div class="tr2"><span class="lbl">The trial</span><div class="track"><i style="left:0;width:30%"></i></div></div>' +
+  '<div class="tr2"><span class="lbl">Build, if it passes</span><div class="track"><i style="left:30%;width:48%;opacity:.5"></i></div></div>' +
+  '<div class="tr2"><span class="lbl">Dual run</span><div class="track"><i style="left:66%;width:12%;background:var(--warn)"></i></div></div>' +
+  '<div class="tr2"><span class="lbl">Read-only archive</span><div class="track"><i style="left:78%;right:0;background:var(--s1);opacity:.45"></i></div></div>' +
+  '</div><div class="wk"><span>now</span><span>+3 mo</span><span>+9 mo</span><span>+15 mo</span><span>renewal</span></div>' +
+  '<p class="note" style="margin-top:12px">Nothing is switched off until a full close has run in both systems and reconciled. ' +
+  '<b>The decommission date is the Salesforce renewal date, not a date we choose</b> — which is why the licence contract ' +
+  'is the first thing on the list of what we need, and why the notice period matters more than any technical milestone.</p>';
+
+/* --------------------------- the parallel trial --------------------------- */
+V.shape = () => '<div class="cards">' +
+  '<div class="cd"><p class="hd">Scope</p><h4 class="big" style="font-size:30px">1 group<small>Disputes and Investigations. Four cost centres: 410, 420, 430, 440.</small></h4></div>' +
+  '<div class="cd"><p class="hd">People</p><h4 class="big" style="font-size:30px">~40<small>Every fee earner in the group, plus the four practice leaders and the group leader.</small></h4></div>' +
+  '<div class="cd"><p class="hd">Length</p><h4 class="big" style="font-size:30px">12 weeks<small>Five gates. Any gate can stop it.</small></h4></div>' +
+  '<div class="cd" style="border-color:var(--accent)"><p class="hd">And the point of the word parallel</p>' +
+  '<h4>Salesforce is not touched</h4><p>It runs, it is paid for, it stays the system of record throughout. ' +
+  'Killing the trial costs twelve weeks and nothing else — no migration to unwind, no data to recover, no users stranded.</p></div>' +
+  '</div><p class="note">The group is chosen for one reason: <b>its leaders asked for this.</b> ' +
+  'A trial run in a practice that is indifferent measures nothing except indifference.</p>';
+
+V.infra = () => '<table class="t"><tr><th>Environment</th><th>What is in it</th><th>Data</th></tr>' +
+  '<tr><td><b>Dev</b> (Dataverse)</td><td>Unmanaged solution. Functions on Consumption. Own Key Vault.</td><td><span class="chip a">synthetic only</span></td></tr>' +
+  '<tr><td><b>Test / UAT</b> (Dataverse)</td><td>Managed solution via pipeline. Functions on Consumption.</td><td><span class="chip w">masked copy</span></td></tr>' +
+  '<tr><td><b>Prod</b> (Dataverse)</td><td>Managed. Functions on Elastic Premium EP1 — needed only if Workday and Intapp are reachable only over private network.</td><td><span class="chip r">real, after gate 2</span></td></tr>' +
+  '<tr><td><b>The Default environment</b></td><td>Nothing. Ever.</td><td><span class="chip r">locked by DLP</span></td></tr>' +
+  '</table>' +
+  '<div class="cards" style="margin-top:11px">' +
+  '<div class="cd"><p class="hd">Also on day one</p><h4 style="font-size:13.5px">A DLP policy on all three</h4>' +
+  '<p style="font-size:12px">Before anybody builds anything. Retro-fitting a DLP policy breaks working apps and makes the platform team the enemy.</p></div>' +
+  '<div class="cd"><p class="hd">Also on day one</p><h4 style="font-size:13.5px">Dataverse region confirmed</h4>' +
+  '<p style="font-size:12px">Against the firm’s data residency policy. It cannot be changed afterwards without recreating the environment.</p></div>' +
+  '<div class="cd"><p class="hd">Also on day one</p><h4 style="font-size:13.5px">No firm data on laptops</h4>' +
+  '<p style="font-size:12px">Development on synthetic data until gate 2. The prototypes you have just watched were built this way.</p></div>' +
+  '<div class="cd"><p class="hd">Also on day one</p><h4 style="font-size:13.5px">Solution pipeline, not clicking</h4>' +
+  '<p style="font-size:12px">Power Platform Pipelines or Azure DevOps. A platform project without source control becomes unmaintainable in about four months.</p></div>' +
+  '</div>';
+
+const TEAM = [
+  {r:'Solution lead / architect', f:0.6, d:36, n:'Owns the data model and says no to scope'},
+  {r:'Power Platform developer', f:1.0, d:60, n:'Apps, PCF controls, the Dataverse build'},
+  {r:'Data / integration engineer', f:0.6, d:36, n:'The five connectors and the identity map'},
+  {r:'Business analyst', f:0.5, d:30, n:'Owns the field-ownership contract and chases the eleven decisions'},
+  {r:'Change and communications', f:0.2, d:12, n:'The part everyone cuts, and the reason the last one failed'}
+];
+V.team = () => '<table class="t"><tr><th>Role</th><th>What they actually do</th><th class="n">FTE</th><th class="n">Person-days</th></tr>' +
+  TEAM.map(t => '<tr><td><b>' + t.r + '</b></td><td>' + t.n + '</td><td class="n">' + t.f.toFixed(1) +
+    '</td><td class="n">' + t.d + '</td></tr>').join('') +
+  '<tr class="tot"><td>Total over 12 weeks</td><td></td><td class="n">' +
+  TEAM.reduce((a,t)=>a+t.f,0).toFixed(1) + '</td><td class="n">' +
+  TEAM.reduce((a,t)=>a+t.d,0) + '</td></tr></table>' +
+  '<p class="note">Plus, and not optional: <b>four practice leaders for three two-hour sessions</b> to agree the watch thresholds ' +
+  'and the goal basis, and <b>a named data owner per Salesforce object</b> who can decide and be quoted. ' +
+  'If those people are not available, the trial is not ready to start.</p>';
+
+const PLAT = [
+  {i:'Power Apps Premium, 40 users', b:'~$20 per user per month, list', lo:2400, hi:2400},
+  {i:'Power BI Pro, 40 users', b:'~$14 per user per month — likely already inside E5', lo:0, hi:1680},
+  {i:'Dataverse capacity above entitlement', b:'three environments, trial volumes', lo:0, hi:600},
+  {i:'Azure Functions', b:'EP1 in prod if private networking is required, Consumption elsewhere', lo:30, hi:520},
+  {i:'Key Vault, Storage, App Insights', b:'low volume', lo:90, hi:140},
+  {i:'Contingency, 20%', b:'because the licence position is never what the portal says', lo:500, hi:1070}
+];
+const money = n => '$' + Math.round(n).toLocaleString();
+V.platcost = () => { const lo = PLAT.reduce((a,p)=>a+p.lo,0), hi = PLAT.reduce((a,p)=>a+p.hi,0);
+  const max = Math.max.apply(null, PLAT.map(p=>p.hi)) || 1;
+  return '<div class="rowset">' + PLAT.map(p =>
+    '<div class="r"><div class="nm">' + p.i + '<span>' + p.b + '</span></div>' +
+    '<div class="bar2"><i style="width:' + Math.round((p.hi/max)*100) + '%"></i></div>' +
+    '<div class="val">' + money(p.hi) + '<span>' + (p.lo === p.hi ? 'firm' : 'from ' + money(p.lo)) + '</span></div></div>').join('') +
+  '</div><div class="c2" style="margin-top:11px">' +
+  '<div class="cd"><p class="hd">Platform, twelve weeks</p><h4 class="big" style="font-size:30px">' +
+  money(lo) + '–' + money(hi) + '<small>All list price, pre-discount, before anything the firm already owns is netted off.</small></h4></div>' +
+  '<div class="cd" style="border-color:var(--warn)"><p class="hd" style="color:var(--warn)">Read this before quoting the number</p>' +
+  '<h4 style="font-size:13.5px">These are order-of-magnitude figures</h4>' +
+  '<p style="font-size:12px">Microsoft list prices move and enterprise agreements differ. Every line here must be ' +
+  'confirmed against the firm’s own EA by the reseller before it goes in a paper. ' +
+  'If the firm already has Power Apps rights through a Dynamics licence, the largest line is zero.</p></div></div>';
+};
+V.peoplecost = () => {
+  const days = TEAM.reduce((a,t)=>a+t.d,0);
+  const ext = days * 1100, int = days * 600;
+  const mixed = (TEAM[0].d + TEAM[1].d) * 1100 + (TEAM[2].d + TEAM[3].d + TEAM[4].d) * 600;
+  const rows = [['All external, ' + money(1100) + '/day', ext], ['Mixed', mixed], ['All internal, ' + money(600) + '/day', int]];
+  const max = ext;
+  return '<div class="rowset">' + rows.map(r =>
+    '<div class="r"><div class="nm">' + r[0] + '<span>' + days + ' person-days</span></div>' +
+    '<div class="bar2"><i style="width:' + Math.round((r[1]/max)*100) + '%"></i></div>' +
+    '<div class="val">' + money(r[1]) + '</div></div>').join('') + '</div>' +
+  '<div class="c2" style="margin-top:11px">' +
+  '<div class="cd" style="border-color:var(--accent)"><p class="hd">The whole trial</p>' +
+  '<h4 class="big" style="font-size:30px">' + money(int) + '–' + money(ext) +
+  '<small>People, plus three to six thousand of platform, over twelve weeks. The staffing choice moves it more than anything else on this slide.</small></h4></div>' +
+  '<div class="cd"><p class="hd">Participant time, which partners will ask about</p>' +
+  '<h4 style="font-size:13.5px">80 hours in total</h4>' +
+  '<p style="font-size:12px">40 people &times; 10 minutes a week &times; 12 weeks. About ' + money(6000) +
+  ' at loaded cost, or roughly ' + money(32000) + ' if you price it as lost chargeable time at $400 an hour. ' +
+  '<b>That ten minutes is the design target and the main thing the trial measures.</b> If it turns out to be thirty, the trial has failed and ' +
+  'has told you so cheaply.</p></div></div>';
+};
+
+/* The crux slide, and the one most worth getting right. An earlier draft of
+   this quoted an annual run cost that did not agree with the per-user figure in
+   its own footnote, which is exactly the class of error this whole system
+   exists to make impossible. Both now come from the same constants. */
+const RUN = {users:250, licLo:240, licHi:408, azure:4, adminFte:0.5, adminLoaded:130};
+const BUILD = {daysLo:700, daysHi:1200, intRate:600, extRate:1100};
+const runLo = () => Math.round((RUN.users * RUN.licLo)/1000) + RUN.azure + RUN.adminFte * RUN.adminLoaded;
+const runHi = () => Math.round((RUN.users * RUN.licHi)/1000) + RUN.azure + RUN.adminFte * RUN.adminLoaded;
+const runMid = () => Math.round((runLo() + runHi()) / 2);
+const bMid = r => Math.round(((BUILD.daysLo + BUILD.daysHi) / 2) * r / 1000);
+const mn = k => k >= 1000 ? '$' + (k/1000).toFixed(2).replace(/\.?0+$/,'') + 'M' : '$' + k + 'K';
+
+V.breakeven = () => { const run = runMid(), bi = bMid(BUILD.intRate), be = bMid(BUILD.extRate);
+  const row = s => { const net = s - run;
+    const p = b => net <= 0 ? 'does not pay back'
+      : (b/net) > 8 ? 'beyond any sensible horizon' : (b/net).toFixed(1) + ' yr';
+    return '<tr' + (net <= 0 || (bi/net) > 8 ? ' style="color:var(--crit)"' : '') +
+      '><td><b>' + mn(s) + '</b> a year</td><td class="n">' + (net > 0 ? mn(net) : mn(net)) +
+      '</td><td>' + p(bi) + '</td><td>' + p(be) + '</td></tr>'; };
+  return '<div class="cd" style="border-color:var(--crit);margin-bottom:11px">' +
+  '<p class="hd" style="color:var(--crit)">The number that decides this, and we do not have it</p>' +
+  '<h4 class="big" style="font-size:clamp(22px,2.8vw,32px)">S = $______ a year' +
+  '<small>What the firm pays for Salesforce today, all in: licences, the administrator who maintains it, ' +
+  'integration support, and the time the spreadsheets consume because it cannot do the forecast. ' +
+  'Inventing this figure would be the most dishonest thing in this presentation, so it is blank.</small></h4></div>' +
+  '<table class="t"><tr><th>If Salesforce costs</th><th class="n">Net annual saving</th>' +
+  '<th>Payback, built internally</th><th>Payback, on contract</th></tr>' +
+  [250,400,600].map(row).join('') + '</table>' +
+  '<p class="note"><b>Assumptions, all of them ours and all of them arguable.</b> ' +
+  RUN.users + ' licensed users. Annual run cost <b>' + mn(run) + '</b>: ' +
+  '$' + RUN.licLo + '–' + RUN.licHi + ' per user per year of licences, about $' + RUN.azure + 'K of Azure, ' +
+  'and half a platform administrator. Full build ' + BUILD.daysLo + '–' + BUILD.daysHi +
+  ' person-days over 9–12 months, so <b>' + mn(bi) + ' internal</b> or <b>' + mn(be) +
+  ' on contract</b> — the widest ranges in this presentation, and narrowing them is one of the trial’s two jobs.</p>' +
+  '<p class="note" style="color:var(--warn)"><b>And the conclusion worth saying out loud:</b> ' +
+  'if Salesforce costs much under ' + mn(run + 60) + ' a year all in, this does not pay back on cost alone. ' +
+  'The decision then rests on the four capability gaps from the start of this film — which is a perfectly ' +
+  'good basis for it, but it is a different argument and should be made as one rather than hidden inside a payback figure.</p>';
+};
+
+const GATES = [
+  {w:'Weeks 0–1', t:'Stand it up', g:'Gate 0: the baseline is measured', d:'Three environments, DLP policy, Azure resource groups, solution pipeline. Synthetic data only. And the current forecast-vs-actual variance is measured from Salesforce and the spreadsheets — without that number there is nothing to beat in week 12.', s:0, e:8},
+  {w:'Weeks 2–3', t:'Integrations, read only', g:'Gate 1: do the numbers look right?', d:'Workday workers, cost centres, periods and closed revenue. Intapp matters and parties. HubSpot campaigns. Nobody is asked to type anything. They will not look right at first — wrong cost-centre mappings, duplicate contacts, a partner who barely knows a client they have acted for since 2015. That is the phase working.', s:8, e:25},
+  {w:'Weeks 4–5', t:'Read-only screens', g:'Gate 2: real data, which needs privacy sign-off', d:'Scoreboard, accounts, contacts, relationship baselines. Still nobody types. If the mailbox question has not come back, the activity features stay off and the trial continues without them — it is designed to.', s:25, e:42},
+  {w:'Weeks 6–8', t:'Forecast editing', g:'Gate 3: is anyone actually editing?', d:'The grid for two cost centres, the closed-month refusal, the audit trail. If nobody edits, find out whether it is friction or distrust of the underlying numbers, because the fixes are opposite.', s:42, e:67},
+  {w:'Weeks 9–10', t:'Pipeline and The Ask', g:'Gate 4: thresholds agreed in writing', d:'Decay, the queue, the watch board, the Outlook write if it has been signed off. The four practice leaders agree every threshold, on paper, with their names against it.', s:67, e:84},
+  {w:'Weeks 11–12', t:'Measure and decide', g:'The decision', d:'Against the criteria agreed in week 0, not against how it feels in the room.', s:84, e:100}
+];
+V.timeline = () => '<div class="tl">' + GATES.map(g =>
+  '<div class="tr2"><span class="lbl">' + g.w + '<br><span class="src">' + g.t + '</span></span>' +
+  '<div class="track"><i style="left:' + g.s + '%;width:' + (g.e-g.s) + '%"></i>' +
+  '<b style="left:' + (g.e-0.6) + '%"></b></div></div>').join('') + '</div>' +
+  '<div class="wk"><span>week 0</span><span>week 3</span><span>week 6</span><span>week 9</span><span>week 12</span></div>' +
+  '<p class="note" style="margin-top:11px">The marks are the gates. <b>Each one is a point at which this stops</b>, ' +
+  'and the two that most often get waved through are gate 0 and gate 1: starting without a baseline, and fixing the screens ' +
+  'when the mappings were wrong.</p>';
+
+V.exit = () => '<table class="t"><tr><th>Criterion</th><th>Measure</th><th>Pass</th></tr>' +
+  '<tr><td><b>Do people answer?</b></td><td>Share of the 40 who answer at least one ask a week</td><td class="n">&ge; 60% by week 10</td></tr>' +
+  '<tr><td><b>Is it cheap to answer?</b></td><td>Median minutes per person per week, measured not surveyed</td><td class="n">&le; 10 min</td></tr>' +
+  '<tr><td><b>Is the grid trusted?</b></td><td>Forecast cells edited by hand, per cost centre per week, and rising</td><td class="n">&gt; 0 and rising</td></tr>' +
+  '<tr><td><b>Is it more accurate?</b></td><td>One-month-ahead forecast variance against the week-0 baseline</td><td class="n">beats the baseline</td></tr>' +
+  '<tr><td><b>Is the identity map owned?</b></td><td>Unresolved identity rows, and whether they trend down</td><td class="n">falling, with a named owner</td></tr>' +
+  '<tr><td><b>Does provenance hold?</b></td><td>Disputes about a figure that could not be answered from the audit trail</td><td class="n">zero</td></tr>' +
+  '</table><p class="note">Not logins. <b>Logins measure curiosity.</b> ' +
+  'These are agreed in week 0 and written down, because a trial whose success criteria are set in week 11 ' +
+  'is not a trial, it is a demonstration — and this firm has already paid for one of those.</p>';
+
+V.evenif = () => '<div class="cards">' +
+  '<div class="cd" style="border-color:var(--good)"><p class="hd" style="color:var(--good)">You keep this</p><h4>A clean data model</h4>' +
+  '<p>The field-ownership contract and the identity map are worth having whatever happens next, including a decision to stay on Salesforce and fix it.</p></div>' +
+  '<div class="cd" style="border-color:var(--good)"><p class="hd" style="color:var(--good)">You keep this</p><h4>Eleven decisions made</h4>' +
+  '<p>Origination credit, netting, goals, thresholds. Those arguments are owed anyway, and they get settled on a twelve-week clock instead of never.</p></div>' +
+  '<div class="cd" style="border-color:var(--good)"><p class="hd" style="color:var(--good)">You keep this</p><h4>The baseline</h4>' +
+  '<p>Nobody currently knows how accurate the firm’s forecast is. Week 0 produces that number, and it is useful in any negotiation with any vendor.</p></div>' +
+  '<div class="cd" style="border-color:var(--good)"><p class="hd" style="color:var(--good)">You keep this</p><h4>A real answer on adoption</h4>' +
+  '<p>Measured, in the firm, with its own people — not a reference call with somebody else’s.</p></div>' +
+  '</div><p class="note">And if it fails, it fails for about the cost of <b>two months of the programme it would otherwise have become</b>, ' +
+  'with Salesforce still running and nothing to unwind.</p>';
+
+V.close = () => '<div class="c2" style="align-items:start">' +
+  '<div class="cd" style="border-color:var(--accent)"><p class="hd">What we need this week, to start</p>' +
+  '<h4 style="font-size:14px">Four things, none of them technical</h4>' +
+  '<p style="margin-top:7px">1. The <b>Salesforce licence contract</b> — term, renewal date, notice period.<br>' +
+  '2. The <b>current annual cost</b> of Salesforce, all in. The blank on the last slide.<br>' +
+  '3. A <b>named data owner</b> per object, who can decide and be quoted.<br>' +
+  '4. The <b>mailbox question</b> put to the GC and the works council, because it has the longest lead time of anything here.</p></div>' +
+  '<div class="cd"><p class="hd">And one thing that is technical</p><h4 style="font-size:14px">A tenant decision</h4>' +
+  '<p>Three Dataverse environments and one Azure subscription, with the DLP policy applied before anybody builds. ' +
+  'That is a half-day of platform-team work and it blocks everything else.</p>' +
+  '<p class="note" style="margin-top:9px">Everything else in this presentation is our problem, not yours.</p></div></div>' + links();
+
+/* ===========================================================================
+   THE SCRIPT. `say` lines are narration: they appear one at a time and their
+   timing is derived from their length, so editing a line re-times the film
+   without anybody maintaining a duration.
+   ========================================================================= */
+const SCENES = [
+  /* ---------------- ACT I ---------------- */
+  {a:'I · Why', h:'Replacing Salesforce, <em>without betting the firm on it</em>', v:V.cover,
+   say:['A working prototype, the stack behind it, and a twelve-week trial you can stop at any point.',
+        'Pause it, step through it, or read it as a document instead. The button is bottom right.',
+        'Every name and number in here is invented.']},
+
+  {a:'I · Why', h:'Salesforce did not fail <em>on features</em>', v:V.died,
+   say:['It failed on adoption, in a loop. Partners would not type, so the data rotted, so the reports stopped being reliable.',
+        'Once a report is unreliable nobody reads it. Then there is no reason to type.',
+        'So the brief is not a better CRM. It is something that stays true when nobody maintains it.']},
+
+  {a:'I · Why', h:'And four things it <em>never did</em>', v:V.needs,
+   say:['There are capability gaps as well. A disputes practice plans by matter, cost centre and month.',
+        'That shape does not exist in Salesforce, so it lives in spreadsheets. The spreadsheets are the real system.']},
+
+  /* ---------------- ACT II ---------------- */
+  {a:'II · The system', h:'Two front ends, <em>one database</em>', v:V.twofront,
+   say:['There are two kinds of user here. A leader interrogating a number wants density. A partner between calls wants a question and three buttons.',
+        'One screen for both serves neither.']},
+
+  {a:'II · The system', h:'Project, cost centre, <em>month</em>', v:V.grid,
+   say:['This is the shape that is missing today. One matter, several practices, twelve months.',
+        'January and February are grey because Workday has closed them.']},
+
+  {a:'II · The system', h:'Every figure <em>says where it came from</em>', v:V.prov,
+   say:['Click a cell and it gives you the source, who entered it, when, why, and what it was before.',
+        'Nine source codes. Nothing on screen is allowed to be sourceless.']},
+
+  {a:'II · The system', h:'A closed month <em>refuses to be edited</em>', v:V.closed,
+   say:['Closed periods belong to Workday. They are read-only here, including for an administrator.',
+        'The refusal sits in the function that writes the cell, not in the grid. A guard in the interface is one the import job walks straight through.']},
+
+  {a:'II · The system', h:'Pipeline <em>decays when nothing happens</em>', v:V.decay,
+   say:['Sable has not moved in forty-nine days. It has lost thirty-six thousand of weighted value with nobody deciding anything.',
+        'The figure is computed, never stored, so one touch restores it. The decay rate lives in a policy table rather than in code.']},
+
+  {a:'II · The system', h:'Scores <em>from what already happened</em>', v:V.score,
+   say:['Meeting and email counts come from Graph. Counts only, no subjects and no bodies.',
+        'Any partner can overrule a score in four seconds with a reason, and both figures stay on screen.',
+        'An unmeasured relationship reads “not measured”, not zero.']},
+
+  {a:'II · The system', h:'The map ranks <em>by strongest tie</em>', v:V.map,
+   say:['The firm’s real asset is who it knows. Click any box to zoom into it.',
+        'Zooming widens who can see whose contacts, so it needs its own privacy consultation.']},
+
+  {a:'II · The system', h:'The second front end: <em>a two-minute queue</em>', v:V.askcard,
+   say:['This is the answer to “partners will not type”. Nobody has to come and read. Small decisions go to them, one at a time.',
+        'Each one carries the evidence that produced it, three options, and the number it moves.']},
+
+  {a:'II · The system', h:'An answer with a next step <em>writes to Outlook</em>', v:V.outlook,
+   say:['Confirming a relationship is strong does nothing on its own. So the answer lands, then one more question asks when.',
+        'It drafts into the person’s own calendar. It never sends, and never writes to a client’s.',
+        'This is a write permission on a mailbox. The connector throws on every call until the works council signs it off.']},
+
+  {a:'II · The system', h:'Two universes, <em>not one rank</em>', v:V.watch,
+   say:['Send a group leader every ask from everyone below them and the queue dies of volume.',
+        'So everyone gets the same personal queue whatever their title, because a practice leader is a fee earner with clients.',
+        'Leaders get a second view with nobody’s work in it. Structural problems only, each raised by a named watch with a threshold.']},
+
+  {a:'II · The system', h:'The levels are <em>one computation</em>', v:V.couple,
+   say:['A senior manager closes a dead pursuit. Eight seconds of work.',
+        'Three screens away his practice leader’s ask about his silence disappears, her gap widens by a hundred and fifteen thousand, and her concentration warning gets worse rather than better.',
+        'Nobody told her.']},
+
+  /* ---------------- ACT III ---------------- */
+  {a:'III · The stack', h:'What it is <em>built on</em>', v:()=>V.stack(2),
+   say:['Power Platform, inside the firm’s existing tenant. Power Apps for both front ends.',
+        'Power BI underneath, one semantic model, every measure defined once. Two screens computing the same total will eventually disagree.']},
+
+  {a:'III · The stack', h:'Dataverse <em>holds the record</em>', v:()=>V.stack(4),
+   say:['Fourteen tables, a business unit per cost centre, audit on by default. The security boundary comes from the Workday organisation.',
+        'The bespoke code is five connectors and a nightly job. TypeScript, tested, deployed from source control.']},
+
+  {a:'III · The stack', h:'And <em>the plumbing</em>', v:()=>V.stack(6),
+   say:['An app registration per connector at least privilege. Every secret in Key Vault. A data-loss policy on day one.',
+        'About a quarter of the whole thing is code. That is the argument for the platform: this firm can staff five connectors, not a bespoke system.']},
+
+  {a:'III · The stack', h:'What <em>already exists</em>', v:V.custom,
+   say:['Nineteen hundred lines of typed, tested domain logic. A hundred and twenty-two tests.',
+        'The connector bodies throw, each one documenting what it needs from the tenant first.']},
+
+  {a:'III · The stack', h:'And what is <em>out of scope</em>', v:V.notdoing,
+   say:['No model writes to a record. No write-back to Workday, ever.',
+        'One write-back is proposed: campaign-sourced pipeline to HubSpot, with the as-at date attached.']},
+
+  /* ---------------- ACT IV ---------------- */
+  {a:'IV · Migration', h:'What we need <em>out of Salesforce</em>', v:V.migneed,
+   say:['Moving accounts, contacts and activities is routine. Two or three weeks of engineering.',
+        'The time goes on deciding which duplicate contact is real, and who owns referral credit.',
+        'Seven items, and the licence contract is first. The renewal date sets the timetable and nobody can move it.']},
+
+  {a:'IV · Migration', h:'What maps, <em>and the row that does not</em>', v:V.migmap,
+   say:['Most of it maps once the duplicates are resolved. Opportunities become pursuits, but status and probability change meaning.',
+        'Forecast by month has no Salesforce source at all. It comes from Workday actuals plus a collection from whoever keeps the spreadsheets.',
+        'That collection is scheduled work with named owners. It is not an import script.']},
+
+  {a:'IV · Migration', h:'Five decisions <em>that are not ours</em>', v:V.decisions,
+   say:['Eleven open questions in the repository. Three of them block work.',
+        'Origination credit is the hard one, because it is compensation. Expect it to outlast the software.',
+        'And every watch threshold is a number we invented. Each needs a practice leader’s name against it.']},
+
+  {a:'IV · Migration', h:'And a lot <em>not to migrate at all</em>', v:V.dontmigrate,
+   say:['Dead pipeline, contacts whose owner left, seven years of tasks, dashboards nobody has opened in a year.',
+        'All of it goes to a read-only archive. That removes the only real argument for migrating everything, which is fear.']},
+
+  {a:'IV · Migration', h:'One owner <em>per field</em>', v:V.ownership,
+   say:['This table is the integration contract. Get it signed before any code is written.',
+        'Two systems both believing they own a field is what ends integrations.']},
+
+  {a:'IV · Migration', h:'Dual run, archive, <em>renewal date</em>', v:V.cutover,
+   say:['Nothing is switched off until a month-end close has run in both systems and reconciled.',
+        'Then Salesforce becomes a read-only archive and goes at the renewal date.']},
+
+  /* ---------------- ACT V ---------------- */
+  {a:'V · The trial', h:'So: <em>a parallel trial</em>', v:V.shape,
+   say:['One business group. Four cost centres. Forty people. Twelve weeks.',
+        'Salesforce is not touched, so killing this costs twelve weeks and nothing else.',
+        'The group is chosen because its leaders asked for it.']},
+
+  {a:'V · The trial', h:'The infrastructure', v:V.infra,
+   say:['Three Dataverse environments and one Azure subscription.',
+        'Four things have to be right on day one and all four are painful to retrofit: the data-loss policy, the region, no firm data on laptops, and a solution pipeline instead of clicking.']},
+
+  {a:'V · The trial', h:'The team, <em>and who has to turn up</em>', v:V.team,
+   say:['Two point nine full-time equivalents for twelve weeks. A hundred and seventy-four person-days.',
+        'Change and communications is the part everyone cuts. Its absence killed the last attempt.',
+        'Two non-negotiables: four practice leaders for three sessions, and a named data owner per object.']},
+
+  {a:'V · The trial', h:'Platform cost: <em>a rounding error</em>', v:V.platcost,
+   say:['Three to six thousand dollars for the whole trial, at list price.',
+        'If the firm already has Power Apps rights through Dynamics, the biggest line is zero. Confirm all of it with the reseller.']},
+
+  {a:'V · The trial', h:'People cost: <em>that is the decision</em>', v:V.peoplecost,
+   say:['A hundred and four thousand internal, a hundred and ninety-one on contract. The realistic middle is about one fifty.',
+        'Participant time is eighty hours in total. Ten minutes a week each.',
+        'That ten minutes is the design target and the main thing the trial measures.']},
+
+  {a:'V · The trial', h:'The one number <em>we do not have</em>', v:V.breakeven,
+   say:['Whether any of this is worth doing depends on what Salesforce costs today, all in. We do not have that figure.',
+        'On our assumptions the run cost is about a hundred and fifty thousand a year. At six hundred, an internal build pays back in just over a year. At two hundred and fifty it does not pay back at all.',
+        'If the number comes back low, the case rests on the capability gaps instead. That is fine, but it is a different argument.']},
+
+  {a:'V · The trial', h:'Twelve weeks, <em>six gates</em>', v:V.timeline,
+   say:['Read-only first, editing second, judgement calls last.',
+        'Gate zero is the one that gets skipped. Measure the current forecast accuracy before building anything, or there is nothing to beat in week twelve.',
+        'The numbers will look wrong at gate one. Fix the mappings, not the screens.']},
+
+  {a:'V · The trial', h:'Pre-agreed <em>exit criteria</em>', v:V.exit,
+   say:['Six measures, written down in week zero. Not logins. Logins measure curiosity.',
+        'Criteria set in week eleven make it a demonstration, not a trial.']},
+
+  {a:'V · The trial', h:'And what you keep <em>if the answer is no</em>', v:V.evenif,
+   say:['A clean data model, eleven arguments settled, and a measured baseline for the firm’s forecast accuracy.',
+        'It fails for about two months of what the full programme would have cost, with Salesforce still running.']},
+
+  {a:'V · The trial', h:'Four things <em>this week</em>', v:V.close,
+   say:['None of them technical. The mailbox question has the longest lead time, so ask it today rather than in week five.',
+        'The prototypes are live and linked below.']}
+];
+
+/* ===========================================================================
+   THE PROJECTOR.
+
+   Line timing is derived from the words in the line, so editing the script
+   re-times the film and nobody maintains a list of durations that slowly stops
+   matching the words.
+   ========================================================================= */
+const WPS = 2.9;                 /* words a second, a shade under read-aloud pace */
+const MINLINE = 2500, TAIL = 1100;
+const wordsIn = s => String(s).replace(/<[^>]+>/g,' ').trim().split(/\s+/).length;
+const lineMs = s => Math.max(MINLINE, (wordsIn(s) / WPS) * 1000);
+const sceneMs = sc => sc.say.reduce((a,l) => a + lineMs(l), 0) + TAIL;
+const TOTAL_MS = SCENES.reduce((a,s) => a + sceneMs(s), 0);
+const LINES = SCENES.reduce((a,s) => a + s.say.length, 0);
+
+let i = 0, li = 0, playing = true, speed = 1, timer = null;
+
+const fmt = ms => { const t = Math.round(ms/1000);
+  return Math.floor(t/60) + ':' + String(t%60).padStart(2,'0'); };
+
+function elapsedMs(){
+  let ms = 0;
+  for(let k = 0; k < i; k++) ms += sceneMs(SCENES[k]);
+  for(let k = 0; k < li; k++) ms += lineMs(SCENES[i].say[k]);
+  return ms;
+}
+
+function drawScrub(){
+  document.getElementById('scrub').innerHTML = SCENES.map((s,k) =>
+    '<button b' + k + ' class="' + (k === i ? 'now' : k < i ? 'seen' : '') + '" data-go="' + k +
+    '" title="' + esc(s.a + ' — ' + s.h.replace(/<[^>]+>/g,'')) + '" aria-label="Scene ' + (k+1) + '"></button>').join('');
+}
+
+function paint(){
+  const sc = SCENES[i];
+  document.getElementById('actl').textContent = sc.a;
+  document.getElementById('snl').textContent = (i+1) + ' / ' + SCENES.length + ' · ' +
+    fmt(elapsedMs()) + ' / ' + fmt(TOTAL_MS);
+  document.getElementById('ttl').textContent = sc.h.replace(/<[^>]+>/g,'');
+  document.getElementById('sh').innerHTML = sc.h;
+  document.getElementById('vis').innerHTML = typeof sc.v === 'function' ? sc.v() : sc.v;
+  document.getElementById('say').innerHTML = sc.say.map((l,k) =>
+    '<p class="' + (k <= li ? 'on' : '') + '">' + l + '</p>').join('');
+  document.getElementById('pb').style.width = Math.round((elapsedMs()/TOTAL_MS)*100) + '%';
+  drawScrub();
+  document.getElementById('live').textContent = sc.h.replace(/<[^>]+>/g,'') + '. ' + sc.say[li];
+}
+
+/* Only the narration changes between lines, so the visual is not rebuilt: a
+   re-render would restart any CSS animation in it on every line. */
+function paintLine(){
+  const sc = SCENES[i];
+  [...document.querySelectorAll('#say p')].forEach((p,k) => p.className = k <= li ? 'on' : '');
+  document.getElementById('pb').style.width = Math.round((elapsedMs()/TOTAL_MS)*100) + '%';
+  document.getElementById('snl').textContent = (i+1) + ' / ' + SCENES.length + ' · ' +
+    fmt(elapsedMs()) + ' / ' + fmt(TOTAL_MS);
+  document.getElementById('live').textContent = sc.say[li];
+}
+
+function stop(){ if(timer){ clearTimeout(timer); timer = null; } }
+
+function tick(){
+  stop();
+  if(!playing) return;
+  const sc = SCENES[i];
+  const wait = (li < sc.say.length - 1 ? lineMs(sc.say[li]) : lineMs(sc.say[li]) + TAIL) / speed;
+  timer = setTimeout(() => {
+    if(li < sc.say.length - 1){ li++; paintLine(); tick(); }
+    else if(i < SCENES.length - 1){ i++; li = 0; paint(); tick(); }
+    else { playing = false; setPlay(); }
+  }, wait);
+}
+
+function setPlay(){
+  document.getElementById('pp').textContent = playing ? 'Pause' : 'Play';
+  if(playing) tick(); else stop();
+}
+function go(n, line){
+  stop();
+  i = Math.max(0, Math.min(SCENES.length - 1, n));
+  li = line == null ? 0 : line;
+  paint();
+  if(playing) tick();
+}
+
+document.getElementById('pp').onclick = () => { playing = !playing; setPlay(); };
+document.getElementById('next').onclick = () => {
+  const sc = SCENES[i];
+  if(li < sc.say.length - 1){ li++; paintLine(); if(playing) tick(); }
+  else go(i + 1);
+};
+document.getElementById('prev').onclick = () => {
+  if(li > 0){ li--; paintLine(); if(playing) tick(); }
+  else go(Math.max(0, i - 1));
+};
+document.getElementById('scrub').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if(b) go(+b.dataset.go);
+});
+[...document.querySelectorAll('[data-sp]')].forEach(b => b.onclick = () => {
+  speed = +b.dataset.sp;
+  [...document.querySelectorAll('[data-sp]')].forEach(x =>
+    x.setAttribute('aria-pressed', String(+x.dataset.sp === speed)));
+  if(playing) tick();
+});
+
+document.addEventListener('keydown', e => {
+  if(document.body.classList.contains('doc')) return;
+  if(e.key === ' '){ e.preventDefault(); playing = !playing; setPlay(); }
+  else if(e.key === 'ArrowRight'){ e.preventDefault(); document.getElementById('next').click(); }
+  else if(e.key === 'ArrowLeft'){ e.preventDefault(); document.getElementById('prev').click(); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key.toLowerCase() === 'd'){ toDoc(); }
+});
+
+/* ===========================================================================
+   READ MODE. The same script and the same visuals as prose, because a figure
+   in a film cannot be quoted, corrected or emailed - and these figures will
+   all three.
+   ========================================================================= */
+function buildDoc(){
+  let out = '<h1>Replacing Salesforce</h1>' +
+    '<p class="sub">A walkthrough of the working prototype, the technology under it, what migrating from ' +
+    'Salesforce actually requires, and a twelve-week parallel trial with the costs attached. ' +
+    'This is the film as a document: same script, same figures. Built on invented data.</p>';
+  let act = '';
+  SCENES.forEach((sc,k) => {
+    if(sc.a !== act){ act = sc.a; out += '<h2>Act ' + esc(act) + '</h2>'; }
+    out += '<h3>' + sc.h + '</h3>' +
+      sc.say.map(l => '<p>' + l + '</p>').join('') +
+      '<div class="dv">' + (typeof sc.v === 'function' ? sc.v() : sc.v) + '</div>';
+  });
+  out += '<div class="foot"><b>On the figures.</b> Every cost in Act V is an estimate, labelled as one on its own ' +
+    'slide, and built from list prices that move. They must be confirmed against the firm’s own Microsoft ' +
+    'agreement before they are quoted anywhere. The current annual cost of Salesforce is deliberately blank: ' +
+    'it is the number that decides the business case and it is not ours to invent.<br><br>' +
+    '<b>On the prototypes.</b> They run on invented data — invented people, invented clients, invented ' +
+    'figures. No firm data has been used to build any of this, and none should be until the tenant and the ' +
+    'approvals in Act V are in place.</div>';
+  document.getElementById('docbody').innerHTML = out;
+  document.getElementById('runl').textContent = 'The film runs ' + fmt(TOTAL_MS) +
+    ' · ' + SCENES.length + ' scenes · ' + LINES + ' lines';
+}
+function toDoc(){
+  playing = false; stop(); setPlay();
+  buildDoc();
+  document.body.classList.add('doc');
+  try{ window.scrollTo(0,0); }catch(e){}
+}
+document.getElementById('toDoc').onclick = toDoc;
+document.getElementById('toFilm').onclick = () => {
+  document.body.classList.remove('doc');
+  playing = true; paint(); setPlay();
+};
+
+/* ---------- the hook the frame renderer uses ---------- */
+window.__film = {
+  scenes: SCENES.length,
+  lines: SCENES.map(s => s.say.length),
+  /* how long this frame is held in the video: the same figure the film uses */
+  msFor: (k,j) => lineMs(SCENES[k].say[j]) + (j === SCENES[k].say.length - 1 ? TAIL : 0),
+  label: (k,j) => SCENES[k].a + ' | ' + SCENES[k].h.replace(/<[^>]+>/g,'') + ' | line ' + (j+1),
+  shot(k,j){ playing = false; stop(); i = k; li = j; paint(); }
+};
+if(location.hash.indexOf('shot') >= 0){
+  document.body.classList.add('shot');
+  playing = false; stop();
+}
+
+/* ---------- the downloadable copy ----------
+   A plain <a download> does nothing inside the artifact viewer: a page is
+   never granted download permission, so the link would fail silently. The
+   file goes through the downloads capability instead, which asks the viewer
+   first. The buttons stay hidden anywhere the capability is not available,
+   because an affordance that cannot work is worse than no affordance. */
+const MP4 = {url:'/_blob/547dd8057c1711cd8d6f9a5fa19c82aa',
+             name:'replacing-salesforce.mp4', label:'\u2193 MP4'};
+(async function(){
+  if(!(window.claude && typeof window.claude.use === 'function')) return;
+  let dls = null;
+  try { dls = await window.claude.use('downloads'); } catch(e){ dls = null; }
+  if(!dls) return;
+
+  const btns = Array.prototype.slice.call(document.querySelectorAll('.dl'));
+  const say  = t => btns.forEach(b => { b.textContent = t; });
+  const rest = () => setTimeout(() => say(MP4.label), 2800);
+  btns.forEach(b => { b.hidden = false; });
+
+  let busy = false, cached = null;
+  btns.forEach(b => b.addEventListener('click', async function(){
+    if(busy) return;
+    busy = true;
+    try{
+      if(!cached){
+        say('\u2193 fetching\u2026');
+        const r = await fetch(MP4.url);
+        if(!r.ok) throw new Error('http ' + r.status);
+        cached = await r.blob();           /* ~6.7 MB: fetch it once, not per click */
+      }
+      say('\u2193 saving\u2026');
+      await dls.save({filename: MP4.name, data: cached});
+      say('\u2713 saved'); rest();
+    }catch(err){
+      const code = err && err.code;
+      if(code === 'declined')                 say(MP4.label);
+      else if(code === 'host_unavailable')  { say('open in a browser'); rest(); }
+      else if(code === 'rate_limited')      { say('\u2193 try again'); rest(); }
+      else                                  { say('\u2193 MP4 \u00b7 failed'); rest(); }
+    }finally{ busy = false; }
+  }));
+})();
+
+paint();
+setPlay();
+</script></body></html>

@@ -1,0 +1,30 @@
+# Everything in here is regenerable, and all of it is large. A repo meant to be
+# cloned by a colleague on a hotel wifi should not carry 650 MB of things a
+# script can rebuild in a few minutes.
+
+# Piper voice models, ~85 MB each. `film/tts/README.md` says which ones and
+# where they come from.
+film/tts/voices/
+
+# The Python environment for Piper. `pip install piper-tts`, nothing exotic.
+film/tts/venv/
+
+# Per-shot narration clips and the concatenated WAV. `narrate.py` writes these
+# on the way to the MP4; the MP4 is the thing worth keeping.
+film/tts/clips/
+film/tts/voiceover.wav
+film/tts/out/
+
+# Intermediate cuts. the-system-shown-vo.mp4 supersedes the silent one, and the
+# audio-only track only exists because .mp3 is not a legal artifact asset.
+film/out/the-system-shown.mp4
+film/out/voiceover.mp4
+
+# Node
+node_modules/
+
+# Local run noise
+server.log
+*.pyc
+__pycache__/
+.DS_Store

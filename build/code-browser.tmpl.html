@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enterprise Build — Code and Connectors</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f2; --panel:#ffffff; --panel2:#f7f9f9; --ink:#17222b; --quiet:#56636d; --line:#d3dad8;
+  --accent:#0b6b63; --soft:#e4efed;
+  --rail:#17222b; --rail-ink:#f1f4f3; --rail-line:#3a4853; --rail-quiet:#b9c4c2;
+  --c-com:#6a7c74; --c-str:#9c5a12; --c-kw:#0b6b63; --c-ty:#1d5fa8; --c-num:#8a3a7a; --c-key:#a3266a;
+  --crit:#a32020; --good:#1d6b3f;
+  --display:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10171c; --panel:#18222a; --panel2:#141d24; --ink:#e8eef0; --quiet:#9aa8b0; --line:#2c3a44;
+  --accent:#49b9ad; --soft:#1b3b38;
+  --rail:#0b1116; --rail-ink:#e8eef0; --rail-line:#2c3a44; --rail-quiet:#8d9ba3;
+  --c-com:#7d9189; --c-str:#d49a5a; --c-kw:#49b9ad; --c-ty:#78b2e8; --c-num:#d98ac4; --c-key:#e68ab8;
+  --crit:#e8736b; --good:#6cc48c;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--display)}
+a{color:inherit}
+header{background:var(--rail);color:var(--rail-ink);padding:14px 20px;display:flex;flex-wrap:wrap;
+  gap:14px;align-items:baseline;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--rail-line)}
+header h1{margin:0;font-size:16px;font-weight:600}
+header .sub{color:var(--rail-quiet);font-size:12.5px}
+header .grow{flex:1}
+header input{background:#0b1116;color:var(--rail-ink);border:1px solid var(--rail-line);
+  border-radius:7px;padding:6px 10px;font:13px var(--display);min-width:200px}
+header button{background:transparent;color:var(--rail-quiet);border:1px solid var(--rail-line);
+  border-radius:7px;padding:6px 11px;font:13px var(--display);cursor:pointer}
+header button[aria-pressed="true"]{background:var(--rail-ink);color:var(--rail);border-color:var(--rail-ink);font-weight:600}
+.wrap{display:grid;grid-template-columns:286px 1fr;gap:0;min-height:calc(100vh - 56px)}
+nav{background:var(--panel2);border-right:1px solid var(--line);padding:14px 0 40px;overflow:auto}
+nav .grp{padding:14px 16px 4px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--quiet);font-weight:600}
+nav .grp .bl{display:block;text-transform:none;letter-spacing:0;font-weight:400;font-size:11.5px;
+  color:var(--quiet);margin-top:3px;line-height:1.4}
+nav a.f{display:flex;justify-content:space-between;gap:8px;padding:5px 16px;font:12.5px var(--mono);
+  color:var(--ink);text-decoration:none;border-left:2px solid transparent}
+nav a.f:hover{background:var(--soft)}
+nav a.f[aria-current="true"]{background:var(--soft);border-left-color:var(--accent);font-weight:500}
+nav a.f .ln{color:var(--quiet);font-size:11px}
+main{padding:22px 26px 80px;overflow:auto;max-width:1180px}
+h2{font-size:19px;margin:0 0 4px}
+.path{font:12.5px var(--mono);color:var(--quiet);margin:0 0 14px}
+.why{background:var(--soft);border-left:3px solid var(--accent);padding:10px 14px;border-radius:0 8px 8px 0;
+  margin:0 0 18px;font-size:13.5px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:0;
+  padding:0;overflow:auto;font:12.5px/1.65 var(--mono)}
+pre table{border-collapse:collapse;width:100%}
+pre td.g{width:1%;text-align:right;padding:0 12px 0 14px;color:var(--quiet);user-select:none;
+  background:var(--panel2);border-right:1px solid var(--line);white-space:nowrap;font-size:11.5px}
+pre td.l{padding:0 16px 0 14px;white-space:pre}
+pre tr:target td.l,pre tr.hit td.l{background:var(--soft)}
+.c{color:var(--c-com);font-style:italic}
+.s{color:var(--c-str)} .kw{color:var(--c-kw);font-weight:500} .ty{color:var(--c-ty)}
+.n{color:var(--c-num)} .k{color:var(--c-key)}
+.h{color:var(--accent);font-weight:600} .tb{color:var(--c-ty)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 12px}
+.card h3{margin:0 0 8px;font-size:14px}
+.card h3 .p{font:12px var(--mono);color:var(--quiet);font-weight:400;display:block;margin-top:2px}
+.card ol{margin:0;padding-left:20px} .card li{margin:5px 0;font-size:13.5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 20px}
+.tile{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);
+  border-radius:9px;padding:11px 13px}
+.tile b{display:block;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+.tile span{font-size:11.5px;color:var(--quiet)}
+.res{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 13px;margin:0 0 7px;
+  cursor:pointer}
+.res b{font:12.5px var(--mono);font-weight:500}
+.res div{font:12px/1.5 var(--mono);color:var(--quiet);white-space:pre-wrap;margin-top:3px;
+  overflow:hidden;text-overflow:ellipsis}
+.res mark{background:var(--soft);color:var(--ink);font-weight:600}
+.back{display:inline-block;margin:0 0 14px;font-size:13px;color:var(--accent);text-decoration:none;font-weight:500}
+footer{padding:20px 26px 50px;color:var(--quiet);font-size:12.5px;max-width:1180px}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}nav{border-right:0;border-bottom:1px solid var(--line);max-height:230px}}
+</style></head><body>
+<header>
+  <div><h1>Enterprise Build</h1>
+  <div class="sub" id="hsub"></div></div>
+  <div class="grow"></div>
+  <button id="bTodo" aria-pressed="false">What needs doing</button>
+  <input id="q" type="search" placeholder="Search the code" aria-label="Search the code">
+</header>
+<div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
+<footer id="foot"></footer>
+<script type="application/json" id="data">/*__DATA__*/</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const FILES = DATA.files, byPath = {};
+FILES.forEach(f => byPath[f.path] = f);
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+document.getElementById('hsub').textContent =
+  FILES.length + ' files · ' + DATA.totalLines.toLocaleString() + ' lines · ' +
+  'domain logic covered by 122 tests';
+document.getElementById('foot').innerHTML =
+  'Generated from <code>crm-prototype/enterprise/</code> by <code>build/make-code-browser.py</code>, ' +
+  'so this copy cannot drift from the files on disk. ' +
+  'The domain logic is real and tested; the connector bodies are stubs and say so. ' +
+  'Deep-link any file with <code>#f=&lt;path&gt;</code>, and a line with <code>#f=&lt;path&gt;&amp;l=&lt;n&gt;</code>.';
+
+/* ---------- the file tree, grouped by folder in repo order ---------- */
+function buildNav(current){
+  const groups = [];
+  FILES.forEach(f => {
+    let g = groups.find(x => x.dir === f.dir);
+    if(!g){ g = {dir:f.dir, files:[]}; groups.push(g); }
+    g.files.push(f);
+  });
+  return groups.map(g => {
+    const blurb = DATA.blurb[g.dir];
+    return '<div class="grp">' + esc(g.dir || 'root') +
+      (blurb ? '<span class="bl">' + esc(blurb) + '</span>' : '') + '</div>' +
+      g.files.map(f => '<a class="f" href="#f=' + encodeURIComponent(f.path) + '"' +
+        (f.path === current ? ' aria-current="true"' : '') + '>' +
+        '<span>' + esc(f.name) + '</span><span class="ln">' + f.lines + '</span></a>').join('');
+  }).join('');
+}
+
+/* ---------- one file, with a gutter so a line can be linked ---------- */
+function renderFile(path, line){
+  const f = byPath[path];
+  if(!f) return '<h2>Not in this build</h2><p class="path">' + esc(path) + '</p>';
+  const rows = f.html.split('\n').map((h, i) =>
+    '<tr id="L' + (i+1) + '"' + (line && (i+1) === line ? ' class="hit"' : '') + '>' +
+    '<td class="g">' + (i+1) + '</td><td class="l">' + (h || ' ') + '</td></tr>').join('');
+  const blurb = DATA.blurb[f.dir];
+  return '<h2>' + esc(f.name) + '</h2><p class="path">' + esc(f.path) + ' · ' + f.lines + ' lines</p>' +
+    (blurb ? '<div class="why">' + esc(blurb) + '</div>' : '') +
+    '<pre><table>' + rows + '</table></pre>';
+}
+
+/* ---------- every ENTERPRISE TODO block, as one checklist ---------- */
+function renderTodos(){
+  const n = DATA.todos.reduce((a,t) => a + t.items.length, 0);
+  return '<h2>What needs doing to run this in the tenant</h2>' +
+    '<p class="path">' + n + ' items, pulled out of the ENTERPRISE TODO blocks in ' +
+    DATA.todos.length + ' files. Generated, so it cannot fall behind the code.</p>' +
+    '<div class="tiles">' +
+      '<div class="tile"><b>' + n + '</b><span>things to do</span></div>' +
+      '<div class="tile"><b>4</b><span>blocking on people, not code</span></div>' +
+      '<div class="tile"><b>122</b><span>tests passing</span></div>' +
+      '<div class="tile"><b>11</b><span>open questions for the firm</span></div>' +
+    '</div>' +
+    '<div class="why">Four items are not technical, and no amount of code moves them. ' +
+      'Mailbox access for the activity sync needs privacy sign-off. The suggestion feature needs a ' +
+      'written view from the General Counsel on privilege. Writing reminders into Outlook is a ' +
+      '<b>write</b> scope on a mailbox, which is not covered by whatever consultation covered ' +
+      'reading headers \u2014 see <b>connectors/outlookWrite.ts</b>, which refuses to run until that ' +
+      'is settled. And every threshold in <b>domain/watches.ts</b> is a number this build invented: ' +
+      '60% concentration, 1.5x coverage, a 10% quarter miss. Each needs a practice leader who has ' +
+      'agreed it and will defend it, because a threshold nobody owns is a threshold everybody ' +
+      'ignores. The first two are in <b>docs/OPEN-QUESTIONS.md</b>, and the answer to any of them ' +
+      'may constrain the design rather than just delay it.</div>' +
+    DATA.todos.map(t =>
+      '<div class="card"><h3>' + esc(t.path.split('/').pop()) +
+        '<span class="p">' + esc(t.path) + '</span></h3><ol>' +
+        t.items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ol>' +
+        '<a class="back" href="#f=' + encodeURIComponent(t.path) + '">Open the file</a></div>').join('');
+}
+
+/* ---------- search across every file ---------- */
+function renderSearch(term){
+  const t = term.toLowerCase(), hits = [];
+  FILES.forEach(f => {
+    const lines = f.html.replace(/<[^>]+>/g, '').split('\n');
+    lines.forEach((l, i) => {
+      const plain = l.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+                     .replace(/&quot;/g,'"').replace(/&#x27;/g,"'");
+      if(plain.toLowerCase().indexOf(t) >= 0 && hits.length < 160)
+        hits.push({path:f.path, line:i+1, text:plain.trim().slice(0,170)});
+    });
+  });
+  return '<h2>' + hits.length + (hits.length === 160 ? '+' : '') + ' line' +
+      (hits.length === 1 ? '' : 's') + ' matching “' + esc(term) + '”</h2>' +
+    '<p class="path">Click a result to open the file at that line.</p>' +
+    (hits.length ? hits.map(h => {
+      const i = h.text.toLowerCase().indexOf(t);
+      const marked = i < 0 ? esc(h.text)
+        : esc(h.text.slice(0,i)) + '<mark>' + esc(h.text.slice(i, i+term.length)) + '</mark>' +
+          esc(h.text.slice(i+term.length));
+      return '<div class="res" data-go="' + encodeURIComponent(h.path) + '" data-line="' + h.line + '">' +
+        '<b>' + esc(h.path) + ':' + h.line + '</b><div>' + marked + '</div></div>';
+    }).join('') : '<p>Nothing matches. Try a function name, a table name, or a word like ' +
+      '<code>throttl</code>, <code>privacy</code> or <code>idempotent</code>.</p>');
+}
+
+/* ---------- routing ---------- */
+function parse(){
+  const h = (location.hash || '').replace(/^#/, '');
+  const out = {};
+  h.split('&').forEach(p => { const [k, v] = p.split('='); if(k) out[k] = decodeURIComponent(v || ''); });
+  return out;
+}
+function render(){
+  const r = parse();
+  const main = document.getElementById('main');
+  const q = document.getElementById('q').value.trim();
+  const todoOn = document.getElementById('bTodo').getAttribute('aria-pressed') === 'true';
+
+  if(q.length >= 2){ main.innerHTML = renderSearch(q); }
+  else if(todoOn || r.v === 'todo'){ main.innerHTML = renderTodos(); }
+  else {
+    const path = r.f || 'README.md';
+    main.innerHTML = renderFile(path, r.l ? +r.l : 0);
+    document.getElementById('nav').innerHTML = buildNav(path);
+    if(r.l){ const el = document.getElementById('L' + r.l);
+      if(el && el.scrollIntoView) el.scrollIntoView({block:"center"}); }
+    else main.scrollTop = 0;
+    return;
+  }
+  document.getElementById('nav').innerHTML = buildNav(null);
+}
+document.getElementById('bTodo').addEventListener('click', e => {
+  const b = e.currentTarget, on = b.getAttribute('aria-pressed') === 'true';
+  b.setAttribute('aria-pressed', String(!on));
+  document.getElementById('q').value = '';
+  if(!on) location.hash = 'v=todo'; else location.hash = 'f=README.md';
+  render();
+});
+document.getElementById('q').addEventListener('input', () => {
+  document.getElementById('bTodo').setAttribute('aria-pressed','false');
+  render();
+});
+document.addEventListener('click', e => {
+  const r = e.target.closest('.res');
+  if(r){ document.getElementById('q').value = '';
+    location.hash = 'f=' + r.dataset.go + '&l=' + r.dataset.line; render(); }
+});
+window.addEventListener('hashchange', () => {
+  const r = parse();
+  document.getElementById('bTodo').setAttribute('aria-pressed', String(r.v === 'todo'));
+  render();
+});
+render();
+</script></body></html>

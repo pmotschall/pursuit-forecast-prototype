@@ -1,0 +1,54 @@
+# Pursuit, Relationship and Forecast
+
+A working prototype of a replacement for the firm's Salesforce instance, built on
+Power Platform. Everything here runs on **invented data** — there is no client,
+matter or person in this repository, and none should ever be added to it.
+
+Nothing needs installing to look at it. The front ends are single HTML files with
+no build step; open one in a browser and it works.
+
+```bash
+python3 -m http.server 8000      # then visit the paths below
+```
+
+## What is in here
+
+| Path | What it is |
+|---|---|
+| `app/index.html` | **The workbench.** The main prototype: pursuits, the relationship graph, and the project × cost-centre × month forecast grid with a source inspector on every figure. Start here. |
+| `alt/index.html` | **The Ask.** A second, deliberately different front end. The workbench assumes a leader at a desk interrogating numbers; this one assumes nobody will come and read, so it brings a short queue of small decisions to them instead. Same engine, opposite bet. |
+| `index.html` | The first cut. Kept because it is small enough to read in one sitting, which makes it the easiest way to see the data model. |
+| `enterprise/` | The TypeScript the prototype is pretending to be: domain logic with **122 passing tests**, connector shapes for HubSpot / Intapp / Workday, the Dataverse table and security-role design, the Power BI measures and a Bicep skeleton. Read `enterprise/docs/OPEN-QUESTIONS.md` before estimating anything. |
+| `film/index.html` | **The demo.** 29 screenshots of the running prototype with a narration track, 3:46. Every frame is a photograph taken by a headless browser that clicked the real buttons. |
+| `film/business-case.html` | The earlier cut, which argues the case: costs, the migration requirements, the parallel-trial setup. Separate on purpose — the demo shows, this one argues. |
+| `build/` | Generates a browsable, syntax-highlighted copy of the source: `python3 build/make-code-browser.py`. |
+
+## Running the engine
+
+```bash
+cd enterprise/functions && npm install && npm test
+```
+
+The tests encode the invariants the prototype is checked against, so the engine
+and the demo cannot quietly disagree: forecast lines sum exactly to their
+estimate, a closed month refuses a write and says where the number lives
+instead, weighting rounds per cell so a column adds up when checked by hand,
+home-room attribution moves the distribution and never the firm total, and a
+practice leader asking for firm scope gets nothing rather than something.
+
+## Rebuilding the film
+
+The film renders itself: the page exposes the duration of each shot, a headless
+browser screenshots it, and ffmpeg holds each frame for exactly that long. One
+source drives the page, the MP4 and the audio.
+
+Narration is generated locally — see `film/tts/README.md`. The voice models are
+not in this repository, because they are 85 MB each and one command away.
+
+## What this is not
+
+It is a prototype, and it lies to you about how hard some things are. The
+connector bodies throw. `dataverse/tables.json` is a design, not an export. The
+Bicep has correct services and placeholder sizing. Every one of those lies is
+named in `enterprise/README.md` and `enterprise/docs/OPEN-QUESTIONS.md`, which
+exist so that nobody costs this work off the demo.
