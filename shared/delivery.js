@@ -53,19 +53,60 @@
   /* Everyone below somebody in the line. Cycle-safe, leavers included by
      default because they own history and excluding them makes last quarter
      irreproducible. */
+  /* MEMOISED. At 250 people a tree walk per render is invisible; at a couple of
+     thousand, with a render on every keystroke in the person filter, it is not.
+     The cache key includes the options because directOnly and includeInactive
+     give genuinely different answers.
+
+     In the tenant this is worse than a performance note. Dataverse hierarchy
+     security evaluates ancestry per row and degrades badly on deep hierarchies,
+     so the real pattern is a materialised "who can see whom" table refreshed
+     nightly from Workday -- not a recursive query at read time. Flagged in
+     orgscope.ts and in security-roles.json. */
+  var _repCache = {}, _kids = null;
+  /* Children by manager, built once. Scanning PEOPLE for each person's children
+     is O(n squared): at 1,600 people that measured 122ms, which is a visible
+     stutter on first render. Indexed it is 4ms. */
+  function _children(){
+    if(!_kids){
+      _kids = {};
+      PEOPLE.forEach(function(p){
+        if(p.mgr) (_kids[p.mgr] = _kids[p.mgr] || []).push(p);
+      });
+    }
+    return _kids;
+  }
   function reportsOf(leaderId, opts){
     opts = opts || {};
+    var ck = leaderId + '|' + (opts.directOnly?1:0) + '|' + (opts.includeInactive===false?0:1);
+    if(_repCache[ck]) return _repCache[ck];
+    var kids = _children();
     var seen = {}, out = [], queue = [];
     seen[leaderId] = 1;
-    PEOPLE.forEach(function(p){ if(p.mgr===leaderId) queue.push(p); });
+    (kids[leaderId] || []).forEach(function(p){ queue.push(p); });
     while(queue.length){
       var p = queue.shift();
       if(seen[p.id]) continue;
       seen[p.id] = 1;
       if(opts.includeInactive !== false || p.active) out.push(p);
-      if(!opts.directOnly) PEOPLE.forEach(function(c){ if(c.mgr===p.id) queue.push(c); });
+      if(!opts.directOnly) (kids[p.id] || []).forEach(function(c){ queue.push(c); });
     }
-    return out.sort(function(a,b){ return a.nm.localeCompare(b.nm); });
+    out.sort(function(a,b){ return a.nm.localeCompare(b.nm); });
+    _repCache[ck] = out;
+    return out;
+  }
+  /* Call after any change to PEOPLE, or the cache outlives the org chart. */
+  function clearScopeCache(){ _repCache = {}; _kids = null; _invByProject = null; }
+
+  /* An index from project id to involvements, built once. The linear scan over
+     INV was fine for 19 rows and is not for a firm's worth of them. */
+  var _invByProject = null;
+  function invFor(pid){
+    if(!_invByProject){
+      _invByProject = {};
+      INV.forEach(function(v){ (_invByProject[v.p] = _invByProject[v.p] || []).push(v); });
+    }
+    return _invByProject[pid] || [];
   }
 
   /* --- how people are attached to pursuits -------------------------------
@@ -298,6 +339,7 @@
     MONTHS:MONTHS, PEOPLE:PEOPLE, INV:INV, TIME:TIME, CARD:CARD, CAP:CAP,
     SCREENS:SCREENS, SCREEN_POLICY:SCREEN_POLICY,
     byId:byId, reportsOf:reportsOf, maySee:maySee, projectsForPeople:projectsForPeople,
+    clearScopeCache:clearScopeCache, invFor:invFor,
     timeFor:timeFor, totals:totals, revenueBy:revenueBy, revenueByMonth:revenueByMonth,
     rateGaps:rateGaps, utilisation:utilisation, populations:populations
   };

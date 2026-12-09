@@ -11,11 +11,53 @@ defers to the pricing pages, the figure is from the pricing pages via search and
 is marked LIST-SEARCHED, meaning a reseller must confirm it.
 """
 
-# --- the standing assumption the whole page rests on -------------------------
+# --- firm size, which is the number everything else hangs off ----------------
+# CORRECTED 2026-12-08. This model assumed 250 people. The firm has hundreds,
+# and at that size the correction is not a tweak: the SENIOR population alone --
+# the people who would actually hold an app licence -- is larger than the whole
+# headcount this page used to assume.
+#
+# So headcount is no longer hard-coded. The page shows a row per plausible firm
+# size and the reader finds their own. A single invented number would be wrong
+# for everybody while looking authoritative.
+
+# A professional-services pyramid. Proportions, not counts.
+# Asserted to sum to 1.00 in make-costs.py so it cannot drift.
+PYRAMID = [
+    dict(g='SMD',       share=0.04, app=True,
+         why='Senior managing directors. Liaison on their own pursuits and on '
+             'the pursuit team of others. Every one needs a seat.'),
+    dict(g='MD',        share=0.07, app=True,
+         why='Managing directors. Same role on the pursuit team, same seat.'),
+    dict(g='Director',  share=0.12, app=True,
+         why='Directors. The borderline group: many run a work stream and need '
+             'to edit its months, some never will. Counted IN, because '
+             'excluding them understates the bill and that is the worse error.'),
+    dict(g='Manager',   share=0.20, app=False,
+         why='Managers. They bill hours, and their time reaches the forecast '
+             'through Workday nightly. They do not forecast. No seat.'),
+    dict(g='Associate', share=0.30, app=False, why='Associates. Delivery crew. No seat.'),
+    dict(g='Analyst',   share=0.27, app=False, why='Analysts. Delivery crew. No seat.'),
+]
+
+# Non-fee-earners who DO need a seat: pricing, BD, finance business partners,
+# the administrators who keep it alive. Easy to forget, and a real line.
+OPS_SHARE = 0.035
+
+# "Hundreds" spans an order of magnitude in cost, so show the span.
+SIZES = [400, 800, 1600]
+
+def app_share():
+    """Share of headcount needing a Power Apps Premium seat."""
+    return sum(r['share'] for r in PYRAMID if r['app']) + OPS_SHARE
+
+def app_seats(h):   return int(round(h * app_share()))
+def crew_seats(h):  return h - app_seats(h)
+
 ASSUME = {
-    'users': 250,            # people who could conceivably be given access
-    'e5': True,              # most are Microsoft 365 E5
-    'pbi_in_e5': True,       # Power BI Pro is included in E5
+    'users': SIZES[1],       # the middle size, where one number is needed
+    'e5': True,
+    'pbi_in_e5': True,
 }
 
 # --- per-seat lines, annual, per user ----------------------------------------
@@ -77,21 +119,34 @@ PREMIUM_YR = 240          # Power Apps Premium, per user per year
 PAYG_MONTH = 10           # per ACTIVE user, per app, per month (licensing guide)
 APPS = 1                  # this is one app, which is what makes pay-as-you-go win
 
+_H = ASSUME['users']
+_APP = app_seats(_H)
+_OPS = int(round(_H * OPS_SHARE))
 SCENARIOS = [
-  dict(k='Everyone, on Premium', n=250, mode='premium',
-       why='The naive reading: every one of the 250 gets Power Apps Premium. This '
-           'is what a reseller will quote if nobody asks the question below.'),
-  dict(k='Editors on Premium, everyone else reads in Power BI', n=60, mode='premium',
-       why='Only the people who type a forecast hold a Power Apps licence. The '
-           'other 190 read the same numbers in Power BI, which E5 already pays '
-           'for. Depends entirely on the multiplexing ruling.'),
-  dict(k='Editors on pay-as-you-go', n=60, mode='payg',
-       why='Same tiering, but metered. One app, so $10 per active user per month '
-           'is half the price of Premium -- and a month in which someone does not '
-           'open the app is not billed.'),
-  dict(k='Pay-as-you-go, and only the forecasters are active', n=25, mode='payg',
-       why='What this probably looks like in practice between close periods: '
-           'finance plus the four practice leaders, with partners dipping in.'),
+  dict(k='Everyone on Premium', n=_H, mode='premium',
+       why='The naive reading: a Power Apps Premium seat for all %d. This is '
+           'what a reseller quotes if nobody asks the questions below, and at '
+           'this headcount it is the largest number on the page by far.' % _H),
+  dict(k='Senior population only; the crew reach it through Workday', n=_APP, mode='premium',
+       why='A seat for the %d people who actually forecast -- SMD, MD, Director, '
+           'and about %d in pricing, BD and finance -- and nothing for the %d '
+           'who bill the hours. Their time still reaches the forecast nightly '
+           'through Workday. This is the design, not an economy.'
+           % (_APP, _OPS, crew_seats(_H))),
+  dict(k='Senior population, everyone else reads in Power BI', n=_APP, mode='premium',
+       why='The same seats, plus the open question: can the %d without a seat '
+           'read the same figures in Power BI, which E5 already pays for? That '
+           'turns on the multiplexing ruling, and at this headcount nothing '
+           'else on this page is worth as much.' % crew_seats(_H)),
+  dict(k='Senior population on pay-as-you-go', n=_APP, mode='payg',
+       why='Same tiering, metered. One app, so $10 per active user per month is '
+           'half the Premium price, and a month in which somebody does not open '
+           'the app is not billed. The saving is large; the variability is why '
+           'finance may still refuse it.'),
+  dict(k='Pay-as-you-go, only the regular forecasters active', n=int(round(_APP*0.45)), mode='payg',
+       why='The optimistic metered case: under half the senior population opens '
+           'the app in a given month, because many sit on the pursuit team of a '
+           'matter somebody else is actively forecasting.'),
 ]
 
 # --- the admin, which is the real recurring cost -----------------------------

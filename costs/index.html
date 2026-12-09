@@ -76,8 +76,50 @@ code{font:500 12.5px var(--mono)}
   <h1>What this costs, per seat</h1>
   <p class="sub">On the assumption the firm already runs Microsoft 365 E5 with
   Power BI, so the only question worth asking is <b>what has to be added</b>.
-  250 potential users. Every line below says whether you are already
-  paying for it.</p>
+  Every line below says whether you are already paying for it.</p>
+
+  <p class="sub"><b>Firm size drives everything here, so it is not assumed.</b>
+  An earlier version of this page put the firm at 250 people, which was simply
+  wrong: at a few hundred staff the <em>senior</em> population alone &mdash; the
+  people who would hold a licence &mdash; is larger than that. Rather than pick
+  a new number and look authoritative about it, the page is worked at
+  400, 800 and 1,600 staff. Find your row.</p>
+
+  <h2>Who actually needs a seat</h2>
+  <p>Roughly <b>26% of headcount</b>, and the split is not about
+  seniority for its own sake. A pursuit team is senior and forecasts; the
+  delivery crew bills hours, and their time reaches the forecast nightly through
+  Workday without anybody opening an app. At 800 staff that is
+  <b>212 seats</b> against <b>588 people who need
+  none</b>.</p>
+  <table class="t">
+    <thead><tr><th>Grade</th><th class="n">Share</th><th class="n">People</th>
+      <th>Licence</th></tr></thead>
+    <tbody><tr><td><b>SMD</b><span>Senior managing directors. Liaison on their own pursuits and on the pursuit team of others. Every one needs a seat.</span></td><td class="n">4%</td><td class="n">32<span>at 800 staff</span></td><td class="add">needs a seat</td></tr>
+<tr><td><b>MD</b><span>Managing directors. Same role on the pursuit team, same seat.</span></td><td class="n">7%</td><td class="n">56<span>at 800 staff</span></td><td class="add">needs a seat</td></tr>
+<tr><td><b>Director</b><span>Directors. The borderline group: many run a work stream and need to edit its months, some never will. Counted IN, because excluding them understates the bill and that is the worse error.</span></td><td class="n">12%</td><td class="n">96<span>at 800 staff</span></td><td class="add">needs a seat</td></tr>
+<tr><td><b>Manager</b><span>Managers. They bill hours, and their time reaches the forecast through Workday nightly. They do not forecast. No seat.</span></td><td class="n">20%</td><td class="n">160<span>at 800 staff</span></td><td class="have">no seat</td></tr>
+<tr><td><b>Associate</b><span>Associates. Delivery crew. No seat.</span></td><td class="n">30%</td><td class="n">240<span>at 800 staff</span></td><td class="have">no seat</td></tr>
+<tr><td><b>Analyst</b><span>Analysts. Delivery crew. No seat.</span></td><td class="n">27%</td><td class="n">216<span>at 800 staff</span></td><td class="have">no seat</td></tr></tbody>
+  </table>
+  <p class="sub">Directors are counted in deliberately. Many run a work stream
+  and need to edit its months; some never will. Excluding them would understate
+  the bill, and of the two possible errors that is the worse one to make in
+  front of a finance committee.</p>
+
+  <h2>What it costs against firm size</h2>
+  <table class="t">
+    <thead><tr><th>Headcount</th><th class="n">Seats</th><th class="n">No seat</th>
+      <th class="n">Premium</th><th class="n">Pay-as-you-go</th></tr></thead>
+    <tbody><tr><td><b>400 staff</b></td><td class="n">106<span>need a seat</span></td><td class="n">294<span>need none</span></td><td class="n">$25,440<span>Premium a year</span></td><td class="n">$12,720<span>metered a year</span></td></tr>
+<tr><td><b>800 staff</b></td><td class="n">212<span>need a seat</span></td><td class="n">588<span>need none</span></td><td class="n">$50,880<span>Premium a year</span></td><td class="n">$25,440<span>metered a year</span></td></tr>
+<tr><td><b>1,600 staff</b></td><td class="n">424<span>need a seat</span></td><td class="n">1176<span>need none</span></td><td class="n">$101,760<span>Premium a year</span></td><td class="n">$50,880<span>metered a year</span></td></tr></tbody>
+  </table>
+  <p class="sub">So the licence line runs from $25,440 to $101,760 a year
+  across that range &mdash; against $384,000 if somebody licenses the whole
+  firm at 1,600 staff because nobody asked which population forecasts.
+  That difference is the single largest number this page contains, and it is a
+  question about who uses the thing rather than a negotiation about price.</p>
 
   <div class="tiles">
     <div class="tile key"><p class="lb">The only per-seat addition</p>
@@ -85,12 +127,12 @@ code{font:500 12.5px var(--mono)}
       Premium at $20/month. Everything else on the list is either
       inside E5 already or not needed.</small></p></div>
     <div class="tile"><p class="lb">Likely additional, per year</p>
-      <p class="fig">$69,440&ndash;$75,920<small>Metered licences
+      <p class="fig">$77,840&ndash;$84,320<small>Metered licences
       for the people who actually type, plus Azure and half an administrator.</small></p></div>
     <div class="tile"><p class="lb">If nobody asks the question</p>
-      <p class="fig">$126,440&ndash;$132,920<small>All 250
+      <p class="fig">$258,440&ndash;$264,920<small>All 800
       users on Premium. The gap between this and the figure beside it is
-      $57,000 a year of licences.</small></p></div>
+      $180,600 a year of licences.</small></p></div>
   </div>
 
   <h2>Per-seat line items</h2>
@@ -123,10 +165,10 @@ code{font:500 12.5px var(--mono)}
   <h2>Getting it down</h2>
 
   <h3>1. Separate the people who type from the people who read</h3>
-  <p>Most of the 250 never enter a forecast &mdash; they look at one. If
+  <p>Most of the 800 never enter a forecast &mdash; they look at one. If
   reading happens in <b>Power BI</b>, which E5 already pays for, only the editors
-  need a Power Apps entitlement. That is the difference between $60,000 and
-  $3,000 a year, and it is a design decision rather than a negotiation.</p>
+  need a Power Apps entitlement. That is the difference between $192,000 and
+  $11,400 a year, and it is a design decision rather than a negotiation.</p>
 
   <h3>2. Meter the editors instead of licensing them</h3>
   <p>Power Apps pay-as-you-go is <b>$10 per active user, per app, per
@@ -160,10 +202,11 @@ code{font:500 12.5px var(--mono)}
   <h2>Likely additional cost, each year</h2>
   <table>
     <tr><th>Who holds a licence</th><th></th><th class="n">Licences</th><th class="n">All in</th></tr>
-    <tr><td><b>Everyone, on Premium</b><span>250 on Premium</span></td><td class="bar"><i style="width:100%"></i></td><td class="n">$60,000<span>licences</span></td><td class="n">$126,440&ndash;$132,920<span>+ Azure &amp; admin</span></td></tr><tr class="why"><td colspan="4">The naive reading: every one of the 250 gets Power Apps Premium. This is what a reseller will quote if nobody asks the question below.</td></tr>
-<tr><td><b>Editors on Premium, everyone else reads in Power BI</b><span>60 on Premium</span></td><td class="bar"><i style="width:24%"></i></td><td class="n">$14,400<span>licences</span></td><td class="n">$80,840&ndash;$87,320<span>+ Azure &amp; admin</span></td></tr><tr class="why"><td colspan="4">Only the people who type a forecast hold a Power Apps licence. The other 190 read the same numbers in Power BI, which E5 already pays for. Depends entirely on the multiplexing ruling.</td></tr>
-<tr><td><b>Editors on pay-as-you-go</b><span>60 active users, metered</span></td><td class="bar"><i style="width:12%"></i></td><td class="n">$7,200<span>licences</span></td><td class="n">$73,640&ndash;$80,120<span>+ Azure &amp; admin</span></td></tr><tr class="why"><td colspan="4">Same tiering, but metered. One app, so $10 per active user per month is half the price of Premium -- and a month in which someone does not open the app is not billed.</td></tr>
-<tr><td><b>Pay-as-you-go, and only the forecasters are active</b><span>25 active users, metered</span></td><td class="bar"><i style="width:5%"></i></td><td class="n">$3,000<span>licences</span></td><td class="n">$69,440&ndash;$75,920<span>+ Azure &amp; admin</span></td></tr><tr class="why"><td colspan="4">What this probably looks like in practice between close periods: finance plus the four practice leaders, with partners dipping in.</td></tr>
+    <tr><td><b>Everyone on Premium</b><span>800 on Premium</span></td><td class="bar"><i style="width:100%"></i></td><td class="n">$192,000<span>licences</span></td><td class="n">$258,440&ndash;$264,920<span>+ Azure &amp; admin</span></td></tr><tr class="why"><td colspan="4">The naive reading: a Power Apps Premium seat for all 800. This is what a reseller quotes if nobody asks the questions below, and at this headcount it is the largest number on the page by far.</td></tr>
+<tr><td><b>Senior population only; the crew reach it through Workday</b><span>212 on Premium</span></td><td class="bar"><i style="width:26%"></i></td><td class="n">$50,880<span>licences</span></td><td class="n">$117,320&ndash;$123,800<span>+ Azure &amp; admin</span></td></tr><tr class="why"><td colspan="4">A seat for the 212 people who actually forecast -- SMD, MD, Director, and about 28 in pricing, BD and finance -- and nothing for the 588 who bill the hours. Their time still reaches the forecast nightly through Workday. This is the design, not an economy.</td></tr>
+<tr><td><b>Senior population, everyone else reads in Power BI</b><span>212 on Premium</span></td><td class="bar"><i style="width:26%"></i></td><td class="n">$50,880<span>licences</span></td><td class="n">$117,320&ndash;$123,800<span>+ Azure &amp; admin</span></td></tr><tr class="why"><td colspan="4">The same seats, plus the open question: can the 588 without a seat read the same figures in Power BI, which E5 already pays for? That turns on the multiplexing ruling, and at this headcount nothing else on this page is worth as much.</td></tr>
+<tr><td><b>Senior population on pay-as-you-go</b><span>212 active users, metered</span></td><td class="bar"><i style="width:13%"></i></td><td class="n">$25,440<span>licences</span></td><td class="n">$91,880&ndash;$98,360<span>+ Azure &amp; admin</span></td></tr><tr class="why"><td colspan="4">Same tiering, metered. One app, so $10 per active user per month is half the Premium price, and a month in which somebody does not open the app is not billed. The saving is large; the variability is why finance may still refuse it.</td></tr>
+<tr><td><b>Pay-as-you-go, only the regular forecasters active</b><span>95 active users, metered</span></td><td class="bar"><i style="width:6%"></i></td><td class="n">$11,400<span>licences</span></td><td class="n">$77,840&ndash;$84,320<span>+ Azure &amp; admin</span></td></tr><tr class="why"><td colspan="4">The optimistic metered case: under half the senior population opens the app in a given month, because many sit on the pursuit team of a matter somebody else is actively forecasting.</td></tr>
   </table>
   <p class="note">&ldquo;All in&rdquo; adds Azure consumption
   ($1,440&ndash;$7,920) and $65,000 for half a platform administrator,
@@ -188,7 +231,7 @@ code{font:500 12.5px var(--mono)}
     <p>That sentence names the apps, not Dataverse, and a Power BI report is not
     a Power Apps app. It is close enough to the line that <b>the reseller should
     answer this in writing before anyone commits to a number</b>. If the
-    optimistic reading turns out to be wrong, the licence bill is $57,000 a year
+    optimistic reading turns out to be wrong, the licence bill is $180,600 a year
     higher than planned, and that usually surfaces at audit.</p></div>
 
   <h2>Building it, with heavy use of Claude</h2>

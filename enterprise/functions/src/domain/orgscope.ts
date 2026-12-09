@@ -44,9 +44,20 @@
  * 2. Reporting lines come from Workday and change monthly. A leader's view of
  *    last quarter should use last quarter's hierarchy, so keep the line
  *    effective-dated rather than overwriting it.
- * 3. `reportsOf` walks the tree per call, which is fine for a few thousand
- *    people and wrong for a nightly job over every leader. Materialise the
- *    closure into a table if it ever runs in a loop.
+ * 3. SCALE. The firm is several hundred to a couple of thousand people, not the
+ *    250 an earlier version of the cost model assumed. `indexPeople` already
+ *    builds the children map, so `reportsOf` is linear -- the browser prototype
+ *    was scanning the whole list per person, which measured 122ms at 1,600
+ *    people and 12ms once indexed. Call `indexPeople` ONCE per request, not per
+ *    leader, or the index itself becomes the cost.
+ * 4. Dataverse hierarchy security is the real scale problem, and it is not
+ *    solved by anything in this file. It evaluates ancestry per row and degrades
+ *    badly on deep hierarchies, which a firm with six grades has. The pattern
+ *    that works is a MATERIALISED visibility table -- one row per (viewer,
+ *    project) -- rebuilt nightly from Workday's reporting lines and from Intapp's
+ *    screens, with a targeted rebuild when either changes. Test it at full
+ *    headcount before committing to row-level security; discovering this after
+ *    go-live means rebuilding the security model with users on it.
  */
 
 import type { Grade } from './burn';

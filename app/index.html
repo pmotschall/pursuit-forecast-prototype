@@ -3117,9 +3117,21 @@ function screenPortfolio(){
         'A liaison answers for the whole pursuit; a team member answers for their own cost center\'s work stream. '+
         'Pick "on a team" to find the pursuits you contribute to but do not run, which is the view people say they cannot get at. '+
         'This never widens what you can see: the reporting level above is still the ceiling.')+'</label>' +
-        '<select id="person"><option value="">Anyone</option>' +
-        ourPeople().map(n=>'<option value="'+esc(n)+'"'+(n===person?' selected':'')+'>'+esc(n)+
-          (n===ME.name?' (you)':'')+'</option>').join('') + '</select></div>' +
+        /* A <select> listing every name is fine at twenty people and unusable
+           at several hundred, which is the actual size of this firm. So: a
+           typeahead over a datalist. The input keeps the typed text, the list
+           narrows as you type, and clearing it returns to Anyone. */
+        '<input id="person" list="peoplelist" autocomplete="off" spellcheck="false"'+
+          ' placeholder="Anyone \u2014 type a name" value="'+esc(person)+'"'+
+          ' aria-describedby="person-h">' +
+        '<datalist id="peoplelist">' +
+          ourPeople().slice(0, 400).map(n=>'<option value="'+esc(n)+'">'+
+            esc(n===ME.name ? n+' (you)' : n)+'</option>').join('') +
+        '</datalist>' +
+        '<span id="person-h" class="sub" style="font-size:11.5px">'+
+          ourPeople().length+' in scope'+
+          (ourPeople().length>400 ? ', first 400 listed \u2014 keep typing to narrow' : '')+
+        '</span></div>' +
       '<div class="ctl"><label id="lens-l">Scope by'+tipBtn('A leader\'s people are lent out constantly: they bill to matters other cost centres own, run by liaisons who do not report to them. Scoping by cost centre hides exactly that work. \u201cMy people\u201d follows the reporting line instead, whoever owns the matter.',true)+'</label>' +
         '<div class="seg" role="group" aria-labelledby="lens-l">' +
         [['people','My people'],['remit','My cost centres']].map(o=>
@@ -3725,7 +3737,14 @@ document.addEventListener('change', e=>{
   const gd = e.target.closest('[data-gstart]');
   if(gd){ setDates(gd.dataset.gstart, e.target.value, null); render(); return; }
   if(e.target.id==='scope'){ scope=e.target.value; pin=null; render(); }
-  if(e.target.id==='person'){ person=e.target.value; if(!person) involve='any'; pin=null; render(); }
+  if(e.target.id==='person'){
+    const v=(e.target.value||'').trim();
+    /* Only commit a name the scope actually contains. Half-typed text must not
+       silently filter everything away and look like an empty portfolio. */
+    const names=ourPeople();
+    person = names.indexOf(v) > -1 ? v : '';
+    if(!person) involve='any';
+    pin=null; refocus='person'; render(); }
   if(e.target.id==='basis'){ home=e.target.checked; pin=null; render(); }
 });
 ['mouseover','focusin'].forEach(ev=>document.addEventListener(ev, e=>{

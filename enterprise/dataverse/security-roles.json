@@ -130,6 +130,15 @@
     ]
   },
 
+  "scaleWarning": {
+    "_comment": "Read this before committing to row-level security. The firm is several hundred to a couple of thousand people across six grades, so the reporting hierarchy is DEEP. Dataverse hierarchy security evaluates ancestry per row and degrades badly on deep hierarchies; peopleScopeRead as written above is a statement of intent, not an implementation. The pattern that actually works at this size is a materialised visibility table -- one row per (viewer, project) -- rebuilt nightly from Workday reporting lines and Intapp screens, with a targeted rebuild when either changes. Benchmark at FULL headcount with a realistic matter count before the design is signed off: discovering this after go-live means rebuilding the security model with users on it. The same applies to Power BI row-level security, where a DAX filter walking a hierarchy per visual is the usual cause of a dashboard nobody waits for.",
+    "benchmarkBefore": [
+      "A group leader with 400+ people in their line opening the portfolio view.",
+      "A firm-wide report across every matter and every cost centre.",
+      "The nightly rebuild itself, which must finish inside the batch window."
+    ]
+  },
+
   "screenEnforcement": {
     "_comment": "Ethical screens, and the only rule in this file where getting it wrong is a compliance incident rather than a bug. This is a disputes and forensics firm: a conflict, an internal investigation or work adverse to another client is screened, and people outside the named insider list must not see it. SENIORITY GRANTS NOTHING. A group leader is outside a screen unless named inside it, even when their own direct report is inside.",
     "rules": [

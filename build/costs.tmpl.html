@@ -76,8 +76,43 @@ code{font:500 12.5px var(--mono)}
   <h1>What this costs, per seat</h1>
   <p class="sub">On the assumption the firm already runs Microsoft 365 E5 with
   Power BI, so the only question worth asking is <b>what has to be added</b>.
-  {{USERS}} potential users. Every line below says whether you are already
-  paying for it.</p>
+  Every line below says whether you are already paying for it.</p>
+
+  <p class="sub"><b>Firm size drives everything here, so it is not assumed.</b>
+  An earlier version of this page put the firm at 250 people, which was simply
+  wrong: at a few hundred staff the <em>senior</em> population alone &mdash; the
+  people who would hold a licence &mdash; is larger than that. Rather than pick
+  a new number and look authoritative about it, the page is worked at
+  {{SIZE_LO}}, {{USERS}} and {{SIZE_HI}} staff. Find your row.</p>
+
+  <h2>Who actually needs a seat</h2>
+  <p>Roughly <b>{{APP_SHARE}}% of headcount</b>, and the split is not about
+  seniority for its own sake. A pursuit team is senior and forecasts; the
+  delivery crew bills hours, and their time reaches the forecast nightly through
+  Workday without anybody opening an app. At {{USERS}} staff that is
+  <b>{{APP_SEATS}} seats</b> against <b>{{CREW_SEATS}} people who need
+  none</b>.</p>
+  <table class="t">
+    <thead><tr><th>Grade</th><th class="n">Share</th><th class="n">People</th>
+      <th>Licence</th></tr></thead>
+    <tbody>{{PYR_ROWS}}</tbody>
+  </table>
+  <p class="sub">Directors are counted in deliberately. Many run a work stream
+  and need to edit its months; some never will. Excluding them would understate
+  the bill, and of the two possible errors that is the worse one to make in
+  front of a finance committee.</p>
+
+  <h2>What it costs against firm size</h2>
+  <table class="t">
+    <thead><tr><th>Headcount</th><th class="n">Seats</th><th class="n">No seat</th>
+      <th class="n">Premium</th><th class="n">Pay-as-you-go</th></tr></thead>
+    <tbody>{{SIZE_ROWS}}</tbody>
+  </table>
+  <p class="sub">So the licence line runs from {{LIC_LO}} to {{LIC_HI}} a year
+  across that range &mdash; against {{NAIVE_HI}} if somebody licenses the whole
+  firm at {{SIZE_HI}} staff because nobody asked which population forecasts.
+  That difference is the single largest number this page contains, and it is a
+  question about who uses the thing rather than a negotiation about price.</p>
 
   <div class="tiles">
     <div class="tile key"><p class="lb">The only per-seat addition</p>

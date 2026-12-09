@@ -73,6 +73,37 @@ def lic(sc):
     return sc['n'] * M.PREMIUM_YR if sc['mode'] == 'premium' \
            else sc['n'] * M.PAYG_MONTH * M.APPS * 12
 
+# The pyramid must describe a whole firm, or every seat count below is wrong.
+_ps = sum(r['share'] for r in M.PYRAMID)
+if abs(_ps - 1.0) > 0.005:
+    sys.exit('ERROR: PYRAMID shares sum to %.3f, not 1.000. Every seat count '
+             'on the page is derived from it, so a pyramid that does not '
+             'describe a whole firm silently misprices the system.' % _ps)
+
+# Who needs a seat, by grade. The table that replaced a guess.
+pyr_rows = '\n'.join(
+  '<tr><td><b>%s</b><span>%s</span></td>'
+  '<td class="n">%d%%</td>'
+  '<td class="n">%d<span>at %d staff</span></td>'
+  '<td class="%s">%s</td></tr>'
+  % (esc(r['g']), esc(r['why']), int(round(r['share']*100)),
+     int(round(r['share']*M.ASSUME['users'])), M.ASSUME['users'],
+     'add' if r['app'] else 'have', 'needs a seat' if r['app'] else 'no seat')
+  for r in M.PYRAMID)
+
+# Cost against firm size. "Hundreds" spans an order of magnitude, so the page
+# shows the span and the reader finds their own row.
+size_rows = '\n'.join(
+  '<tr><td><b>%s staff</b></td>'
+  '<td class="n">%d<span>need a seat</span></td>'
+  '<td class="n">%d<span>need none</span></td>'
+  '<td class="n">%s<span>Premium a year</span></td>'
+  '<td class="n">%s<span>metered a year</span></td></tr>'
+  % (format(h, ','), M.app_seats(h), M.crew_seats(h),
+     money(M.app_seats(h) * M.PREMIUM_YR),
+     money(M.app_seats(h) * M.PAYG_MONTH * M.APPS * 12))
+  for h in M.SIZES)
+
 sc_rows, top = [], max(lic(s) for s in M.SCENARIOS)
 for sc in M.SCENARIOS:
     l = lic(sc)
@@ -130,7 +161,19 @@ role_rows = '\n'.join(
 
 T = io.open(os.path.join(HERE, 'costs.tmpl.html'), encoding='utf-8').read()
 vals = {
-  'USERS': str(M.ASSUME['users']),
+  'USERS': format(M.ASSUME['users'], ','),
+  'PYR_ROWS': pyr_rows,
+  'SIZE_ROWS': size_rows,
+  'APP_SHARE': str(int(round(M.app_share()*100))),
+  'APP_SEATS': format(M.app_seats(M.ASSUME['users']), ','),
+  'CREW_SEATS': format(M.crew_seats(M.ASSUME['users']), ','),
+  'SIZE_LO': format(M.SIZES[0], ','),
+  'SIZE_HI': format(M.SIZES[-1], ','),
+  'SEATS_LO': format(M.app_seats(M.SIZES[0]), ','),
+  'SEATS_HI': format(M.app_seats(M.SIZES[-1]), ','),
+  'LIC_LO': money(M.app_seats(M.SIZES[0])*M.PREMIUM_YR),
+  'LIC_HI': money(M.app_seats(M.SIZES[-1])*M.PREMIUM_YR),
+  'NAIVE_HI': money(M.SIZES[-1]*M.PREMIUM_YR),
   'SEAT_ROWS': seat_rows, 'SC_ROWS': sc_rows, 'AZ_ROWS': az_rows, 'ROLE_ROWS': role_rows,
   'PREMIUM_YR': money(M.PREMIUM_YR), 'PREMIUM_MO': money(M.PREMIUM_YR / 12),
   'PAYG_MO': money(M.PAYG_MONTH), 'PAYG_YR': money(M.PAYG_MONTH * 12),
