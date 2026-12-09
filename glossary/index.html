@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glossary &mdash; what the pieces are</title>
+<meta name="description" content="Plain-English definitions of every software component in the Power Platform pursuit and forecast prototype, the systems it integrates with, and the terms this project uses in a particular way.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0e11; --card:#14171c; --line:#262b33; --ink:#e9edf2; --dim:#9aa5b4;
+  --accent:#5ec8c0; --warn:#e8b962; --good:#7fc98b; --ext:#9c8fd4;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:400 16px/1.6 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto;padding:56px 24px 96px}
+a{color:var(--accent)}
+.back{font:500 12px/1 var(--mono);text-decoration:none;letter-spacing:.04em}
+h1{font-size:30px;line-height:1.2;margin:22px 0 8px;letter-spacing:-.02em}
+.sub{color:var(--dim);margin:0;font-size:17px;max-width:66ch}
+h2{font:500 12px/1 var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.09em;
+  margin:48px 0 6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+h2 + .lead{color:var(--dim);font-size:14px;margin:12px 0 0;max-width:68ch}
+p{max-width:70ch}
+/* --- controls --- */
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:26px 0 0}
+#q{flex:1 1 230px;min-width:0;background:var(--card);border:1px solid var(--line);
+  border-radius:9px;color:var(--ink);font:400 14.5px Inter,sans-serif;padding:11px 13px}
+#q:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+#q::placeholder{color:var(--dim)}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--dim);
+  font:500 11.5px/1 var(--mono);padding:9px 13px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--ink)}
+.count{font:500 11.5px/1 var(--mono);color:var(--dim);margin:14px 0 0}
+/* --- entries --- */
+.entry{border-bottom:1px solid var(--line);padding:19px 0}
+.entry h3{font-size:16.5px;margin:0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.entry h3 .alias{font:400 12.5px var(--mono);color:var(--dim)}
+.entry .is{margin:8px 0 0;font-size:14.5px}
+.entry .so{margin:7px 0 0;font-size:14px;color:var(--dim)}
+.tag{display:inline-block;font:500 10.5px/1 var(--mono);padding:5px 8px;border-radius:999px;
+  border:1px solid var(--line);white-space:nowrap;color:var(--dim)}
+.tag.have{color:var(--good);border-color:#2d5236}
+.tag.add{color:var(--warn);border-color:#54452a}
+.tag.ext{color:var(--ext);border-color:#423a5e}
+.tag.term{color:var(--dim)}
+.key{font:500 13px var(--mono);color:var(--accent)}
+.none{color:var(--dim);font-size:14.5px;padding:24px 0}
+footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+@media (max-width:640px){ .wrap{padding:38px 17px 60px} h1{font-size:24px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../index.html">&larr; back to the prototype</a>
+  <h1>Glossary</h1>
+  <p class="sub">Every piece of software this thing is built from or talks to, in
+  plain English &mdash; what it is, and why it is in the design at all. Plus the
+  handful of words this project uses in a particular way.</p>
+
+  <div class="tools">
+    <label for="q" class="sr" style="position:absolute;left:-9999px">Filter the glossary</label>
+    <input id="q" type="search" placeholder="Filter&hellip; try &ldquo;Dataverse&rdquo; or &ldquo;licence&rdquo;" autocomplete="off">
+    <button class="chip" data-f="all" aria-pressed="true">All</button>
+    <button class="chip" data-f="have" aria-pressed="false">Already own</button>
+    <button class="chip" data-f="add" aria-pressed="false">Would add</button>
+    <button class="chip" data-f="ext" aria-pressed="false">Other systems</button>
+    <button class="chip" data-f="term" aria-pressed="false">Our terms</button>
+  </div>
+  <p class="count" id="count"></p>
+  <div id="out"></div>
+
+  <footer>
+    <p>Tags say whether the firm is <b>already paying</b> for a thing under its
+    Microsoft agreement, whether it is a <b>new cost</b>, whether it is
+    <b>another system</b> we integrate with, or whether it is one of
+    <b>our own terms</b>. The licensing detail behind those first two is on
+    <a href="../costs/index.html">the cost page</a>.</p>
+    <p><a href="../app/index.html">The workbench</a> &middot;
+    <a href="../build/code/index.html">the code</a> &middot;
+    <a href="../film/business-case.html">the business case</a></p>
+  </footer>
+</div>
+
+<script>
+/* One list, rendered. Keeping the definitions as data rather than markup means
+   the filter, the tags and the counts cannot disagree with what is on the page,
+   and a new term is one object rather than nine lines of HTML. */
+const G = [
+
+/* ---- the Microsoft platform ---------------------------------------------- */
+{g:'The Microsoft platform',
+ lead:'What the system is actually built out of. All of it is Microsoft, and all of it sits inside the tenant the firm already has.'},
+
+{t:'Power Platform', tag:'have',
+ is:'The umbrella name for four Microsoft products that are meant to be used together: Power Apps, Power Automate, Power BI and Power Pages, all sharing one database and one identity system.',
+ so:'It is the reason this design hangs together rather than being five integrations. It is also a marketing word, so when somebody says &ldquo;we already have Power Platform&rdquo; they usually mean the limited rights bundled into Microsoft 365, which is not the same thing.'},
+
+{t:'Dataverse', alias:'formerly the Common Data Service', tag:'add',
+ is:'The database underneath everything. A managed relational store with tables, relationships, enforced data types, row-level permissions, an audit trail and a built-in API.',
+ so:'This is the single most important piece, and the one that costs money. Putting the pursuits and forecasts here &mdash; rather than in a SharePoint list or an Excel file on a share &mdash; is what makes the reporting ceiling enforceable rather than decorative, and what stops a forecast line from drifting away from the total it is supposed to sum to. It is also the exact thing Microsoft 365 does <em>not</em> licence you for.'},
+
+{t:'Power Apps', tag:'add',
+ is:'The tool for building the screens people actually use: forms, grids, buttons. Two flavours &mdash; <b>canvas</b> apps, where you place things freely, and <b>model-driven</b> apps, which generate themselves from the Dataverse tables.',
+ so:'The workbench in the prototype would be a model-driven app with a couple of custom controls in it. Model-driven is the right default here because the data model is the hard part and you want the screens to follow it, not the reverse.'},
+
+{t:'Power Automate', alias:'formerly Microsoft Flow', tag:'have',
+ is:'Workflow automation. &ldquo;When this record changes, go and do that.&rdquo; Runs on a schedule or on an event.',
+ so:'Used for the small recurring jobs &mdash; nightly refreshes, the nudge when a pursuit has gone quiet, the recalculation when a close date moves. The rights come bundled with the Power Apps licence as long as the flows belong to this app, so it adds nothing on its own.'},
+
+{t:'Power BI', tag:'have',
+ is:'The reporting and dashboard tool. Connects to Dataverse, aggregates, and draws the charts.',
+ so:'This is the lever that keeps the licence bill down: most of the 250 people only ever <em>read</em> numbers, and Power BI Pro is already inside Microsoft 365 E5. Whether a read-only Power BI user also needs a Power Apps licence is the open question on the cost page, and it is worth tens of thousands a year.'},
+
+{t:'DAX', alias:'Data Analysis Expressions', tag:'have',
+ is:'The formula language inside Power BI. Think Excel formulas, but operating over whole tables and aware of whatever filters the reader has clicked.',
+ so:'The measures in <span class="key">powerbi/measures.dax</span> are real. They also deliberately duplicate logic that already exists in TypeScript, which is a genuine risk: two implementations of the same rule drift apart. The file carries a warning at the top saying so.'},
+
+{t:'PCF', alias:'Power Apps Component Framework', tag:'have',
+ is:'The way to build a custom control when the stock Power Apps ones will not do &mdash; you write it in TypeScript and drop it into a form like any other field.',
+ so:'The editable forecast grid needs one. Project &times; cost centre &times; month, with inline editing and a live total, is not something the built-in grid does. This is the single most specialised bit of development in the build.'},
+
+{t:'Connectors', alias:'standard vs premium', tag:'add',
+ is:'Pre-built links to other systems. Microsoft splits them into <b>standard</b> (Office, SharePoint, Outlook, Teams) and <b>premium</b> (Dataverse, SQL, Salesforce, HTTP, anything custom).',
+ so:'The whole licensing argument lives in this distinction. Microsoft 365 gives you standard connectors only. Every connector this design needs is premium or custom.'},
+
+{t:'Environment', tag:'have',
+ is:'A self-contained copy of the platform &mdash; its own database, its own apps, its own permissions. You normally run three: development, test, production.',
+ so:'Not optional. It is how a change gets tested before it reaches live. Each one holds its own Dataverse capacity, which is why capacity is worth watching across three rather than one.'},
+
+{t:'Solution', tag:'have',
+ is:'The deployment package. Everything you built in development &mdash; tables, apps, flows, security roles &mdash; exported as one file and imported into the next environment.',
+ so:'This is what &ldquo;shipping&rdquo; means here. It is also why <span class="key">dataverse/tables.json</span> in the repository is described as a design rather than an export: the real shipping artefact is a solution file, and it comes out of a built system.'},
+
+{t:'Row-level security', alias:'security roles', tag:'add',
+ is:'Permissions enforced by the database on individual records, not by the screen. A user who should not see a row cannot see it, whatever they type into the API.',
+ so:'This is the mechanism behind the reporting ceiling. The greyed-out buttons in the prototype are theatre; <span class="key">dataverse/security-roles.json</span> is the real answer. Anything that enforces visibility in the interface only is one API call away from being bypassed.'},
+
+{t:'Power Pages', alias:'formerly Power Apps Portals', tag:'term',
+ is:'For building public or client-facing websites on the same data.',
+ so:'Named here only so it can be ruled out. Nothing in this design faces a client, and it carries its own licence.'},
+
+{t:'Copilot Studio', tag:'term',
+ is:'Microsoft&rsquo;s tool for building chat assistants over your own data, billed per credit.',
+ so:'Deliberately not used. The forecast logic is deterministic arithmetic with 122 tests behind it. Putting a language model in front of that would add cost and remove the one property that makes the numbers worth trusting.'},
+
+/* ---- Azure --------------------------------------------------------------- */
+{g:'Azure, the plumbing',
+ lead:'The parts that do work nobody sees: talking to other systems, holding secrets, and telling you when something broke. Consumption-priced, so these are small numbers, not per-seat ones.'},
+
+{t:'Azure', tag:'have',
+ is:'Microsoft&rsquo;s cloud. Rent a server, a queue, a vault, a database, by the second.',
+ so:'The firm almost certainly has a subscription already. What it costs here is consumption, measured in hundreds or low thousands a year, not seats.'},
+
+{t:'Azure Functions', tag:'add',
+ is:'Small programs that run when something calls them, with no server to maintain. You write a function, Microsoft runs it.',
+ so:'Where the integration code lives &mdash; the five connectors that pull from Workday, HubSpot, Intapp and the rest, and the identity matching that decides two records are the same person. On the <b>Consumption</b> plan this is a rounding error; the <b>Premium (EP1)</b> plan is roughly fifteen times the price and the only reason to pay it is a requirement for private networking. Establish whether that requirement is real before it gets designed in.'},
+
+{t:'Key Vault', tag:'add',
+ is:'A safe for secrets &mdash; API keys, connection strings, certificates &mdash; so they live somewhere auditable instead of in a config file or a developer&rsquo;s notes.',
+ so:'Four external systems means four sets of credentials. Non-negotiable, and costs very little.'},
+
+{t:'Blob Storage', tag:'add',
+ is:'Cheap bulk file storage.',
+ so:'Where documents should go. Dataverse can store files, but Dataverse file capacity is the line that turns into a surprise invoice. Keep the document in Blob or SharePoint and the reference in Dataverse, and that problem never arrives.'},
+
+{t:'Application Insights', alias:'App Insights', tag:'add',
+ is:'Monitoring. Records what ran, how long it took, and what threw an error.',
+ so:'The difference between &ldquo;the Workday sync is broken&rdquo; and &ldquo;the Workday sync has been failing since Tuesday at 02:00 with a 429&rdquo;. Every integration needs it and it is usually the first thing cut.'},
+
+{t:'Entra ID', alias:'formerly Azure Active Directory', tag:'have',
+ is:'The firm&rsquo;s directory of people and the thing that signs them in.',
+ so:'Already running, already paid for, and the reason nobody needs a new password. It is also the backbone of the permission model: a security role is granted to an Entra group, not to 250 individuals.'},
+
+{t:'Microsoft Graph', tag:'have',
+ is:'One API across all of Microsoft 365 &mdash; mail, calendar, Teams, files, people.',
+ so:'How the relationship signals get built: who has actually been meeting and emailing whom. It is also the most sensitive thing in the design, because it means reading mailbox metadata. That needs a works-council conversation, and that conversation is calendar time no amount of engineering shortens.'},
+
+{t:'Managed identity', tag:'have',
+ is:'Letting a running service authenticate as itself, with no password anywhere.',
+ so:'The right way for the Functions to reach Dataverse and Key Vault. Mentioned because <span class="key">infra/main.bicep</span> sets it up and it is the detail most often got wrong in a hurry.'},
+
+{t:'Bicep', tag:'have',
+ is:'A file that describes the Azure resources you want, so the environment can be created by running it rather than by clicking through a portal and hoping.',
+ so:'<span class="key">infra/main.bicep</span> is a skeleton with the right services and the right identity model but placeholder sizing. It exists so that &ldquo;rebuild test from scratch&rdquo; is a command and not a week.'},
+
+/* ---- licensing ----------------------------------------------------------- */
+{g:'Licensing words',
+ lead:'Four terms that between them decide the annual bill. These are the ones worth being precise about, because getting them wrong optimistically surfaces at audit rather than at purchase.'},
+
+{t:'Microsoft 365 E3 / E5', tag:'have',
+ is:'The firm&rsquo;s per-person Microsoft bundle. E5 is the larger one and includes Power BI Pro.',
+ so:'Already paid for, and it covers more than people expect &mdash; but much less than the sales conversation implies on the point that matters here. See the next entry.'},
+
+{t:'Power Apps &ldquo;Basic&rdquo;', alias:'the rights bundled into E3/E5', tag:'have',
+ is:'A limited Power Apps entitlement included with Microsoft 365: unlimited custom apps, but <b>standard connectors only</b>, no full Dataverse access, and no right to create or use custom tables.',
+ so:'This is the crux of the whole cost model. It sounds like &ldquo;Power Apps is included&rdquo;, and it is &mdash; but not the part this system is made of. A Dataverse-backed application is not covered by it, so every person who opens the app needs a premium entitlement however little they do in it.'},
+
+{t:'Power Apps Premium', tag:'add',
+ is:'The real per-user licence. Unlimited apps, premium and custom connectors, full Dataverse.',
+ so:'The one unavoidable per-seat addition in this entire design. Everything else on the cost page is already paid for or not needed.'},
+
+{t:'Pay-as-you-go', alias:'the per-app meter', tag:'add',
+ is:'An alternative to a licence: billed per <em>active</em> user, per app, per month, through an Azure subscription. Somebody who does not open the app in a given month is not billed for that month.',
+ so:'The largest single lever on the cost of this project. One app, metered, is half the price of a Premium licence, and a partner group that touches the forecast at quarter end and ignores it in between barely registers. The trade-offs are real though: a metered environment accrues much less Dataverse capacity, and it bills through Azure rather than the Microsoft agreement, which is a different purchase order and often a different approver.'},
+
+{t:'Multiplexing', tag:'term',
+ is:'Microsoft&rsquo;s rule against reducing licence counts by funnelling many people through one account or one intermediate layer.',
+ so:'The reason the Power BI question is open rather than obvious. The clause is written broadly &mdash; it covers anyone who &ldquo;queries, views data from or otherwise accesses&rdquo; the apps, directly or indirectly &mdash; but it names Power Apps, Power Automate and Power Pages, not Dataverse, and a Power BI report is not a Power Apps app. Close enough to the line that it needs a written answer from the reseller.'},
+
+/* ---- the other systems --------------------------------------------------- */
+{g:'The systems this talks to',
+ lead:'Four existing systems. Each one owns some fields and must not be allowed to own others, which is the entire subject of docs/DATA-OWNERSHIP.md.'},
+
+{t:'Salesforce', tag:'ext',
+ is:'The CRM in use today, and the thing this project exists to replace.',
+ so:'What it costs the firm is the blank on the cost page labelled <span class="key">S</span>, because that number is the firm&rsquo;s own and nothing here should assume it.'},
+
+{t:'HubSpot', tag:'ext',
+ is:'Marketing and top-of-funnel: campaigns, events, web enquiries, early contact records.',
+ so:'Owns how a relationship <em>started</em>. It should feed pursuits in and must never be the system of record for a forecast number.'},
+
+{t:'Intapp', tag:'ext',
+ is:'Professional-services software for conflicts checking, engagement intake and risk approval. Standard in law and disputes work.',
+ so:'Owns whether work is <em>allowed</em> &mdash; conflicts cleared, engagement letter signed. Realistically a gate on a pursuit rather than a data feed, and a pursuit that has not passed it should not be forecastable.'},
+
+{t:'Workday', tag:'ext',
+ is:'The HR and finance system: people, grades, cost centres, rates, and the actuals once a month closes.',
+ so:'The most authoritative source in the design, and the one that wins every argument. A closed month&rsquo;s number lives in Workday; the prototype refusing to let you type over one is not a nicety, it is the rule. Workday also owns the cost-centre list, which is why agreeing that mapping is one of the open decisions rather than a configuration step.'},
+
+{t:'SharePoint', tag:'have',
+ is:'Microsoft&rsquo;s document storage, part of Microsoft 365.',
+ so:'Where engagement letters and workpapers should live, with Dataverse holding only a link. Also the tempting wrong answer for the whole system: building on SharePoint lists would licence cleanly under E5 and would throw away row-level security, transactions and the audit trail. That is not a saving, it is a worse system.'},
+
+/* ---- our terms ----------------------------------------------------------- */
+{g:'Terms this project uses in a particular way',
+ lead:'Ordinary words with a specific meaning here. Worth agreeing before anyone argues about a number.'},
+
+{t:'Pursuit', tag:'term',
+ is:'A piece of work the firm is trying to win, from first conversation to signed engagement.',
+ so:'Chosen over &ldquo;opportunity&rdquo; because it matches how the practice actually talks. One pursuit can span several cost centres, which is exactly why the forecast is a grid and not a field.'},
+
+{t:'Cost centre', tag:'term',
+ is:'The unit Workday reports against &mdash; typically a practice or office.',
+ so:'The second axis of the forecast grid. A pursuit is credited across cost centres, and that split is what makes the whole thing contentious enough to need provenance on every figure.'},
+
+{t:'Home room', alias:'the reporting ceiling', tag:'term',
+ is:'The part of the firm a person belongs to, and the limit of what they are allowed to see.',
+ so:'A partner sees their own practice in full and the firm only in aggregate. Enforced in Dataverse security roles, not in the interface.'},
+
+{t:'Intermediary', tag:'term',
+ is:'Someone who is not the client but decides who gets the work &mdash; a barrister&rsquo;s clerk, an instructing solicitor, a broker.',
+ so:'Conventional CRMs model companies and contacts and have nowhere to put these people, which in disputes work is most of the relationship graph. Giving them first-class treatment is one of the few places this design is genuinely different rather than just tidier.'},
+
+{t:'Provenance', alias:'field ownership', tag:'term',
+ is:'For any number on screen: where it came from, which table it is stored in, who it is credited to, and whether you are allowed to change it.',
+ so:'The core idea of the whole prototype. Click any figure in the workbench and a panel answers those questions &mdash; Workday, somebody&rsquo;s typed forecast, or a calculation off other fields. Most disagreements about a forecast turn out to be disagreements about provenance.'},
+
+{t:'Closed month', tag:'term',
+ is:'A month Workday has finalised.',
+ so:'Not editable, by anyone, ever. The prototype refuses the write and says where the number lives instead. A system that lets someone type over a closed actual cannot be reconciled, and a forecast that cannot be reconciled is not evidence.'},
+
+{t:'Forecast spread', tag:'term',
+ is:'Taking an estimate for a pursuit and distributing it across the months it will actually be delivered in.',
+ so:'Real and tested logic, in <span class="key">functions/src/domain</span>. The invariant that matters: a line always sums back to its estimate, so editing one month has to move another.'},
+
+{t:'Probability decay', tag:'term',
+ is:'Reducing the weight of a pursuit as it sits untouched.',
+ so:'An opinionated default. A pursuit nobody has moved in four months is not still 60% likely, whatever the field says, and a pipeline that does not admit this flatters itself.'},
+
+{t:'Alternate key / upsert', tag:'term',
+ is:'A business identifier &mdash; an employee number, a Workday cost-centre code &mdash; used to match records instead of a database id. <b>Upsert</b> means insert-or-update against that key.',
+ so:'How every sync avoids creating a second copy of the same person on each run. The two library functions that matter are an upsert on an alternate key and a retry that honours <span class="key">Retry-After</span>; everything else in the integration layer is detail.'}
+
+];
+
+const TAGLB = {have:'Already own', add:'Would add', ext:'Other system', term:'Our term'};
+const out = document.getElementById('out'), q = document.getElementById('q'),
+      cnt = document.getElementById('count'), chips = [].slice.call(document.querySelectorAll('.chip'));
+let filter = 'all';
+
+const text = e => (e.t + ' ' + (e.alias||'') + ' ' + e.is + ' ' + e.so).replace(/<[^>]+>/g,' ').toLowerCase();
+
+function render(){
+  const term = q.value.trim().toLowerCase();
+  let html = '', shown = 0, head = null;
+  G.forEach(e => {
+    if(e.g){ head = e; return; }              /* hold the heading until something under it passes */
+    if(filter !== 'all' && e.tag !== filter) return;
+    if(term && text(e).indexOf(term) === -1) return;
+    if(head){
+      html += '<h2>' + e2(head.g) + '</h2><p class="lead">' + head.lead + '</p>';
+      head = null;
+    }
+    shown++;
+    html += '<div class="entry"><h3>' + e2(e.t)
+         + (e.alias ? ' <span class="alias">' + e.alias + '</span>' : '')
+         + ' <span class="tag ' + e.tag + '">' + TAGLB[e.tag] + '</span></h3>'
+         + '<p class="is">' + e.is + '</p><p class="so">' + e.so + '</p></div>';
+  });
+  out.innerHTML = html || '<p class="none">Nothing matches that. Try a shorter word.</p>';
+  const total = G.filter(x => !x.g).length;
+  cnt.textContent = shown === total ? total + ' terms'
+                  : shown + ' of ' + total + ' terms';
+}
+function e2(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+q.addEventListener('input', render);
+chips.forEach(c => c.addEventListener('click', () => {
+  filter = c.dataset.f;
+  chips.forEach(o => o.setAttribute('aria-pressed', String(o === c)));
+  render();
+}));
+render();
+</script>
+</body>
+</html>
