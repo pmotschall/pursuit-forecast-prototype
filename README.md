@@ -55,3 +55,23 @@ connector bodies throw. `dataverse/tables.json` is a design, not an export. The
 Bicep has correct services and placeholder sizing. Every one of those lies is
 named in `enterprise/README.md` and `enterprise/docs/OPEN-QUESTIONS.md`, which
 exist so that nobody costs this work off the demo.
+
+## Licence
+
+Copyright (c) 2026 pmotschall. All rights reserved. See [LICENSE](LICENSE).
+
+**Source-available, not open source.** You may read it, clone it, run it locally
+and form your own opinion of it. You may not reuse any part of it in other work,
+redistribute it, use it commercially, or train a model on it, without written
+permission — which you are welcome to ask for.
+
+A public repository with no licence file is already "all rights reserved" by
+default, but many readers assume otherwise and act on the assumption. This file
+removes the guesswork in both directions: it says plainly what is allowed, so
+nobody has to ask permission to simply look at it.
+
+Every organisation, person, matter, figure, date and news item in this
+repository is invented for illustration. It contains no client data and no
+confidential information of any firm. The cost figures and vendor licence prices
+are estimates from public sources at the time of writing — not quotations, and
+not advice.

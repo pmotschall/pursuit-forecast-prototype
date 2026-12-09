@@ -83,3 +83,9 @@ reason to build this rather than configure something.
 
 If a decision has to be made between that and a deadline, this is the thing to
 protect.
+
+## Licence
+
+Source-available, evaluation only. Copyright (c) 2026 pmotschall, all rights
+reserved — see [../LICENSE](../LICENSE). Read it, run it, judge it; reuse needs
+written permission.

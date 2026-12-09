@@ -1,0 +1,86 @@
+Copyright (c) 2026 pmotschall. All rights reserved.
+
+SOURCE-AVAILABLE EVALUATION LICENCE
+
+This is not an open-source licence, and it is deliberately not one. The source
+is published so that it can be read, run and judged. It is not published for
+reuse.
+
+1. WHAT YOU MAY DO
+
+   You may, at no charge and without asking:
+
+   (a) view, read and search this repository and the site it publishes;
+   (b) clone or download a copy, and run it locally;
+   (c) evaluate it, test it, and form and publish your own opinion of it,
+       including quoting short extracts in a review, a critique or a discussion,
+       with attribution;
+   (d) show it to others, by link or in a demonstration.
+
+2. WHAT YOU MAY NOT DO
+
+   You may not, without the copyright holder's prior written permission:
+
+   (a) copy, adapt or incorporate any part of this work into any other work,
+       product, service, prototype or deliverable, whether or not for payment;
+   (b) redistribute it, host your own copy of it, or publish a modified version;
+   (c) use it, or anything derived from it, for any commercial purpose,
+       including internal use within a business or as part of consulting,
+       advisory, implementation or training services;
+   (d) use it to train, fine-tune or evaluate a machine-learning model, or
+       include it in a dataset assembled for that purpose;
+   (e) sublicense it, or purport to grant anyone else rights in it;
+   (f) remove, obscure or alter this licence, the copyright notice, or the
+       notices in the files themselves.
+
+   No rights are granted by implication, estoppel, or otherwise. Any right not
+   expressly granted in section 1 is reserved.
+
+3. NO TRADEMARK OR ENDORSEMENT RIGHTS
+
+   Nothing here grants any right in any name, mark or logo. Any organisation,
+   product or vendor named in this work is named for description or comparison
+   only, and nothing here implies their involvement, approval or endorsement.
+
+4. WHAT THIS WORK IS
+
+   A design prototype. Every organisation, person, matter, figure, date and news
+   item in it is invented for illustration. It contains no client data, no
+   personal data and no confidential information of any organisation, and
+   nothing in it should be read as a statement of fact about any real party.
+
+   The cost figures, licence prices, timelines and vendor behaviour described are
+   estimates and readings of public information at the time of writing. They are
+   not quotations, not advice, and not a commitment by anyone. Verify anything
+   you intend to rely on.
+
+5. NO WARRANTY
+
+   THIS WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, ACCURACY AND NON-INFRINGEMENT.
+
+6. NO LIABILITY
+
+   IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR
+   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THIS WORK OR ITS USE.
+
+7. TERMINATION
+
+   The permissions in section 1 end automatically if you breach any term of this
+   licence. They may also be withdrawn generally at any time, by a change to
+   this file; a withdrawal does not reach back to acts already permitted when
+   they were done.
+
+8. OTHER TERMS ARE AVAILABLE
+
+   The copyright holder may grant different terms, including terms permitting
+   reuse, on request. Ask. Nothing in this licence prevents the copyright holder
+   from releasing this work, in whole or in part, under any other licence at any
+   time.
+
+9. GOVERNING LAW
+
+   This licence is governed by the law of the copyright holder's place of
+   residence, without regard to its conflict-of-law rules.
