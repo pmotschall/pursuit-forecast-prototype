@@ -15,10 +15,12 @@ film/tts/clips/
 film/tts/voiceover.wav
 film/tts/out/
 
-# Intermediate cuts. the-system-shown-vo.mp4 supersedes the silent one, and the
-# audio-only track only exists because .mp3 is not a legal artifact asset.
+# The silent cut, superseded by the narrated one.
 film/out/the-system-shown.mp4
-film/out/voiceover.mp4
+# NOT ignored: film/out/voiceover.mp4. It is the narration the film page plays
+# when it is served from this repository rather than from the artifact viewer,
+# where the audio comes from an uploaded asset instead. 2.4 MB, and without it
+# the Sound button on the published site does nothing at all.
 
 # Node
 node_modules/
