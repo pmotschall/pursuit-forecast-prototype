@@ -122,6 +122,8 @@ tr:last-child td{border-bottom:0}
 a.xref{font-size:11.5px;color:var(--quiet);text-decoration:none;border:1px solid var(--line);
   border-radius:11px;padding:2px 9px;white-space:nowrap}
 a.xref:hover{border-color:var(--accent);color:var(--accent);background:var(--soft)}
+a.xref.home{color:var(--accent);border-color:#2c4f4c}
+a.xref.home:hover{background:var(--soft)}
 a.src{display:inline-block;margin-left:8px;padding:1px 7px;border:1px solid var(--line);
   border-radius:11px;font:11px var(--mono);color:var(--quiet);text-decoration:none;
   vertical-align:2px;font-weight:400}
@@ -211,9 +213,11 @@ button:focus-visible,select:focus-visible,.sw:focus-within,svg.map .nd:focus-vis
       <input id="q" type="search" autocomplete="off" placeholder="Search pursuits, people, organisations  (press /)">
       <div class="qres" id="qres" role="listbox"></div></div>
     <span class="flag">Prototype &middot; every name, figure and news item is invented</span>
-    <a class="xref" href="https://claude.ai/artifact/8itNgnMSsGjWaYodSVG1bm" target="_blank" rel="noopener"
+    <a class="xref home" href="../index.html"
+       title="Back to the start, with every part of the prototype listed">&larr; All the options</a>
+    <a class="xref" href="../alt/index.html"
        title="The Ask: the alternative front end, a decision queue instead of a ledger">The alternative front end</a>
-    <a class="xref" href="https://claude.ai/artifact/5i1yitH9v5TQ8YXWDEA6W2" target="_blank" rel="noopener"
+    <a class="xref" href="../build/code/index.html"
        title="The enterprise build: domain logic, connectors and what it takes to run this">The code behind it</a>
   </header>
   <div class="cols">
@@ -2374,17 +2378,13 @@ const tipBtn = (txt,right) => '<button class="tip'+(right?' rt':'')+'" type="but
 /* the enterprise build, published alongside this demo. a heading can point at the
    file that actually implements it, so a reviewer can go from a screen to the code
    without being walked through the repository. */
-/* These pages are published as separate artifacts, where the only way to reach a
-   sibling is its claude.ai URL -- and they are also served together as one
-   static site, where that same URL is a login wall for every reader but its
-   owner. window.claude tells the two apart: it exists only in the viewer. */
-const INVIEWER = !!(window.claude && typeof window.claude.use === 'function');
-const CODE_URL = INVIEWER ? 'https://claude.ai/artifact/5i1yitH9v5TQ8YXWDEA6W2'
-                 : '../build/code/index.html';
-/* the other front end built from this same conversation: a decision queue rather
-   than a ledger. Linked rather than merged, because the two are a genuine choice
-   and the point is to be able to hold them side by side. */
-const ALT_URL = 'https://claude.ai/artifact/8itNgnMSsGjWaYodSVG1bm';
+/* Every cross-link on this page is site-relative, so it resolves against
+   whatever host is serving the set. An earlier version switched to claude.ai
+   artifact URLs when it detected the artifact viewer; those were a login wall
+   for every reader but their owner, and two of them were hard-coded into the
+   markup where the switch never reached them at all. The demo site is the
+   canonical home now, so there is one kind of link and nothing to detect. */
+const CODE_URL = '../build/code/index.html';
 const codeLink = (path,line) => '<a class="src" target="_blank" rel="noopener" href="'+CODE_URL+
   '#f='+encodeURIComponent(path)+(line?'&l='+line:'')+'" title="Open '+esc(path)+
   ' in the enterprise build">'+esc(path.split('/').pop())+'</a>';

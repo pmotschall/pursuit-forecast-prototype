@@ -242,11 +242,16 @@ kbd{font:11.5px var(--mono);border:1px solid var(--edge);border-bottom-width:2px
   .r .bar{flex:1 1 100%}
   .who{display:none}
 }
+a.allopts{font:500 11.5px/1 ui-monospace,monospace;color:#5ec8c0;text-decoration:none;
+  border:1px solid #2c4f4c;border-radius:11px;padding:5px 10px;white-space:nowrap;
+  letter-spacing:.03em;flex:0 0 auto}
+a.allopts:hover{background:rgba(94,200,192,.1)}
 </style></head><body>
 
 <header>
   <div class="hin">
     <span class="mark">The&nbsp;<em>Ask</em></span>
+    <a class="allopts" href="../index.html" title="Back to the start, with every part of the prototype listed">&larr; All the options</a>
     <div class="grow"></div>
     <div class="tabs" role="tablist" aria-label="Where to be">
       <button role="tab" id="t-queue" aria-selected="true" data-tab="queue">Asks<span class="ct" id="qct"></span></button>
@@ -261,15 +266,12 @@ kbd{font:11.5px var(--mono);border:1px solid var(--edge);border-bottom-width:2px
 <main id="main" role="tabpanel" aria-live="polite"></main>
 <div class="sr" id="live" aria-live="assertive"></div>
 <script>
-/* These pages are published as separate artifacts, where the only way to reach a
-   sibling is its claude.ai URL -- and they are also served together as one
-   static site, where that same URL is a login wall for every reader but its
-   owner. window.claude tells the two apart: it exists only in the viewer. */
-const INVIEWER = !!(window.claude && typeof window.claude.use === 'function');
-const WORKBENCH = INVIEWER ? 'https://claude.ai/artifact/17B2y4SCXDzN5PMkZVZLUW'
-                  : '../app/index.html';
-const CODEBROWSER = INVIEWER ? 'https://claude.ai/artifact/5i1yitH9v5TQ8YXWDEA6W2'
-                    : '../build/code/index.html';
+/* Every cross-link here is site-relative, so it resolves against whatever host
+   serves the set. An earlier version switched to claude.ai artifact URLs inside
+   the artifact viewer; those were a login wall for every reader but their owner.
+   The demo site is the canonical home, so there is one kind of link. */
+const WORKBENCH = '../app/index.html';
+const CODEBROWSER = '../build/code/index.html';
 const TODAY = '8 March 2027';
 const QTR = 'Q1';          /* the live quarter on the demo clock */
 const ORG_CAP = 3;         /* the limit on a leader's structural queue */

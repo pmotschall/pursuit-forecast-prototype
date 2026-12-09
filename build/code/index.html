@@ -77,11 +77,16 @@ pre tr:target td.l,pre tr.hit td.l{background:var(--soft)}
 .back{display:inline-block;margin:0 0 14px;font-size:13px;color:var(--accent);text-decoration:none;font-weight:500}
 footer{padding:20px 26px 50px;color:var(--quiet);font-size:12.5px;max-width:1180px}
 @media (max-width:860px){.wrap{grid-template-columns:1fr}nav{border-right:0;border-bottom:1px solid var(--line);max-height:230px}}
+a.allopts{font:500 11.5px/1 ui-monospace,monospace;color:#5ec8c0;text-decoration:none;
+  border:1px solid #2c4f4c;border-radius:11px;padding:5px 10px;white-space:nowrap;
+  letter-spacing:.03em;flex:0 0 auto}
+a.allopts:hover{background:rgba(94,200,192,.1)}
 </style></head><body>
 <header>
   <div><h1>Enterprise Build</h1>
   <div class="sub" id="hsub"></div></div>
   <div class="grow"></div>
+  <a class="allopts" href="../../index.html" title="Back to the start, with every part of the prototype listed">&larr; All the options</a>
   <button id="bTodo" aria-pressed="false">What needs doing</button>
   <input id="q" type="search" placeholder="Search the code" aria-label="Search the code">
 </header>

@@ -259,6 +259,10 @@ body.shot .say p{transition:none}
   .top .ttl{display:none}
   table.t{font-size:12px} table.t th,table.t td{padding:6px 9px}
 }
+a.allopts{font:500 11.5px/1 ui-monospace,monospace;color:#5ec8c0;text-decoration:none;
+  border:1px solid #2c4f4c;border-radius:11px;padding:5px 10px;white-space:nowrap;
+  letter-spacing:.03em;flex:0 0 auto}
+a.allopts:hover{background:rgba(94,200,192,.1)}
 </style></head><body>
 <div id="film">
   <div class="bar"><i id="pb"></i></div>
@@ -267,6 +271,7 @@ body.shot .say p{transition:none}
     <span class="sn" id="snl">1 / 1</span>
     <span class="grow"></span>
     <span class="ttl" id="ttl"></span>
+    <a class="allopts" href="../index.html" title="Back to the start, with every part of the prototype listed">&larr; All the options</a>
   </div>
   <div id="stage"><div class="inner"><h1 class="sh" id="sh"></h1><div class="vis" id="vis"></div></div></div>
   <div class="say" id="say"></div>
@@ -297,17 +302,13 @@ body.shot .say p{transition:none}
 </div>
 <div class="sr" id="live" aria-live="polite"></div>
 <script>
-/* These pages are published as separate artifacts, where the only way to reach a
-   sibling is its claude.ai URL -- and they are also served together as one
-   static site, where that same URL is a login wall for every reader but its
-   owner. window.claude tells the two apart: it exists only in the viewer. */
-const INVIEWER = !!(window.claude && typeof window.claude.use === 'function');
-const WORKBENCH = INVIEWER ? 'https://claude.ai/artifact/17B2y4SCXDzN5PMkZVZLUW'
-                  : '../app/index.html';
-const ASKAPP    = INVIEWER ? 'https://claude.ai/artifact/8itNgnMSsGjWaYodSVG1bm'
-               : '../alt/index.html';
-const CODE      = INVIEWER ? 'https://claude.ai/artifact/5i1yitH9v5TQ8YXWDEA6W2'
-             : '../build/code/index.html';
+/* Every cross-link here is site-relative, so it resolves against whatever host
+   serves the set. An earlier version switched to claude.ai artifact URLs inside
+   the artifact viewer; those were a login wall for every reader but their owner.
+   The demo site is the canonical home, so there is one kind of link. */
+const WORKBENCH = '../app/index.html';
+const ASKAPP    = '../alt/index.html';
+const CODE      = '../build/code/index.html';
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const links = () => '<div class="also">' +
   '<a target="_blank" rel="noopener" href="'+WORKBENCH+'">The workbench<span>The provenance ledger. Every figure traceable to its source.</span></a>' +
