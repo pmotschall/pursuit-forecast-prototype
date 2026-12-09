@@ -2374,7 +2374,13 @@ const tipBtn = (txt,right) => '<button class="tip'+(right?' rt':'')+'" type="but
 /* the enterprise build, published alongside this demo. a heading can point at the
    file that actually implements it, so a reviewer can go from a screen to the code
    without being walked through the repository. */
-const CODE_URL = 'https://claude.ai/artifact/5i1yitH9v5TQ8YXWDEA6W2';
+/* These pages are published as separate artifacts, where the only way to reach a
+   sibling is its claude.ai URL -- and they are also served together as one
+   static site, where that same URL is a login wall for every reader but its
+   owner. window.claude tells the two apart: it exists only in the viewer. */
+const INVIEWER = !!(window.claude && typeof window.claude.use === 'function');
+const CODE_URL = INVIEWER ? 'https://claude.ai/artifact/5i1yitH9v5TQ8YXWDEA6W2'
+                 : '../build/code/index.html';
 /* the other front end built from this same conversation: a decision queue rather
    than a ledger. Linked rather than merged, because the two are a genuine choice
    and the point is to be able to hold them side by side. */

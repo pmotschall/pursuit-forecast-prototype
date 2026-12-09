@@ -504,12 +504,30 @@ if(location.hash.indexOf('shot') >= 0){
 /* The narrated cut. The silent one is still an asset if it is ever wanted,
    but there is no reason to offer two files to someone who wants one. */
 const MP4 = {url:'/_blob/ffbaf36f105cf7059fa9c8ce132d7605',
-             name:'the-system-shown.mp4', label:'\u2193 MP4'};
+             name:'the-system-shown.mp4', label:'\u2193 MP4',
+             /* the copy in the repository, beside this page */
+             local:'out/the-system-shown-vo.mp4'};
+
+/* Outside the viewer -- a clone, or the copy served from GitHub Pages -- there
+   is no capability to ask for and no need of one: the file sits next to this
+   page and an ordinary download attribute is allowed to work. Same button,
+   whichever of the two places you are reading this in. */
+function plainDownload(){
+  [].slice.call(document.querySelectorAll('.dl')).forEach(b => {
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = MP4.local; a.download = MP4.name;
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+  });
+}
 (async function(){
-  if(!MP4.url || !(window.claude && typeof window.claude.use === 'function')) return;
+  if(!MP4.url) return;
+  if(!(window.claude && typeof window.claude.use === 'function')) return plainDownload();
   let dls = null;
   try { dls = await window.claude.use('downloads'); } catch(e){ dls = null; }
-  if(!dls) return;
+  if(!dls) return plainDownload();
   const btns = [].slice.call(document.querySelectorAll('.dl'));
   const say = t => btns.forEach(b => { b.textContent = t; });
   const rest = () => setTimeout(() => say(MP4.label), 2800);

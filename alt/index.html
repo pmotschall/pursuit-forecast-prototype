@@ -261,8 +261,15 @@ kbd{font:11.5px var(--mono);border:1px solid var(--edge);border-bottom-width:2px
 <main id="main" role="tabpanel" aria-live="polite"></main>
 <div class="sr" id="live" aria-live="assertive"></div>
 <script>
-const WORKBENCH = 'https://claude.ai/artifact/17B2y4SCXDzN5PMkZVZLUW';
-const CODEBROWSER = 'https://claude.ai/artifact/5i1yitH9v5TQ8YXWDEA6W2';
+/* These pages are published as separate artifacts, where the only way to reach a
+   sibling is its claude.ai URL -- and they are also served together as one
+   static site, where that same URL is a login wall for every reader but its
+   owner. window.claude tells the two apart: it exists only in the viewer. */
+const INVIEWER = !!(window.claude && typeof window.claude.use === 'function');
+const WORKBENCH = INVIEWER ? 'https://claude.ai/artifact/17B2y4SCXDzN5PMkZVZLUW'
+                  : '../app/index.html';
+const CODEBROWSER = INVIEWER ? 'https://claude.ai/artifact/5i1yitH9v5TQ8YXWDEA6W2'
+                    : '../build/code/index.html';
 const TODAY = '8 March 2027';
 const QTR = 'Q1';          /* the live quarter on the demo clock */
 const ORG_CAP = 3;         /* the limit on a leader's structural queue */

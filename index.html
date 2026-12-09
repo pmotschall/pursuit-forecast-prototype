@@ -1,475 +1,119 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pursuit and Forecast Prototype</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pursuit, Relationship and Forecast</title>
+<meta name="description" content="A working prototype of a Salesforce replacement on Power Platform. Built on invented data.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+/* Same tokens as the film, so the front door does not look like a different
+   project from the thing behind it. */
 :root{
-  /* ground, ink, one teal accent; source colours are semantic and separate */
-  --ground:#eef1f2; --panel:#ffffff; --ink:#17222b; --quiet:#56636d; --line:#d3dad8;
-  --accent:#0b6b63; --accent-soft:#e4efed; --dark:#17222b; --dark-line:#3a4853; --dark-quiet:#b9c4c2;
-  --wd:#b4540a; --uf:#0b6b63; --rr:#7a4bb5; --ai:#a3266a; --ol:#1d5fa8; --ia:#475569; --hs:#8a6d00; --me:#17222b; --ca:#7b8794;
+  --bg:#0c0e11; --card:#14171c; --line:#262b33; --ink:#e9edf2; --dim:#9aa5b4;
+  --accent:#5ec8c0; --mono:'JetBrains Mono',ui-monospace,monospace;
 }
 *{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--ground);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.45}
-.wrap{max-width:1420px;margin:0 auto;padding:22px 20px 60px;display:flex;flex-direction:column;gap:18px}
-h1{margin:0;font-size:21px;font-weight:600}
-h2{margin:0;font-size:17px;font-weight:600}
-h3{margin:0;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--quiet)}
-p{margin:0}
-.sub{color:var(--quiet);max-width:72ch}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px}
-.bar{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;padding:14px 16px}
-.ctl{display:flex;flex-direction:column;gap:5px;min-width:0}
-.ctl label{font-size:12px;color:var(--quiet)}
-select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--ink);border-radius:6px;min-height:40px;padding:0 10px;max-width:260px}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{font:inherit;min-height:40px;padding:0 13px;border-radius:6px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
-.sw{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;padding:0 12px;border:1px solid var(--ink);border-radius:6px;background:var(--panel)}
-.sw input{width:18px;height:18px;accent-color:var(--accent);margin:0}
-.sw span{font-weight:500}
-.note{padding:0 16px 14px;color:var(--quiet);max-width:90ch}
-.cols{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
-.main{flex:999 1 620px;min-width:0;display:flex;flex-direction:column;gap:18px}
-.side{flex:1 1 320px;min-width:0;position:sticky;top:18px;display:flex;flex-direction:column;gap:14px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.tile{text-align:left;font:inherit;color:inherit;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--ca);border-radius:8px;padding:11px 13px;display:flex;flex-direction:column;gap:2px}
-.tile .k{font-size:12px;color:var(--quiet)}
-.tile .v{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
-.tile .d{font-size:11.5px;color:var(--quiet)}
-.gridwrap{overflow-x:auto;padding:12px}
-.grid{min-width:960px;display:flex;flex-direction:column;gap:3px}
-.row{display:grid;grid-template-columns:286px repeat(8,minmax(78px,1fr)) 96px;gap:3px;align-items:stretch}
-.head{font-size:12px;color:var(--quiet);padding-bottom:2px}
-.head span{text-align:right;padding-right:7px;align-self:end}
-.head span:first-child{text-align:left;padding:0}
-.rowlab{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 0}
-.disc{font:inherit;color:inherit;cursor:pointer;background:none;border:1px solid var(--line);border-radius:4px;width:22px;height:22px;flex:0 0 auto;line-height:1}
-.pname{font-weight:600;overflow-wrap:anywhere}
-.pmeta{font-size:11.5px;color:var(--quiet)}
-.ccname{font-size:13px;overflow-wrap:anywhere}
-.cell{font:inherit;color:inherit;cursor:pointer;text-align:right;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--ca);border-radius:4px;padding:5px 7px;min-height:46px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center}
-.cell .n{font-weight:600;font-variant-numeric:tabular-nums}
-.cell .t{font-size:11px;color:var(--quiet)}
-.cell.sum{background:var(--accent-soft);border-top-color:var(--ca)}
-.cell.out{opacity:.34}
-.cell.on{box-shadow:0 0 0 2px currentColor}
-.rt{display:flex;align-items:center;justify-content:flex-end;font-weight:600;font-variant-numeric:tabular-nums;padding-right:7px;border-left:1px solid var(--line)}
-.sub-row .rowlab{padding-left:30px}
-.tot .rowlab{font-weight:600;padding-top:8px}
-.tot .cell{background:var(--ink);color:#fff;border-color:var(--ink);border-top-color:var(--accent)}
-.tot .cell .t{color:var(--dark-quiet)}
-.tot .rt{padding-top:8px}
-.legend{display:flex;flex-wrap:wrap;gap:8px 15px;padding:11px 16px;color:var(--quiet)}
-.chip{display:inline-flex;align-items:center;gap:6px}
-.dot{width:10px;height:10px;border-radius:2px;flex:0 0 auto}
-.insp{background:var(--dark);color:#f1f4f3;border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:12px}
-.insp .lab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dark-quiet)}
-.insp .val{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
-.insp .src{display:flex;align-items:center;gap:8px;background:#fff;color:var(--ink);border-radius:6px;padding:9px 11px;font-weight:600}
-.insp dl{margin:0;display:flex;flex-direction:column;gap:10px}
-.insp dt{font-size:12px;color:var(--dark-quiet)}
-.insp dd{margin:0}
-.insp .brk{border-top:1px solid var(--dark-line);padding-top:10px}
-.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12.5px;overflow-wrap:anywhere}
-.parties{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-.party{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px}
-.party:last-child{border-bottom:0;padding-bottom:0}
-.party .role{font-size:12px;color:var(--quiet);flex:0 0 160px}
-.party .nm{font-weight:600;flex:1 1 180px}
-.ptag{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;font-size:11.5px;color:var(--quiet);display:inline-flex;align-items:center;gap:6px}
-.sec{display:flex;flex-direction:column;gap:10px}
-button:focus-visible,select:focus-visible,.sw:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-@media (max-width:760px){ .side{position:static} }
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:400 16px/1.6 Inter,system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto;padding:72px 24px 96px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px;letter-spacing:-.02em;font-weight:700}
+.sub{color:var(--dim);margin:0 0 10px;font-size:17px}
+.flag{display:inline-block;font:500 12px/1 var(--mono);color:var(--accent);
+  border:1px solid var(--line);border-radius:999px;padding:7px 11px;margin:14px 0 0}
+.lede{color:var(--dim);margin:28px 0 0;max-width:62ch}
+h2{font:500 12px/1 var(--mono);color:var(--dim);text-transform:uppercase;
+  letter-spacing:.09em;margin:52px 0 14px;padding-bottom:10px;
+  border-bottom:1px solid var(--line)}
+/* The cards are links, so the whole block is the hit target, not just the name. */
+a.card{display:block;text-decoration:none;color:inherit;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;padding:17px 19px;margin:0 0 10px;
+  transition:border-color .15s,transform .15s}
+a.card:hover,a.card:focus-visible{border-color:var(--accent);transform:translateY(-1px)}
+a.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.n{font-weight:600;font-size:16px;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.n .tag{font:500 10px/1 var(--mono);color:var(--accent);border:1px solid var(--line);
+  border-radius:999px;padding:4px 7px;letter-spacing:.04em}
+.d{color:var(--dim);font-size:14.5px;margin:6px 0 0}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);
+  color:var(--dim);font-size:14px}
+footer a{color:var(--accent)}
+code{font:500 13px var(--mono);color:var(--ink)}
+@media (max-width:600px){ .wrap{padding:44px 18px 64px} h1{font-size:25px} }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <h1>Pursuit, Relationship and Forecast</h1>
+  <p class="sub">A working prototype of a Salesforce replacement, on Power Platform.</p>
+  <p class="flag">Built on invented data &middot; no firm data has touched any of this</p>
 
-<header class="sec">
-  <h1>Pursuit and forecast, by project, cost center and month</h1>
-  <p class="sub">Hover or tab to any figure to see where it came from and how it changes. One pursuit can involve an end client and several intermediaries. Every month total breaks down by cost center. All names and figures are invented examples; today is December 7, 2026.</p>
-</header>
+  <p class="lede">Three front ends, one engine, and a demo that is photographs of
+  the thing running rather than a mock-up. Nothing here needs installing: every
+  page is a single HTML file with no build step.</p>
 
-<section class="panel" aria-label="View controls">
-  <div class="bar">
-    <div class="ctl">
-      <label id="lvl-l">Reporting level</label>
-      <div class="seg" role="group" aria-labelledby="lvl-l" id="levels"></div>
-    </div>
-    <div class="ctl">
-      <label for="scope">Whose numbers</label>
-      <select id="scope"></select>
-    </div>
-    <div class="ctl">
-      <label for="basis">Revenue credited to</label>
-      <label class="sw" for="basis"><input type="checkbox" id="basis"><span>Home room, not the cost center doing the work</span></label>
-    </div>
-  </div>
-  <p class="note" id="scopenote"></p>
-</section>
+  <h2>Start here</h2>
 
-<div class="cols">
-  <main class="main">
+  <a class="card" href="film/index.html">
+    <span class="n">The demo <span class="tag">3:46 &middot; narrated</span></span>
+    <p class="d">29 screenshots of the running prototype, each one taken by a
+    headless browser that clicked the real controls. Press the sound button for
+    the voiceover, or take the MP4.</p>
+  </a>
 
-    <div class="tiles" id="tiles"></div>
+  <a class="card" href="app/index.html">
+    <span class="n">The workbench <span class="tag">the main prototype</span></span>
+    <p class="d">Pursuits, the relationship graph, and the project &times;
+    cost&#8209;centre &times; month forecast grid &mdash; with a source inspector on
+    every figure, so no number appears without saying where it came from.</p>
+  </a>
 
-    <section class="sec">
-      <h3>Monthly estimate by project, with cost center detail</h3>
-      <div class="panel gridwrap">
-        <div class="grid" id="grid"></div>
-      </div>
-      <p class="sub" id="gridnote"></p>
-    </section>
+  <h2>The other two bets</h2>
 
-    <section class="sec">
-      <h3>Who is on this pursuit</h3>
-      <div class="panel parties" id="parties"></div>
-    </section>
+  <a class="card" href="alt/index.html">
+    <span class="n">The Ask <span class="tag">alternative front end</span></span>
+    <p class="d">The workbench assumes a leader at a desk interrogating numbers.
+    This one assumes nobody will come and read, so it brings a short queue of
+    small decisions to them instead. Same engine, opposite bet.</p>
+  </a>
 
-    <section class="sec">
-      <h3>Where data comes from</h3>
-      <div class="panel legend" id="legend"></div>
-    </section>
+  <a class="card" href="first-cut/index.html">
+    <span class="n">The first cut</span>
+    <p class="d">Kept because it is small enough to read in one sitting, which
+    makes it the quickest way to see the data model.</p>
+  </a>
 
-  </main>
+  <h2>Underneath</h2>
 
-  <aside class="side">
-    <div class="insp" id="insp" aria-live="polite"></div>
-  </aside>
+  <a class="card" href="build/code/index.html">
+    <span class="n">The engine, browsable <span class="tag">122 tests</span></span>
+    <p class="d">The TypeScript the prototype is pretending to be: domain logic,
+    connector shapes for HubSpot, Intapp and Workday, the Dataverse table and
+    security&#8209;role design, the Power BI measures and a Bicep skeleton.
+    Generated from the source, so it cannot drift from it.</p>
+  </a>
+
+  <a class="card" href="film/business-case.html">
+    <span class="n">The case <span class="tag">costs &middot; migration &middot; trial</span></span>
+    <p class="d">The earlier cut, which argues rather than shows: what it costs
+    at list price, what migrating off Salesforce actually requires, and a
+    twelve&#8209;week parallel trial. Separate from the demo on purpose.</p>
+  </a>
+
+  <footer>
+    <p>It is a prototype, and it is honest about where it is lying to you: the
+    connector bodies throw, the Dataverse schema is a design rather than an
+    export, and the Bicep has the right services with placeholder sizing. Every
+    one of those is named in the repository, so that nobody costs the work off
+    the demo &mdash; start with
+    <code>enterprise/docs/OPEN-QUESTIONS.md</code>.</p>
+    <p><a href="https://github.com/PLACEHOLDER_REPO">Source on GitHub</a>
+    &middot; clone it and <code>npm test</code> in
+    <code>enterprise/functions</code> runs the 122.</p>
+  </footer>
 </div>
-
-</div>
-
-<script>
-/* ---------------- reference data ---------------- */
-const SRC = {
-  wd:{n:'Workday invoices and actual revenue',t:'Workday actual',c:'var(--wd)',
-      via:'Nightly load from Workday into the lakehouse.',
-      upd:'Each night, after Workday posts invoices and recognized revenue.',
-      chg:'Correct it in Workday. Actuals are read-only here.'},
-  uf:{n:'User forecast',t:'User forecast',c:'var(--uf)',
-      via:'Typed into this grid by the project lead or the cost center manager.',
-      upd:'When someone edits the cell, or accepts a suggestion drawn from an email or transcript.',
-      chg:'Edit the cell, paste a block from Excel, or forward an email or transcript to the forecast inbox.'},
-  rr:{n:'Run-rate calculation',t:'Run rate',c:'var(--rr)',
-      via:'Calculated nightly: estimated project total, less amount spent, less months already forecast, spread over the months left empty.',
-      upd:'Recalculates when new actuals arrive or the estimated total changes.',
-      chg:'Type a figure in the cell. A typed figure always replaces a calculated one.'},
-  ai:{n:'Suggested from an email or meeting transcript',t:'Suggestion',c:'var(--ai)',
-      via:'An email or transcript is forwarded to the forecast inbox and read for dates and amounts.',
-      upd:'Never on its own. A person accepts or dismisses each suggestion.',
-      chg:'Accept or dismiss it. Accepting writes a user forecast with the transcript attached as the reason.'},
-  ol:{n:'Outlook email or calendar entry',t:'Outlook',c:'var(--ol)',
-      via:'Exchange server-side sync, within 15 minutes of the email or meeting.',
-      upd:'Each time a tracked email is sent or received, or a meeting ends.',
-      chg:'Send the email or hold the meeting. It cannot be typed over.'},
-  ia:{n:'Intapp intake and conflicts',t:'Intapp',c:'var(--ia)',
-      via:'Returned by Intapp when the intake request is decided.',
-      upd:'On each status change in Intapp.',
-      chg:'Handled in Intapp by the conflicts team.'},
-  hs:{n:'HubSpot marketing activity',t:'HubSpot',c:'var(--hs)',
-      via:'HubSpot sync, hourly.',
-      upd:'When the contact opens an email, fills in a form or attends an event.',
-      chg:'Managed in HubSpot by the marketing team.'},
-  me:{n:'Entered by a user',t:'Entered here',c:'var(--me)',
-      via:'Typed on this screen.',
-      upd:'Only when someone edits it. Every change is kept in the audit history.',
-      chg:'Edit it here, if your role allows.'},
-  ca:{n:'Calculated from other fields',t:'Calculated',c:'var(--ca)',
-      via:'Power BI model, refreshed after each nightly load.',
-      upd:'Whenever its inputs change.',
-      chg:'Change the inputs. The formula is in the note above.'}
-};
-
-const CC = {
-  '410':{code:'410',name:'Forensic Accounting',practice:'Forensic Accounting',group:'Disputes and Investigations',lead:'R. Iyer'},
-  '420':{code:'420',name:'Data Analytics',practice:'Data Analytics',group:'Disputes and Investigations',lead:'S. Chen'},
-  '430':{code:'430',name:'Economic Damages',practice:'Economics',group:'Disputes and Investigations',lead:'P. Novak'},
-  '510':{code:'510',name:'Construction Advisory',practice:'Construction',group:'Advisory',lead:'T. Reyes'}
-};
-const ccLabel = c => CC[c].code + ' ' + CC[c].name;
-
-const MONTHS = [
-  {k:'2026-10',l:'Oct 26'},{k:'2026-11',l:'Nov 26'},{k:'2026-12',l:'Dec 26'},{k:'2027-01',l:'Jan 27'},
-  {k:'2027-02',l:'Feb 27'},{k:'2027-03',l:'Mar 27'},{k:'2027-04',l:'Apr 27'},{k:'2027-05',l:'May 27'}
-];
-const ME = {name:'M. Ortega',cc:'410',title:'Manager, Forensic Accounting'};
-
-/* amounts in $ thousands; s = source code per month */
-const PROJECTS = [
-  {
-    id:'P-20418', name:'Meridian Steel, patent damages', home:'430', owner:'P. Novak',
-    est:1420, stage:'In delivery since October 2026',
-    parties:[
-      {role:'End client', nm:'Meridian Steel Corp', s:'me', note:'The party whose dispute this is. Value rolls up to this account and its parent.'},
-      {role:'Retaining counsel', nm:'Calder and Voss LLP', s:'ia', note:'The intermediary who engaged the firm. Invoices go here, not to the end client.'},
-      {role:'Insurer funding the defence', nm:'Barrow Mutual', s:'me', note:'A second intermediary. It approves the budget but is not the client of record.'},
-      {role:'Referred by', nm:'A. Reyes, partner at Calder and Voss', s:'ol', note:'Referral credit follows the person. Last tracked contact: lunch on Nov 19.'}
-    ],
-    lines:[
-      {cc:'430', v:[60,70,65,55,60,60,50,40], s:['wd','wd','uf','uf','uf','uf','rr','rr']},
-      {cc:'420', v:[30,45,40,35,50,45,30,20], s:['wd','wd','uf','uf','ai','uf','rr','rr']}
-    ]
-  },
-  {
-    id:'P-20455', name:'Harborline Health, FCPA investigation', home:'410', owner:'M. Ortega',
-    est:980, stage:'In delivery since October 2026',
-    parties:[
-      {role:'End client', nm:'Harborline Health System', s:'me', note:'Audit committee is the ultimate decision maker.'},
-      {role:'Retaining counsel', nm:'Whitfield Dunn LLP', s:'ia', note:'The intermediary who engaged the firm and receives the invoices.'},
-      {role:'Co-counsel', nm:'Pell and Marchetti', s:'me', note:'A second law firm on the same matter. No fee share, but it must clear conflicts.'},
-      {role:'First marketing touch', nm:'Healthcare webinar, March 2026', s:'hs', note:'Shown for context. It does not affect referral credit.'}
-    ],
-    lines:[
-      {cc:'410', v:[55,60,50,25,40,40,35,30], s:['wd','wd','uf','uf','uf','uf','rr','rr']},
-      {cc:'420', v:[20,35,30,25,45,40,25,15], s:['wd','wd','uf','uf','uf','uf','rr','rr']}
-    ]
-  },
-  {
-    id:'P-20501', name:'Atlas Energy, construction claim', home:'510', owner:'T. Reyes',
-    est:640, stage:'In delivery since October 2026',
-    parties:[
-      {role:'End client', nm:'Atlas Energy Partners', s:'me', note:'Owner of the plant under dispute.'},
-      {role:'Retaining counsel', nm:'Calder and Voss LLP', s:'ia', note:'The same law firm as the Meridian pursuit. Its value is the sum of both.'},
-      {role:'Introduced by', nm:'Peregrine Consulting', s:'me', note:'An intermediary credited 40 percent of the referral on this pursuit.'}
-    ],
-    lines:[
-      {cc:'510', v:[40,45,45,40,40,35,30,0], s:['wd','wd','uf','uf','uf','uf','rr','rr']},
-      {cc:'410', v:[10,15,20,20,25,20,15,0], s:['wd','wd','uf','uf','uf','rr','rr','rr']}
-    ]
-  }
-];
-
-/* ---------------- state ---------------- */
-const LEVELS = [
-  {k:'me',   t:'My work'},
-  {k:'prac', t:'Practice leader'},
-  {k:'grp',  t:'Business group'},
-  {k:'firm', t:'Firm'}
-];
-const SCOPES = {
-  me:   [{v:ME.cc, t:ME.name + ', ' + ME.title}],
-  prac: Object.values(CC).map(c => ({v:c.practice, t:c.practice + ' (' + c.lead + ')'})),
-  grp:  [...new Set(Object.values(CC).map(c => c.group))].map(g => ({v:g, t:g})),
-  firm: [{v:'all', t:'All business groups'}]
-};
-let level = 'prac', scope = 'Forensic Accounting', home = false;
-let open = {'P-20418':true,'P-20455':true,'P-20501':true};
-let pin = null, hov = null, field = null;
-const FIELDS = {};
-
-/* ---------------- scope logic ---------------- */
-const attr = (p, cc) => home ? p.home : cc;
-function inScope(p, cc){
-  const a = attr(p, cc);
-  if(level === 'firm') return true;
-  if(level === 'grp')  return CC[a].group === scope;
-  if(level === 'prac') return CC[a].practice === scope;
-  return a === ME.cc && (p.owner === ME.name || p.lines.some(l => l.cc === ME.cc));
-}
-const money = n => '$' + n.toLocaleString() + 'K';
-
-function scopeTotals(){
-  const by = MONTHS.map(() => 0);
-  let act = 0, fc = 0;
-  PROJECTS.forEach(p => p.lines.forEach(l => {
-    if(!inScope(p, l.cc)) return;
-    l.v.forEach((n, i) => { by[i] += n; (l.s[i] === 'wd' ? act += n : fc += n); });
-  }));
-  return {by, act, fc, all: by.reduce((a,b) => a+b, 0)};
-}
-function altTotal(){
-  const was = home; home = !home;
-  const t = scopeTotals().all; home = was; return t;
-}
-
-/* ---------------- field registry + inspector ---------------- */
-function reg(id, o){ FIELDS[id] = o; return id; }
-const showing = () => hov || pin || field;
-
-function paint(){
-  const f = FIELDS[showing()] || FIELDS[field];
-  if(!f) return;
-  const s = SRC[f.s];
-  document.getElementById('insp').innerHTML = `
-    <span class="lab">Source of this figure</span>
-    <div><div style="color:var(--dark-quiet)">${f.l}</div><div class="val">${f.v}</div></div>
-    <div class="src"><span class="dot" style="background:${s.c}"></span>${s.n}</div>
-    <dl>
-      <div class="brk"><dt>How it gets here</dt><dd>${s.via}</dd></div>
-      <div class="brk"><dt>When it updates</dt><dd>${s.upd}</dd></div>
-      <div class="brk"><dt>To change it</dt><dd>${s.chg}</dd></div>
-      <div class="brk"><dt>About this figure</dt><dd>${f.note}</dd></div>
-      ${f.credit ? `<div class="brk"><dt>Credited to</dt><dd>${f.credit}</dd></div>` : ''}
-      <div class="brk"><dt>Stored in</dt><dd class="mono">${f.store}</dd></div>
-    </dl>`;
-  document.querySelectorAll('[data-fid]').forEach(el => {
-    const on = el.dataset.fid === showing();
-    el.classList.toggle('on', on);
-    el.style.color = on ? SRC[FIELDS[el.dataset.fid].s].c : '';
-  });
-}
-
-/* ---------------- render ---------------- */
-function render(){
-  const opts = SCOPES[level];
-  if(!opts.some(o => o.v === scope)) scope = opts[0].v;
-
-  document.getElementById('levels').innerHTML = LEVELS.map(l =>
-    `<button data-lvl="${l.k}" aria-pressed="${l.k===level}">${l.t}</button>`).join('');
-  const sel = document.getElementById('scope');
-  sel.innerHTML = opts.map(o => `<option value="${o.v}"${o.v===scope?' selected':''}>${o.t}</option>`).join('');
-  sel.disabled = opts.length < 2;
-  document.getElementById('basis').checked = home;
-
-  const t = scopeTotals(), alt = altTotal();
-  const scopeName = level === 'me' ? ME.name + ', cost center ' + ccLabel(ME.cc)
-    : level === 'prac' ? 'the ' + scope + ' practice'
-    : level === 'grp' ? 'the ' + scope + ' business group' : 'the whole firm';
-  const basisWords = home
-    ? 'Revenue is credited to the <strong>home room</strong>: the cost center that initiated each project keeps the whole project, whoever does the work.'
-    : 'Revenue is credited to the <strong>cost center doing the work</strong>. This is the default.';
-  document.getElementById('scopenote').innerHTML =
-    `Counting work for ${scopeName}, October 2026 to May 2027. ${basisWords} On the other basis the same scope totals ${money(alt)}, a difference of ${money(Math.abs(alt - t.all))}.` +
-    (t.all === 0 && home ? ` Nothing is credited here because no project in the examples was initiated by ${scopeName}. That is what a home room basis does: it reports the originator, not the people who did the work.` : '');
-
-  /* tiles */
-  const jan = t.by[3];
-  const tiles = [
-    reg('t-all', {l:'In scope, Oct 2026 to May 2027', v:money(t.all), s:'ca', store:'power bi: Revenue in scope',
-      note:'Every cost center month credited to this scope, on the basis chosen above.',
-      credit: home ? 'Home room of each project' : 'The cost center doing the work'}),
-    reg('t-act', {l:'Actual, Oct and Nov 2026', v:money(t.act), s:'wd', store:'lakehouse: project_actuals.recognized_revenue',
-      note:'Revenue recognized in Workday for projects in this scope. Closed months are never overwritten by a forecast.'}),
-    reg('t-fc',  {l:'Forecast, Dec 2026 to May 2027', v:money(t.fc), s:'uf', store:'dataverse: forecast_line.amount',
-      note:'User forecasts plus the months filled by the run-rate calculation.'}),
-    reg('t-jan', {l:'January 2027', v:money(jan), s:'ca', store:'power bi: Revenue by month',
-      note:'The month total is the sum of its cost center rows. Expand any project below to see the split.'})
-  ];
-  document.getElementById('tiles').innerHTML = tiles.map(id => {
-    const f = FIELDS[id];
-    return `<button class="tile" data-fid="${id}" style="border-top-color:${SRC[f.s].c}">
-      <span class="k">${f.l}</span><span class="v">${f.v}</span><span class="d">${SRC[f.s].t}</span></button>`;
-  }).join('');
-
-  /* grid */
-  let rows = `<div class="row head"><span>Project and cost center</span>${
-    MONTHS.map(m => `<span>${m.l}</span>`).join('')}<span>Total</span></div>`;
-
-  PROJECTS.forEach(p => {
-    const lines = p.lines, any = lines.some(l => inScope(p, l.cc));
-    const tot = MONTHS.map((_, i) => lines.reduce((a, l) => a + (inScope(p, l.cc) ? l.v[i] : 0), 0));
-    const pt = tot.reduce((a, b) => a + b, 0);
-    const spent = lines.reduce((a, l) => a + l.v.reduce((x, n, i) => x + (l.s[i] === 'wd' ? n : 0), 0), 0);
-
-    rows += `<div class="row"><div class="rowlab">
-        <button class="disc" data-tog="${p.id}" aria-expanded="${!!open[p.id]}" aria-label="Expand ${p.name}">${open[p.id] ? '–' : '+'}</button>
-        <span><span class="pname">${p.name}</span><br><span class="pmeta">${p.id} &middot; home room ${ccLabel(p.home)} &middot; owner ${p.owner}</span></span>
-      </div>${
-      MONTHS.map((m, i) => {
-        const id = reg('s-' + p.id + '-' + i, {
-          l: p.name + ', ' + m.l + ' total', v: money(tot[i]), s:'ca', store:'power bi: Revenue by project by month',
-          note:'Sum of the cost center rows below that count in this view. ' + (any ? '' : 'No cost center on this project counts in this view, so the total is zero.'),
-          credit: home ? 'Home room ' + ccLabel(p.home) : 'Each cost center doing the work'});
-        return `<button class="cell sum ${any ? '' : 'out'}" data-fid="${id}" style="border-top-color:${SRC.ca.c}">
-          <span class="n">${tot[i] ? money(tot[i]) : '–'}</span><span class="t">total</span></button>`;
-      }).join('')}<div class="rt">${money(pt)}</div></div>`;
-
-    if(open[p.id]) lines.forEach(l => {
-      const on = inScope(p, l.cc);
-      const lt = l.v.reduce((a, n, i) => a + n, 0);
-      const typed = l.v.reduce((a, n, i) => a + (l.s[i] === 'uf' || l.s[i] === 'ai' ? n : 0), 0);
-      const ccSpent = l.v.reduce((a, n, i) => a + (l.s[i] === 'wd' ? n : 0), 0);
-      const blanks = l.s.filter(x => x === 'rr').length;
-      rows += `<div class="row sub-row"><div class="rowlab"><span class="ccname">${ccLabel(l.cc)}${
-          on ? '' : ' <span class="pmeta">(not in this view)</span>'}</span></div>${
-        MONTHS.map((m, i) => {
-          const code = l.s[i];
-          const note = code === 'wd'
-            ? 'Revenue recognized in ' + m.l + ' against Workday project ' + p.id + ' for this cost center.'
-            : code === 'rr'
-            ? 'Estimated project total ' + money(p.est) + ', less ' + money(spent) + ' spent and ' + money(typed) + ' already forecast for this cost center, spread over its ' + blanks + ' empty months.'
-            : code === 'ai'
-            ? 'A transcript of the Dec 3 scope review proposes ' + money(l.v[i]) + ' here. Nothing changes until a person accepts it.'
-            : 'Entered by the manager of ' + ccLabel(l.cc) + ' for ' + m.l + '.';
-          const id = reg('c-' + p.id + '-' + l.cc + '-' + i, {
-            l: ccLabel(l.cc) + ' on ' + p.name + ', ' + m.l, v: money(l.v[i]), s: code,
-            store: code === 'wd' ? 'lakehouse: project_actuals.recognized_revenue' : 'dataverse: forecast_line.amount',
-            note,
-            credit: home
-              ? 'Home room ' + ccLabel(p.home) + ', because the project was initiated there'
-              : ccLabel(l.cc) + ', the cost center doing the work'});
-          return `<button class="cell ${on ? '' : 'out'}" data-fid="${id}" style="border-top-color:${SRC[code].c}">
-            <span class="n">${l.v[i] ? money(l.v[i]) : '–'}</span><span class="t">${SRC[code].t}</span></button>`;
-        }).join('')}<div class="rt">${on ? money(lt) : '–'}</div></div>`;
-    });
-  });
-
-  rows += `<div class="row tot"><div class="rowlab">In scope, all projects</div>${
-    MONTHS.map((m, i) => {
-      const id = reg('g-' + i, {l:'All projects in scope, ' + m.l, v:money(t.by[i]), s:'ca',
-        store:'power bi: Revenue by month',
-        note:'Every cost center month in this view for ' + m.l + '. Rows marked not in this view are left out.',
-        credit: home ? 'Home room of each project' : 'The cost center doing the work'});
-      return `<button class="cell" data-fid="${id}" style="border-top-color:var(--accent)">
-        <span class="n">${money(t.by[i])}</span><span class="t">in scope</span></button>`;
-    }).join('')}<div class="rt">${money(t.all)}</div></div>`;
-
-  document.getElementById('grid').innerHTML = rows;
-  document.getElementById('gridnote').textContent =
-    'Rows shown in grey are on these projects but are not credited to this view. Switching the credit basis above moves rows in and out of the view without changing any stored figure.';
-
-  /* parties */
-  document.getElementById('parties').innerHTML = PROJECTS.map(p => `
-    <div style="display:flex;flex-direction:column;gap:8px">
-      <div class="pmeta" style="font-weight:600;color:var(--ink)">${p.name}</div>
-      ${p.parties.map((q, i) => {
-        const id = reg('pt-' + p.id + '-' + i, {l:q.role + ' on ' + p.name, v:q.nm, s:q.s,
-          store: q.role === 'Referred by' || q.role === 'Introduced by'
-            ? 'dataverse: referral_credit' : 'dataverse: pursuit_party.account',
-          note:q.note});
-        return `<div class="party"><span class="role">${q.role}</span><span class="nm">${q.nm}</span>
-          <button class="ptag" data-fid="${id}"><span class="dot" style="background:${SRC[q.s].c}"></span>${SRC[q.s].t}</button></div>`;
-      }).join('')}
-    </div>`).join('');
-
-  document.getElementById('legend').innerHTML =
-    '<strong style="color:var(--ink)">Where data comes from</strong>' +
-    Object.values(SRC).map(s => `<span class="chip"><span class="dot" style="background:${s.c}"></span>${s.n}</span>`).join('');
-
-  if(!FIELDS[field]) field = 't-all';
-  paint();
-}
-
-/* ---------------- events ---------------- */
-document.addEventListener('click', e => {
-  const lv = e.target.closest('[data-lvl]');
-  if(lv){ level = lv.dataset.lvl; pin = null; render(); return; }
-  const tg = e.target.closest('[data-tog]');
-  if(tg){ const k = tg.dataset.tog; open[k] = !open[k]; render(); return; }
-  const f = e.target.closest('[data-fid]');
-  if(f){ pin = f.dataset.fid; field = pin; paint(); }
-});
-document.addEventListener('change', e => {
-  if(e.target.id === 'scope'){ scope = e.target.value; pin = null; render(); }
-  if(e.target.id === 'basis'){ home = e.target.checked; pin = null; render(); }
-});
-['mouseover','focusin'].forEach(ev => document.addEventListener(ev, e => {
-  const f = e.target.closest('[data-fid]');
-  if(f){ hov = f.dataset.fid; field = hov; paint(); }
-}));
-['mouseout','focusout'].forEach(ev => document.addEventListener(ev, e => {
-  if(e.target.closest('[data-fid]')){ hov = null; paint(); }
-}));
-
-render();
-</script>
 </body>
 </html>

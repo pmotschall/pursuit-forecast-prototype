@@ -8,8 +8,11 @@ Nothing needs installing to look at it. The front ends are single HTML files wit
 no build step; open one in a browser and it works.
 
 ```bash
-python3 -m http.server 8000      # then visit the paths below
+python3 -m http.server 8000      # then open http://localhost:8000
 ```
+
+`index.html` is a landing page that links to everything below; it is also what
+GitHub Pages serves.
 
 ## What is in here
 
@@ -17,7 +20,7 @@ python3 -m http.server 8000      # then visit the paths below
 |---|---|
 | `app/index.html` | **The workbench.** The main prototype: pursuits, the relationship graph, and the project × cost-centre × month forecast grid with a source inspector on every figure. Start here. |
 | `alt/index.html` | **The Ask.** A second, deliberately different front end. The workbench assumes a leader at a desk interrogating numbers; this one assumes nobody will come and read, so it brings a short queue of small decisions to them instead. Same engine, opposite bet. |
-| `index.html` | The first cut. Kept because it is small enough to read in one sitting, which makes it the easiest way to see the data model. |
+| `first-cut/index.html` | The first cut. Kept because it is small enough to read in one sitting, which makes it the easiest way to see the data model. |
 | `enterprise/` | The TypeScript the prototype is pretending to be: domain logic with **122 passing tests**, connector shapes for HubSpot / Intapp / Workday, the Dataverse table and security-role design, the Power BI measures and a Bicep skeleton. Read `enterprise/docs/OPEN-QUESTIONS.md` before estimating anything. |
 | `film/index.html` | **The demo.** 29 screenshots of the running prototype with a narration track, 3:46. Every frame is a photograph taken by a headless browser that clicked the real buttons. |
 | `film/business-case.html` | The earlier cut, which argues the case: costs, the migration requirements, the parallel-trial setup. Separate on purpose — the demo shows, this one argues. |
