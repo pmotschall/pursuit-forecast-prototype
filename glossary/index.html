@@ -190,7 +190,7 @@ const G = [
 
 /* ---- licensing ----------------------------------------------------------- */
 {g:'Licensing words',
- lead:'Four terms that between them decide the annual bill. These are the ones worth being precise about, because getting them wrong optimistically surfaces at audit rather than at purchase.'},
+ lead:'The terms that between them decide the annual bill. These are the ones worth being precise about, because getting them wrong optimistically surfaces at audit rather than at purchase.'},
 
 {t:'Microsoft 365 E3 / E5', tag:'have',
  is:'The firm&rsquo;s per-person Microsoft bundle. E5 is the larger one and includes Power BI Pro.',
@@ -210,7 +210,7 @@ const G = [
 
 {t:'Multiplexing', tag:'term',
  is:'Microsoft&rsquo;s rule against reducing licence counts by funnelling many people through one account or one intermediate layer.',
- so:'The reason the Power BI question is open rather than obvious. The clause is written broadly, covering anyone who &ldquo;queries, views data from or otherwise accesses&rdquo; the apps, directly or indirectly. But it names Power Apps, Power Automate and Power Pages, not Dataverse, and a Power BI report is not a Power Apps app. It is close enough to the line to need a written answer from the reseller.'},
+ so:'The reason the Power BI question is open rather than obvious, and <b>the largest single open question in the project</b>: at 2,000 people it is the difference between roughly $240,000 and roughly $480,000 a year. The clause is written broadly, covering anyone who &ldquo;queries, views data from or otherwise accesses&rdquo; the apps, directly or indirectly. But it names Power Apps, Power Automate and Power Pages, not Dataverse, and a Power BI report is not a Power Apps app. That reading is probably right and is not safe to budget on, so it needs a written answer from Microsoft licensing or the reseller. Note there is no read-only Power Apps licence, so there is no cheaper route inside the app itself &mdash; see [[Access tier]].'},
 
 /* ---- the other systems --------------------------------------------------- */
 {g:'The systems this talks to',
@@ -283,6 +283,18 @@ const G = [
 {t:'Delivery crew', alias:'the people who bill the hours', tag:'term',
  is:'Managers, associates and analysts who do the work and book the time. Not on the pursuit team, and they never open a forecasting app.',
  so:'Two consequences. Their time, arriving in Workday nightly, is what makes [[Backlog run rate]] possible without anybody typing. And they need no Power Apps licence, which is the biggest single lever on the seat count.'},
+
+{t:'Access tier', alias:'what a person costs', tag:'term',
+ is:'A column on the person record, not an inference: <b>Full user</b> holds a Power Apps Premium seat and signs in; <b>Record only</b> holds nothing and cannot. The firm states about half the headcount in each.',
+ so:'Held as data so the licence position is a query rather than a spreadsheet, and reconciled nightly against the licences actually assigned &mdash; drift is always in the expensive direction. The tier is deliberately NOT derived from grade: grade mix predicts around a quarter of the firm needing a seat, the firm states half, and the gap is worth roughly $115,000 a year. See [[Person record]].'},
+
+{t:'Person record', alias:'as against a system user', tag:'term',
+ is:'The firm&rsquo;s own row for a human being, synced from Workday, held whether or not they can sign in. A <b>system user</b> is the Dataverse access object, which exists only for the people who hold a licence.',
+ so:'The rule: <b>a fact about a person points at the person record; an action taken in the system points at the system user.</b> Whose hours, whose rate, whose capacity, whose team membership, who leads what &mdash; all facts, and all of them have to hold for the half of the firm that never signs in. Tie attribution to the access object instead and a person cannot exist in the system until somebody pays for them, a leaver&rsquo;s name vanishes from every row when their account is disabled, and [[Scope by people]] cannot walk a reporting line that is missing half its members.'},
+
+{t:'Record only', alias:'in the system, not a user of it', tag:'term',
+ is:'A person the system holds so hours and billing attribute to them, who never signs in and holds no licence. Most of the [[Delivery crew]].',
+ so:'Their work still shows up: the time arrives from Workday under a service principal, lands against their person record, and appears on the by-person admin view for whoever leads them. The thing to resist is any feature that only works once the junior logs in to confirm something &mdash; that quietly re-licenses a thousand people.'},
 
 {t:'Scope by people', alias:'as against scope by cost centre', tag:'term',
  is:'Showing a leader every matter anyone in their reporting line is attached to, whoever owns it &mdash; rather than the matters home-roomed to their cost centre.',

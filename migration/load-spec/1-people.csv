@@ -1,0 +1,4 @@
+# User  ->  Dataverse cr_person (+ systemuser link for the ones who sign in)
+# Loaded first and separately. Nothing else resolves without it. TWO SOURCES, and this is the one thing on this page most likely to be missed: Salesforce holds only the people who had a Salesforce licence -- about half the firm. The other half, the juniors who bill the hours and must exist so time attributes to them, have never been in Salesforce at all. They come from Workday. Export the Salesforce half from here, take the rest from the Workday worker extract, and match on email with a human reviewing every non-match.
+# required columns: workday_ref, full_name, email, is_active, manager_workday_ref, access_tier, grade
+sf_id,workday_ref,full_name,email,is_active,manager_workday_ref,access_tier,profile,role,cost_centre_code,grade

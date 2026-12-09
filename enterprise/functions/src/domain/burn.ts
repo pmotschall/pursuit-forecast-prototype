@@ -48,8 +48,41 @@ import { DERIVED, type ForecastLine } from './forecast';
 /** Grades that matter here only because the senior ones do not bill the hours. */
 export type Grade = 'SMD' | 'MD' | 'Director' | 'Manager' | 'Associate' | 'Analyst';
 
-/** Grades expected to hold a licence and touch the app at all. */
+/**
+ * The access tier, which is what a person costs. Mirrors
+ * `cr_person.cr_accesstier`.
+ *
+ * - `full`   holds a Power Apps Premium entitlement and signs in.
+ * - `record` holds nothing and cannot sign in. Their hours still arrive from
+ *            Workday, still attribute to them, and still reach their leader's
+ *            views. Most of the firm.
+ * - `viewer` a read-only tier that DOES NOT EXIST YET. There is no read-only
+ *            Power Apps licence, so this depends on a multiplexing ruling the
+ *            firm does not have in writing. Modelled so the conversation can
+ *            happen; not to be set on real rows.
+ */
+export type AccessTier = 'full' | 'record' | 'viewer';
+
+/**
+ * Grades that USED to stand in for the seat list, kept as a fallback and no
+ * longer the answer.
+ *
+ * The firm states 1,000 full users out of 2,000 people. SMD through Director is
+ * about a quarter of a services pyramid, so the stated count can only be
+ * reached by including Managers -- which this set excludes. The two disagree by
+ * roughly 470 seats; build/costmodel.py prices it, because a figure repeated in
+ * a comment is a figure that drifts.
+ *
+ * Rather than quietly pick a side, the tier is now DATA on the person
+ * (`cr_person.cr_accesstier`) and this set is only consulted when a person
+ * record arrives without one. `seatCount` reports how often that happened, so
+ * a licence figure built on guesses cannot be mistaken for one built on
+ * records.
+ */
 export const APP_GRADES: ReadonlySet<Grade> = new Set<Grade>(['SMD', 'MD', 'Director']);
+
+/** The tier a person is on, or null when nothing on the record says. */
+export type TierLookup = (personId: string) => AccessTier | null;
 
 export interface TimeEntry {
   personId: string;
@@ -87,8 +120,22 @@ export interface BurnProfile {
    *  overrun unless something changes. */
   willOverrun: boolean;
   confidence: Confidence;
-  /** Named contributors, biggest first. The answer to "who is on this". */
-  contributors: Array<{ personName: string; grade: Grade; hours: number; amount: number }>;
+  /**
+   * Contributors, biggest first. The answer to "who is on this".
+   *
+   * personId is carried through because the grouping already keys on it and
+   * dropping it made the list unjoinable: nothing downstream could reach the
+   * person's tier, rate card or capacity, and a display name is not an
+   * identifier -- two people share one often enough that the rest of this
+   * codebase groups by id and never by name.
+   */
+  contributors: Array<{
+    personId: string;
+    personName: string;
+    grade: Grade;
+    hours: number;
+    amount: number;
+  }>;
   /** Plain-language reason for `confidence`, for the UI to show verbatim. */
   note: string;
 }
@@ -183,10 +230,15 @@ export function burnProfile(line: ForecastLine, entries: readonly TimeEntry[]): 
       'matters taper as they close and spike around a hearing, and this cannot see either coming.';
   }
 
-  const byPerson = new Map<string, { personName: string; grade: Grade; hours: number; amount: number }>();
+  const byPerson = new Map<
+    string,
+    { personId: string; personName: string; grade: Grade; hours: number; amount: number }
+  >();
   for (const e of mine) {
     const k = e.personId;
-    const row = byPerson.get(k) ?? { personName: e.personName, grade: e.grade, hours: 0, amount: 0 };
+    const row =
+      byPerson.get(k) ??
+      { personId: e.personId, personName: e.personName, grade: e.grade, hours: 0, amount: 0 };
     row.hours += e.hours;
     row.amount += e.amount;
     byPerson.set(k, row);
@@ -271,4 +323,45 @@ export function recalculateFromBurn(line: ForecastLine, profile: BurnProfile): F
 /** Does any of this stream's time come from someone who would need a licence? */
 export function licensedContributors(profile: BurnProfile): number {
   return profile.contributors.filter((c) => APP_GRADES.has(c.grade)).length;
+}
+
+export interface SeatCount {
+  /** People on this matter who cost a seat. */
+  seats: number;
+  /** ...of which this many were read off the person record. */
+  stated: number;
+  /** ...and this many were guessed from grade, because the record was silent. */
+  inferred: number;
+  /** Who was guessed, so the gap can be closed rather than tolerated. */
+  inferredPeople: string[];
+}
+
+/**
+ * How many people on this matter cost a licence.
+ *
+ * Takes the tier from the person record and falls back to grade only where the
+ * record is silent, reporting the fallbacks separately. A single number here
+ * would read as a fact; the split says how much of it is one.
+ *
+ * `tier` is a REQUIRED argument with no default. A default of "look it up from
+ * grade" is the version that silently answers 530 when the firm says 1,000.
+ */
+export function seatCount(profile: BurnProfile, tier: TierLookup): SeatCount {
+  let seats = 0;
+  let stated = 0;
+  const inferredPeople: string[] = [];
+  for (const c of profile.contributors) {
+    const t = tier(c.personId);
+    if (t === null) {
+      inferredPeople.push(c.personName);
+      if (APP_GRADES.has(c.grade)) seats += 1;
+    } else {
+      stated += 1;
+      // 'viewer' deliberately does NOT count a seat: it is not a licence the
+      // firm holds. If it ever becomes one, this is the line to change, and it
+      // should change with a price attached.
+      if (t === 'full') seats += 1;
+    }
+  }
+  return { seats, stated, inferred: inferredPeople.length, inferredPeople };
 }

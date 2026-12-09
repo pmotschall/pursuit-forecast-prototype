@@ -168,8 +168,12 @@ need a report or a query, and field usage needs Field Trip from AppExchange,
 which is free. Commit the XML to a repository before anybody starts reading it:
 the structure will change under you otherwise, and you want the diff.</p>''')
 
-h.append('<h2><span class="n">The asks</span>Fifteen things, in the order they matter</h2>')
-for a in M.ASKS:
+# Sorted by tier, not by list order: an ask added later carries the number it
+# was given, and a tier-1 ask printed last reads as an afterthought when it is
+# the opposite. Hard-coding "Fifteen" was the same bug in words.
+h.append('<h2><span class="n">The asks</span>%d things, in the order they matter</h2>'
+         % len(M.ASKS))
+for a in sorted(M.ASKS, key=lambda x: (x['tier'], x['n'])):
     cls, lbl = TIER[a['tier']]
     anchor = ' id="ask3"' if a['n']==3 else ''
     h.append('<div class="ask t%d"%s>' % (a['tier'], anchor))

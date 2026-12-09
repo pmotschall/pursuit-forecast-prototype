@@ -13,6 +13,7 @@ import {
   APP_GRADES,
   burnProfile,
   licensedContributors,
+  seatCount,
   recalculateFromBurn,
   type Grade,
   type TimeEntry,
@@ -104,6 +105,9 @@ describe('burnProfile', () => {
   it('lists contributors biggest first, which answers "who is actually on this"', () => {
     const c = burnProfile(shaped(600), crew()).contributors;
     expect(c.map((x) => x.personName)).toEqual(['D. Alvarez', 'R. Iqbal', 'P. Novak']);
+    // The id comes through, or the list cannot be joined to a person record,
+    // a rate card or a licence tier. A name is not an identifier.
+    expect(c.map((x) => x.personId)).toEqual(['mgr', 'ass', 'smd']);
     expect(c[0].hours).toBe(210);
   });
 
@@ -113,6 +117,36 @@ describe('burnProfile', () => {
     expect(licensedContributors(p)).toBe(1);
     expect(APP_GRADES.has('Analyst')).toBe(false);
     expect(APP_GRADES.has('SMD')).toBe(true);
+  });
+
+  it('reads the seat count off the person record when there is one', () => {
+    const p = burnProfile(shaped(600), crew());
+    const ids = p.contributors.map((c) => c.personId);
+    // The firm's own line: Managers are full users, which grade mix denies.
+    const stated = seatCount(p, (id) =>
+      id === ids[0] ? 'full' : id === ids[1] ? 'full' : 'record',
+    );
+    expect(stated.seats).toBe(2);
+    expect(stated.stated).toBe(3);
+    expect(stated.inferred).toBe(0);
+  });
+
+  it('falls back to grade only where the record is silent, and says so', () => {
+    const p = burnProfile(shaped(600), crew());
+    const mixed = seatCount(p, () => null);
+    // Nothing stated, so every one of them is a guess.
+    expect(mixed.stated).toBe(0);
+    expect(mixed.inferred).toBe(p.contributors.length);
+    expect(mixed.inferredPeople).toHaveLength(p.contributors.length);
+    // ...and the guess reproduces the old grade-based answer, no better.
+    expect(mixed.seats).toBe(licensedContributors(p));
+  });
+
+  it('does not count a viewer as a seat, because that licence does not exist', () => {
+    const p = burnProfile(shaped(600), crew());
+    const v = seatCount(p, () => 'viewer');
+    expect(v.seats).toBe(0);
+    expect(v.stated).toBe(p.contributors.length);
   });
 });
 

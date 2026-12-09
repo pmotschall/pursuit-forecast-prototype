@@ -16,7 +16,6 @@
     "read another practice's pipeline is a problem the firm hears about from its",
     "partners long before it hears about it from IT."
   ],
-
   "businessUnits": {
     "shape": "Firm (root) > Business group > Practice > Cost centre",
     "note": [
@@ -26,7 +25,6 @@
       "silently widens somebody's visibility, and nothing in the UI will show it."
     ]
   },
-
   "roles": {
     "Pursuit Contributor": {
       "who": "Every fee-earner.",
@@ -48,7 +46,6 @@
         "audit trail anybody can edit is not an audit trail."
       ]
     },
-
     "Practice Leader": {
       "who": "Named in cr_leadership at level Practice.",
       "privileges": {
@@ -65,7 +62,6 @@
         "own target is not being held to one."
       ]
     },
-
     "Business Group Leader": {
       "who": "Named in cr_leadership at level Business group.",
       "privileges": {
@@ -84,7 +80,6 @@
         "and write the decision down: it will be asked about in an audit."
       ]
     },
-
     "Firm Leadership": {
       "who": "Managing partner, COO, CFO, and the finance team who prepare the board pack.",
       "privileges": {
@@ -96,7 +91,6 @@
         "will be used to justify the whole system's access model to the partnership."
       ]
     },
-
     "Integration Service": {
       "who": "The Function App's system-assigned managed identity, as an application user.",
       "privileges": {
@@ -114,13 +108,31 @@
       ]
     }
   },
-
+  "_personIndirection": [
+    "me() means: the cr_person row whose cr_systemuserid = currentUser.",
+    "",
+    "Every filter below used to compare a cr_userid straight to currentUser. It cannot any",
+    "more. The firm states 1,000 full users and 1,000 more who must exist in the system so",
+    "hours and billing attribute to them but who never sign in, and a person who never signs",
+    "in has no systemuser row to compare against. So attribution moved to cr_person and the",
+    "filters go through cr_person.cr_systemuserid to reach the signed-in user.",
+    "",
+    "THE COST OF THAT, SAID OUT LOUD: one extra hop in the hottest filters in the system.",
+    "Index cr_person.cr_systemuserid, and resolve me() ONCE per request rather than per row",
+    "-- a filter that resolves it per row is the version that does not survive 1,000",
+    "concurrent users. It is the same hop the materialised visibility table in scaleWarning",
+    "is there to collapse, which is one more reason to build that table rather than trust",
+    "hierarchy security to do this live.",
+    "",
+    "reportingLineOf() walks cr_person.cr_managerid, which covers all 2,000 people.",
+    "systemuser.parentsystemuserid cannot be used for it: half the firm is not in it."
+  ],
   "peopleScopeRead": {
     "_comment": "The scope correction, as a rule. A leader's visible set is their PEOPLE, not their cost centre's matters: every project anyone in their reporting line is attached to, whoever owns it. The first design scoped by home room, which hid exactly the work a group leader needs -- their people are lent to matters other cost centres run. Reporting lines come from Workday and change monthly, so keep them effective-dated: a leader's view of last quarter should use last quarter's hierarchy.",
     "grantsRead": [
-      "cr_project where EXISTS(cr_projectteam: cr_projectid = this AND cr_userid IN reportingLineOf(currentUser))",
-      "cr_project where EXISTS(cr_timeentry: cr_projectid = this AND cr_userid IN reportingLineOf(currentUser))",
-      "cr_timeentry where cr_userid IN reportingLineOf(currentUser)",
+      "cr_project where EXISTS(cr_projectteam: cr_projectid = this AND cr_personid IN reportingLineOf(me()))",
+      "cr_project where EXISTS(cr_timeentry: cr_projectid = this AND cr_personid IN reportingLineOf(me()))",
+      "cr_timeentry where cr_personid IN reportingLineOf(me())",
       "cr_forecastcell where cr_forecastline.cr_costcentreid IN costCentresMyPeopleAreOn(currentUser)"
     ],
     "neverGrants": [
@@ -129,16 +141,15 @@
       "Write. This rule is read-only; writing a forecast cell goes through teamStreamWrite."
     ]
   },
-
   "scaleWarning": {
     "_comment": "Read this before committing to row-level security. The firm is several hundred to a couple of thousand people across six grades, so the reporting hierarchy is DEEP. Dataverse hierarchy security evaluates ancestry per row and degrades badly on deep hierarchies; peopleScopeRead as written above is a statement of intent, not an implementation. The pattern that actually works at this size is a materialised visibility table -- one row per (viewer, project) -- rebuilt nightly from Workday reporting lines and Intapp screens, with a targeted rebuild when either changes. Benchmark at FULL headcount with a realistic matter count before the design is signed off: discovering this after go-live means rebuilding the security model with users on it. The same applies to Power BI row-level security, where a DAX filter walking a hierarchy per visual is the usual cause of a dashboard nobody waits for.",
     "benchmarkBefore": [
+      "The me() resolution itself, under load: cr_person.cr_systemuserid is now on the path of every filter in this file.",
       "A group leader with 400+ people in their line opening the portfolio view.",
       "A firm-wide report across every matter and every cost centre.",
       "The nightly rebuild itself, which must finish inside the batch window."
     ]
   },
-
   "screenEnforcement": {
     "_comment": "Ethical screens, and the only rule in this file where getting it wrong is a compliance incident rather than a bug. This is a disputes and forensics firm: a conflict, an internal investigation or work adverse to another client is screened, and people outside the named insider list must not see it. SENIORITY GRANTS NOTHING. A group leader is outside a screen unless named inside it, even when their own direct report is inside.",
     "rules": [
@@ -149,12 +160,11 @@
       "A withheld matter makes a leader's totals disagree with the ledger. Say so on the page. A leader whose numbers quietly fail to reconcile stops trusting the system; one who is told a matter is withheld, and why, can work with it."
     ]
   },
-
   "teamStreamWrite": {
     "_comment": "The rule behind per-stream editing, and the one most likely to be got wrong. A liaison may write any forecast cell on their pursuit. Anybody else may write a cell only where a cr_projectteam row ties them to that pursuit AND that cost centre. Everything else about the reporting ceiling still applies on top: team membership grants a WRITE on one stream, it never grants a READ on anything the role could not already see. Implemented as a Dataverse row-level filter, not as a check in the app, because a check in the app is one API call from being bypassed.",
     "grantsWrite": [
-      "cr_forecastcell where cr_forecastline.cr_projectid.cr_liaisonid = currentUser",
-      "cr_forecastcell where EXISTS(cr_projectteam: cr_projectid = cr_forecastline.cr_projectid AND cr_userid = currentUser AND cr_costcentreid = cr_forecastline.cr_costcentreid)"
+      "cr_forecastcell where cr_forecastline.cr_projectid.cr_liaisonid = me()",
+      "cr_forecastcell where EXISTS(cr_projectteam: cr_projectid = cr_forecastline.cr_projectid AND cr_personid = me() AND cr_costcentreid = cr_forecastline.cr_costcentreid)"
     ],
     "neverGrants": [
       "Any read beyond the user's existing role remit.",
@@ -170,6 +180,15 @@
       "Read restricted to the person themselves, their management chain, and the",
       "relationship owner. These rows are employee activity counts and a firm-wide",
       "read on them is monitoring by accident. See connectors/graph.ts."
+    ]
+  },
+  "licenceTierIsData": {
+    "_comment": "cr_person.cr_accesstier states what each person costs, in the database, so the licence position is a query rather than a spreadsheet. The firm states 1,000 Full user and 1,000 Record only. Two rules keep it true. FIRST: assigning a security role is what costs money, so no role may be granted to a person whose tier is Record only -- reconcile the two nightly and alert on any disagreement, because the drift direction is always the expensive one. SECOND: nothing in the app may require a sign-in from a Record only person. If a feature only works when the junior who billed the hours logs in to confirm something, that feature has quietly re-licensed a thousand people.",
+    "reconcileNightly": [
+      "Every cr_person with cr_accesstier = 'Full user' has a cr_systemuserid, and it is enabled.",
+      "No cr_person with cr_accesstier = 'Record only' has a cr_systemuserid holding a security role.",
+      "The count of enabled systemusers with a Power Apps Premium entitlement equals the count of Full user rows. A gap either way is a finding: unused seats are money, extra seats are an audit problem.",
+      "No cr_person sits at tier 'Viewer' until the multiplexing ruling is in writing. That tier describes a licence nobody has agreed to yet."
     ]
   }
 }

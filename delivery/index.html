@@ -51,6 +51,12 @@ td.m{font-family:var(--mono);font-size:12.5px}
 .pl{background:rgba(94,200,192,.13);color:var(--accent);border:1px solid rgba(94,200,192,.3)}
 .pt{background:rgba(154,143,212,.13);color:var(--ext);border:1px solid rgba(154,143,212,.3)}
 .pd{background:rgba(127,201,139,.11);color:var(--good);border:1px solid rgba(127,201,139,.26)}
+.pf{background:rgba(232,185,98,.12);color:var(--warn);border:1px solid rgba(232,185,98,.28)}
+.pr{background:rgba(154,165,180,.1);color:var(--dim);border:1px solid rgba(154,165,180,.26)}
+.ppick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.ppick input{font:500 13.5px var(--sans);background:#1b1f26;color:var(--ink);
+  border:1px solid var(--line);border-radius:7px;padding:8px 11px;min-width:260px}
+.ppick input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .blank{color:var(--warn);font:500 11.5px var(--mono)}
 .warnbox{border-left:2px solid var(--warn);padding-left:13px;margin:14px 0}
 .warnbox b{color:var(--warn)}
@@ -101,7 +107,7 @@ Data as at 08 December 2026.</p>
   var HOME = {'P-20418':'430','P-20455':'410','P-20501':'510','P-20610':'430','P-20622':'410'};
   var CCNAME = {'400':'Disputes group','410':'Forensic','420':'Data analytics',
                 '430':'Economic damages','510':'Construction advisory'};
-  var V = {pid:null, dim:'cc'};
+  var V = {pid:null, dim:'cc', mode:'matter', person:null, personText:''};
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,
     function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
@@ -113,8 +119,51 @@ Data as at 08 December 2026.</p>
   var pids = Object.keys(scope.projects).sort();
   V.pid = pids[0];
 
+  /* Everyone in the line, juniors included. That is the point: most of these
+     people will never open this page, or anything else. */
+  function lineNames(){
+    return line.map(function(p){ return p.nm; })
+               .sort(function(a,b){ return a.localeCompare(b); });
+  }
+  function idForName(nm){
+    for(var i=0;i<line.length;i++){ if(line[i].nm === nm) return line[i].id; }
+    return null;
+  }
+
+  function modeSwitch(){
+    return '<div class="seg" role="group" style="margin-bottom:4px">'
+      + [['matter','By matter'],['person','By person']].map(function(o){
+          return '<button data-mode="' + o[0] + '" aria-pressed="'
+            + (o[0]===V.mode) + '">' + o[1] + '</button>';
+        }).join('') + '</div>';
+  }
+
+  function pickPerson(){
+    var tc = D.tierCounts();
+    var h = modeSwitch();
+    h += '<h2><span class="n">Pick a person</span>' + line.length
+      + ' people in this reporting line</h2>';
+    h += '<p class="sub">Typed, not a dropdown. At this firm the list is '
+      + 'thousands long, and a dropdown of thousands is a list nobody reads. '
+      + 'Only a name actually in the line is accepted.</p>';
+    h += '<div class="ppick">'
+      + '<input id="pq" list="plist" autocomplete="off" spellcheck="false"'
+      + ' placeholder="Type a name" value="' + esc(V.personText) + '"'
+      + ' aria-label="Person in this reporting line">'
+      + '<datalist id="plist">'
+      + lineNames().slice(0,400).map(function(n){
+          return '<option value="' + esc(n) + '"></option>';
+        }).join('')
+      + '</datalist>'
+      + '<span class="sub">' + tc.full + ' full users, ' + tc.record
+      + ' record only, in this demo cast</span></div>';
+    document.getElementById('pick').innerHTML = h;
+  }
+
   function pick(){
-    var h = '<h2><span class="n">Pick a matter</span>' + pids.length
+    if(V.mode === 'person') return pickPerson();
+    var h = modeSwitch();
+    h += '<h2><span class="n">Pick a matter</span>' + pids.length
       + ' matters this group billed to</h2>';
     h += '<div class="seg" role="group">' + pids.map(function(id){
       return '<button data-pid="' + id + '" aria-pressed="' + (id===V.pid) + '">'
@@ -152,7 +201,147 @@ Data as at 08 December 2026.</p>
       + (s ? '<span class="s">' + s + '</span>' : '') + '</div>';
   }
 
+  function personBody(){
+    var h = '';
+    if(!V.person){
+      h = '<div class="card"><p style="margin-top:0"><b>This is the view the '
+        + 'record-only tier exists for.</b> The firm has roughly as many people '
+        + 'who never sign in as people who do \u2014 juniors on matters, billing '
+        + 'the bulk of the hours. Their time arrives from Workday, attributes to '
+        + 'their person record, and shows up here for whoever leads them. They '
+        + 'do not need a licence, an account, or to be asked.</p>'
+        + '<p>Type a name above. '
+        + lineNames().slice(0,4).map(function(n){
+            return '<a href="#" data-pname="' + esc(n) + '">' + esc(n) + '</a>';
+          }).join(' \u00b7 ') + '</p></div>';
+      document.getElementById('body').innerHTML = h;
+      return;
+    }
+    var c = D.personCard(V.person, ME);
+    if(!c){ document.getElementById('body').innerHTML =
+      '<div class="card"><p>No such person in this line.</p></div>'; return; }
+
+    h += '<h2><span class="n">' + esc(c.gr) + (c.active ? '' : ' \u00b7 left the firm')
+      + '</span>' + esc(c.nm)
+      + '<span class="pill ' + (c.tier==='full' ? 'pf' : 'pr') + '">'
+      + esc(c.tierLabel) + '</span></h2>';
+    h += '<p class="sub">' + esc(c.title || '') + '. Home room ' + esc(c.cc) + ' '
+      + esc(CCNAME[c.cc] || '')
+      + (c.mgrNm ? '. Reports to ' + esc(c.mgrNm) : '') + '.</p>';
+
+    /* What this person costs, said in the place where somebody is looking at
+       them. The licence question is not an IT footnote; it is a fact about
+       each person, and it belongs next to their name. */
+    h += '<div class="card"><p style="margin:0">'
+      + (c.needsSeat
+          ? '<b>Holds a seat.</b> Signs in, forecasts, edits a stream \u2014 one '
+            + 'Power Apps Premium licence, about $240 a year. Everything on this '
+            + 'page they could also see for themselves.'
+          : '<b>Holds no licence, and needs none.</b> Every figure on this page '
+            + 'exists without them ever signing in: the hours come from Workday '
+            + 'under a service principal and attribute to their person record. '
+            + 'Giving them a seat so they could read it here would cost about '
+            + '$240 a year to show them a number Workday already shows them.')
+      + '</p></div>';
+
+    h += '<div class="kpis">'
+      + kpi('Billed to date', gbp(c.amt), 'across every matter in scope')
+      + kpi('Hours', c.hrs.toLocaleString('en-GB'), 'posted time')
+      + kpi('Realised rate', c.realised ? gbp(c.realised) + '/hr' : '\u2014',
+            c.card === null ? 'no card rate on file'
+                            : 'card ' + gbp(c.card) + '/hr')
+      + kpi('Matters', String(c.matters.length), 'they billed any time to')
+      + '</div>';
+
+    if(c.card === null){
+      h += '<p class="sub"><b>No rate card entry.</b> Usually a secondee, a '
+        + 'contractor, or somebody whose promotion has not reached the card. The '
+        + 'realised rate is still real; there is just nothing to compare it to, '
+        + 'so the gap is left blank rather than computed against a guess.</p>';
+    } else if(c.gap !== null && c.gap !== 0){
+      h += '<p class="sub">Realised is '
+        + (c.gap < 0 ? gbp(-c.gap) + '/hr <b>below</b>' : gbp(c.gap) + '/hr <b>above</b>')
+        + ' the card rate of ' + gbp(c.card) + '. Shown as a gap, never netted '
+        + 'into one effective rate: a discount and a write-off produce the same '
+        + 'average and are different conversations.</p>';
+    }
+
+    if(c.withheldCount){
+      h += '<div class="warnbox"><p style="margin:6px 0"><b>'
+        + c.withheldCount + ' matter withheld from this total.</b> '
+        + esc(c.withheldReasons.join('; ')) + '. This person is on it; you are '
+        + 'not inside the screen, so their hours on it are not in the figures '
+        + 'above. The total is therefore lower than their real total, and that '
+        + 'is the correct behaviour rather than a fault.</p></div>';
+    }
+
+    var mx = Math.max.apply(null, c.months.concat([1]));
+    h += '<h3>Billed by month</h3><div class="spark">'
+      + c.months.map(function(v){
+          return '<i class="' + (v?'':'z') + '" style="height:'
+            + Math.max(2, Math.round(v/mx*100)) + '%"></i>';
+        }).join('')
+      + '</div><p class="sub">' + D.MONTHS.map(function(m,i){
+          return m + ' ' + (c.months[i] ? gbp(c.months[i]) : '\u2014');
+        }).join(' \u00b7 ') + '</p>';
+
+    h += '<h2><span class="n">Across the portfolio</span>Every matter they '
+      + 'billed to, whoever owns it</h2>';
+    h += '<table><tr><th>Matter</th><th>On it as</th><th>Stream</th>'
+      + '<th class="r">Hours</th><th class="r">Billed</th>'
+      + '<th class="r">Realised</th></tr>';
+    c.matters.forEach(function(m){
+      var kinds = m.kinds.length
+        ? m.kinds.map(function(k){
+            return '<span class="pill ' + (k==='liaison'?'pl':k==='pursuitTeam'?'pt':'pd') + '">'
+              + (k==='liaison'?'liaison':k==='pursuitTeam'?'pursuit team':'delivery')
+              + '</span>'; }).join('')
+        : '<span class="sub">billed time only</span>';
+      h += '<tr><td><a href="#" data-gopid="' + esc(m.pid) + '">'
+        + esc(NAMES[m.pid] || m.pid) + '</a>'
+        + '<div class="sub">' + esc(m.pid) + ', home room ' + esc(HOME[m.pid] || '?')
+        + (HOME[m.pid] !== c.cc ? ' \u2014 another cost centre' : '') + '</div></td>'
+        + '<td>' + kinds + '</td>'
+        + '<td class="m">' + esc(m.ccs.join(', ')) + '</td>'
+        + '<td class="m r">' + m.hrs + '</td>'
+        + '<td class="m r">' + gbp(m.amt) + '</td>'
+        + '<td class="m r">' + (m.rate ? gbp(m.rate) : '\u2014') + '</td></tr>';
+    });
+    h += '</table>';
+    h += '<p class="sub">The stream column is the cost centre the time was '
+      + 'booked to, which is not always where the person sits. A secondee books '
+      + 'to the stream doing the work.</p>';
+
+    h += '<h2><span class="n">Utilisation</span>Across everything they touch</h2>';
+    if(c.utilBlockedByScreen){
+      h += '<div class="warnbox"><p style="margin:6px 0"><b>Not stated, because '
+        + 'a matter is withheld.</b> A screen takes hours out of the numerator '
+        + 'and leaves capacity whole in the denominator, so the figure would '
+        + 'come out low \u2014 and an understated utilisation on a junior is '
+        + 'exactly the wrong number to put in front of whoever reviews them. '
+        + 'Blank is the honest answer here.</p></div>';
+    } else if(!c.util){
+      h += '<p class="sub">No billed time in scope, so there is nothing to '
+        + 'compute.</p>';
+    } else if(c.util.pct === null){
+      h += '<div class="warnbox"><p style="margin:6px 0"><b>Cannot say.</b> '
+        + esc(c.util.note) + '</p></div>';
+    } else {
+      h += '<div class="kpis">'
+        + kpi('Utilisation', pct(c.util.pct), 'billed over available')
+        + kpi('Billed hours', String(c.util.hrs), 'in months with capacity on record')
+        + kpi('Available', String(c.util.avail), 'contracted less approved leave')
+        + '</div>'
+        + '<p class="sub">' + esc(c.util.note) + ' This is the firm-wide figure '
+        + 'for this person, not their utilisation on one matter \u2014 the '
+        + 'distinction the matter view deliberately refuses to blur.</p>';
+    }
+
+    document.getElementById('body').innerHTML = h;
+  }
+
   function body(){
+    if(V.mode === 'person') return personBody();
     var pid = V.pid, entries = D.timeFor(pid), t = D.totals(entries);
     var h = '';
 
@@ -296,8 +485,9 @@ Data as at 08 December 2026.</p>
       + 'meeting the plausible number eventually causes.</p>'
       + '<p style="margin:6px 0" class="sub">Note also that utilisation on <em>one '
       + 'matter</em> is not a person’s utilisation. Somebody at 9% here may be '
-      + 'at 85% across everything they touch. Only the firm-wide view answers '
-      + 'that question, and this page does not pretend to.</p></div>';
+      + 'at 85% across everything they touch. '
+      + '<a href="#" data-mode="person">The by-person view answers that '
+      + 'question &rarr;</a></p></div>';
 
     document.getElementById('body').innerHTML = h;
   }
@@ -305,10 +495,39 @@ Data as at 08 December 2026.</p>
   function render(){ pick(); body(); }
 
   document.addEventListener('click', function(e){
+    var md = e.target.closest('[data-mode]');
+    if(md){ e.preventDefault(); V.mode = md.dataset.mode; render(); return; }
+    /* a named person, straight from the empty state */
+    var pn = e.target.closest('[data-pname]');
+    if(pn){
+      e.preventDefault();
+      V.personText = pn.dataset.pname;
+      V.person = idForName(V.personText);
+      render(); return;
+    }
+    /* back to the matter, from a person's portfolio */
+    var go = e.target.closest('[data-gopid]');
+    if(go){
+      e.preventDefault();
+      V.mode = 'matter'; V.pid = go.dataset.gopid; render(); return;
+    }
     var p = e.target.closest('[data-pid]');
     if(p){ V.pid = p.dataset.pid; render(); return; }
     var dm = e.target.closest('[data-dim]');
     if(dm){ V.dim = dm.dataset.dim; render(); return; }
+  });
+
+  /* 'change', not 'input': no re-render per keystroke, and the datalist fires
+     change on a pick. Only a name actually in the line is committed, so a
+     half-typed string cannot resolve to somebody. */
+  document.addEventListener('change', function(e){
+    if(e.target.id !== 'pq') return;
+    var v = (e.target.value || '').trim();
+    V.personText = v;
+    V.person = idForName(v);
+    render();
+    var el = document.getElementById('pq');
+    if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
   });
   render();
 })();

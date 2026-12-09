@@ -70,8 +70,17 @@ az_hi = sum(a['hi'] for a in M.AZURE)
 admin = M.ADMIN_FTE * M.ADMIN_LOADED
 
 def lic(sc):
-    return sc['n'] * M.PREMIUM_YR if sc['mode'] == 'premium' \
+    base = sc['n'] * M.PREMIUM_YR if sc['mode'] == 'premium' \
            else sc['n'] * M.PAYG_MONTH * M.APPS * 12
+    # 'extra' is a SECOND population on a second licence type in the same
+    # scenario. Omitting it would have understated two rows by six figures.
+    return base + sc.get('extra', 0)
+
+# The stated populations are the spine of the page. If they stop adding up the
+# page is quoting a firm that does not exist.
+if M.FIRM['full'] + M.FIRM['attributed'] != M.FIRM['total']:
+    sys.exit('ERROR: FIRM full + attributed != total. Every figure on the page '
+             'is derived from these three numbers.')
 
 # The pyramid must describe a whole firm, or every seat count below is wrong.
 _ps = sum(r['share'] for r in M.PYRAMID)
@@ -110,21 +119,64 @@ for sc in M.SCENARIOS:
     sc_rows.append(
       '<tr><td><b>%s</b><span>%d %s</span></td>'
       '<td class="bar"><i style="width:%d%%"></i></td>'
-      '<td class="n">%s<span>licences</span></td>'
+      '<td class="n">%s<span>%s</span></td>'
       '<td class="n">%s<span>+ Azure &amp; admin</span></td></tr>'
       '<tr class="why"><td colspan="4">%s</td></tr>'
       % (esc(sc['k']), sc['n'],
          'on Premium' if sc['mode'] == 'premium' else 'active users, metered',
          int(round(l / float(top) * 100)), money(l),
+         'licences, two tiers' if sc.get('extra') else 'licences',
          money(l + az_lo + admin) + '&ndash;' + money(l + az_hi + admin),
          esc(sc['why'])))
 sc_rows = '\n'.join(sc_rows)
+
+# The second thousand. The table this whole page now turns on.
+RULING = {
+  'multiplexing': 'Needs a written multiplexing ruling.',
+  'internal-use': 'Needs a written ruling on internal use.',
+}
+vw_rows = []
+for v in M.VIEWER:
+    cls = 'have' if v['yr'] == 0 else 'add'
+    tot = v['yr'] * M.FIRM['attributed']
+    vw_rows.append(
+      '<tr class="%s"><td><b>%s</b><span>%s</span></td>'
+      '<td class="n">%s<span>per person/yr</span></td>'
+      '<td class="n">%s<span>for %s people</span></td></tr>'
+      '<tr class="why %s"><td colspan="3">%s%s%s</td></tr>'
+      % (cls, esc(v['k']),
+         'nothing to buy' if v['yr'] == 0 else 'a licence per head',
+         'free' if v['yr'] == 0 else money(v['yr']),
+         'nothing' if tot == 0 else money(tot),
+         format(M.FIRM['attributed'], ','),
+         cls, esc(v['why']),
+         ' <b>' + RULING[v['ruling']] + '</b>' if v.get('ruling') else '',
+         ' <i>Reseller must confirm this price.</i>' if v.get('src') == 'LIST-SEARCHED' else ''))
+vw_rows = '\n'.join(vw_rows)
+
+# Dataverse capacity. Only becomes a question at this size, so it gets checked
+# rather than waved at.
+raw7 = M.gb(M.rows_raw_time()) * M.RETAIN_YEARS
+agg7 = M.gb(M.rows_agg_time()) * M.RETAIN_YEARS
+pool = M.FIRM['full'] * M.DV_PER_PREMIUM_GB
+payg_buy = max(0.0, agg7 - M.DV_PAYG_GB)
+payg_buy_cost = payg_buy * M.DV_ADDON_GB_MONTH * 12
 
 az_rows = '\n'.join(
   '<tr><td><b>%s</b><span>%s</span></td><td class="n">%s&ndash;%s</td></tr>'
   % (esc(a['n']), esc(a['b']), money(a['lo']), money(a['hi'])) for a in M.AZURE)
 
 best, worst = min(M.SCENARIOS, key=lic), max(M.SCENARIOS, key=lic)
+
+# The DESIGN case, which is not the cheapest case and must not be presented as
+# it. The cheapest row on the page is an optimistic metering assumption; leading
+# with it would be the same error as quoting a best case as a budget.
+DESIGN_K = 'The stated 1,000 on Premium; the rest are records'
+design = next((x for x in M.SCENARIOS if x['k'] == DESIGN_K), None)
+if design is None:
+    sys.exit('ERROR: the design scenario %r is gone from SCENARIOS. The page '
+             'headlines it, and falling back to the cheapest row would quote '
+             'an optimistic metering assumption as the budget.' % DESIGN_K)
 
 # ---- Claude-assisted build -------------------------------------------------
 days = sum(t['d'] for t in TEAM)
@@ -162,6 +214,27 @@ role_rows = '\n'.join(
 T = io.open(os.path.join(HERE, 'costs.tmpl.html'), encoding='utf-8').read()
 vals = {
   'USERS': format(M.ASSUME['users'], ','),
+  'FULL': format(M.FIRM['full'], ','),
+  'ATTR': format(M.FIRM['attributed'], ','),
+  'TOTAL': format(M.FIRM['total'], ','),
+  'VW_ROWS': vw_rows,
+  'PYR_SEATS': format(M.app_seats(M.FIRM['total']), ','),
+  'PYR_GAP': format(M.FIRM['full'] - M.app_seats(M.FIRM['total']), ','),
+  'PYR_GAP_MONEY': money((M.FIRM['full'] - M.app_seats(M.FIRM['total'])) * M.PREMIUM_YR),
+  'ATTR_IF_PREMIUM': money(M.FIRM['attributed'] * M.PREMIUM_YR),
+  'ATTR_IF_PAYG': money(M.FIRM['attributed'] * 120),
+  'FULL_PREMIUM': money(M.FIRM['full'] * M.PREMIUM_YR),
+  'FULL_PAYG': money(M.FIRM['full'] * M.PAYG_MONTH * M.APPS * 12),
+  'RAW_ROWS': format(M.rows_raw_time(), ','),
+  'AGG_ROWS': format(M.rows_agg_time(), ','),
+  'RAW_7': '%.0f' % raw7,
+  'AGG_7': '%.1f' % agg7,
+  'DV_POOL': '%.0f' % pool,
+  'DV_PAYG': '%.0f' % M.DV_PAYG_GB,
+  'DV_BUY': '%.0f' % payg_buy,
+  'DV_BUY_COST': money(payg_buy_cost),
+  'DV_RATE': money(M.DV_ADDON_GB_MONTH),
+  'RETAIN': str(M.RETAIN_YEARS),
   'PYR_ROWS': pyr_rows,
   'SIZE_ROWS': size_rows,
   'APP_SHARE': str(int(round(M.app_share()*100))),
@@ -179,6 +252,10 @@ vals = {
   'PAYG_MO': money(M.PAYG_MONTH), 'PAYG_YR': money(M.PAYG_MONTH * 12),
   'PBI': money(168),
   'AZ_LO': money(az_lo), 'AZ_HI': money(az_hi), 'ADMIN': money(admin),
+  'DESIGN': esc(design['k']), 'DESIGN_LIC': money(lic(design)),
+  'DESIGN_ALL_LO': money(lic(design) + az_lo + admin),
+  'DESIGN_ALL_HI': money(lic(design) + az_hi + admin),
+  'DESIGN_DELTA': money(lic(worst) - lic(design)),
   'BEST': esc(best['k']), 'BEST_LIC': money(lic(best)),
   'BEST_ALL_LO': money(lic(best) + az_lo + admin), 'BEST_ALL_HI': money(lic(best) + az_hi + admin),
   'WORST': esc(worst['k']), 'WORST_LIC': money(lic(worst)),

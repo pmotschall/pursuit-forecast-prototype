@@ -80,6 +80,18 @@ ASKS = [
    how='A report on User, or sf data query on User.',
    why='Every record has an owner, and a load fails or silently reassigns when the owner does not resolve. Inactive owners are the usual cause.',
    gives='The owner mapping table, and the seat count that decides the licence bill.'),
+ dict(n=16, tier=1, k='The Workday worker extract -- NOT a Salesforce ask',
+   what='Every current and recently-left worker: Workday worker id, name, work email, grade or job '
+        'profile, manager worker id, home cost centre, active flag and leave date. Everyone, not just '
+        'the people who had a Salesforce licence.',
+   how='Workday report, or the existing HR feed if one already lands anywhere. Whoever owns the Workday '
+       'integration can usually produce it in a day; agreeing who may receive it takes longer.',
+   why='About half the firm has never been in Salesforce. They bill most of the hours, and the system '
+       'cannot attribute time, rates, capacity or team membership to a person it does not hold. There is '
+       'no Salesforce export that will produce them, so a plan built only from Salesforce asks is short a '
+       'thousand people and will not be found out until the first time load.',
+   gives='cr_person for the whole firm, the reporting line that scope-by-people walks, and the access '
+         'tier that decides the licence bill.'),
  dict(n=13, tier=3, k='External IDs and integration points',
    what='Any external ID fields, connected apps, API-only users, named credentials, outbound messages, and what systems read or write.',
    how='Setup > Connected Apps, Setup > API usage, plus the external ID flag from ask 2.',
@@ -102,17 +114,34 @@ ASKS = [
 #   cols: (column, required, note)
 # ---------------------------------------------------------------------------
 ENTITIES = [
- dict(order=1, name='users', sf='User', dv='systemuser (+ cr_costcentre link)',
-  note='Loaded first and separately. Nothing else resolves without it. Include inactive users: they own history.',
-  cols=[('sf_id','yes','18-char Salesforce Id. The join key for everything that follows.'),
+ dict(order=1, name='people', sf='User', dv='cr_person (+ systemuser link for the ones who sign in)',
+  note='Loaded first and separately. Nothing else resolves without it. TWO SOURCES, and this is the one '
+       'thing on this page most likely to be missed: Salesforce holds only the people who had a Salesforce '
+       'licence -- about half the firm. The other half, the juniors who bill the hours and must exist so '
+       'time attributes to them, have never been in Salesforce at all. They come from Workday. Export the '
+       'Salesforce half from here, take the rest from the Workday worker extract, and match on email with '
+       'a human reviewing every non-match.',
+  cols=[('sf_id','no','18-char Salesforce Id. The join key for everything that follows -- and BLANK for '
+                      'everybody who comes from Workday rather than Salesforce. Required on a Salesforce '
+                      'row, absent on a Workday row.'),
+        ('workday_ref','yes','The Workday worker id. THE key on cr_person, and the only one every person '
+                             'has. Email changes; this does not.'),
         ('full_name','yes','As displayed.'),
-        ('email','yes','The match key against Entra. A mismatch here is the commonest load failure.'),
-        ('is_active','yes','true/false. Inactive users still own records.'),
-        ('manager_sf_id','no','Builds the reporting hierarchy, which drives the reporting ceiling.'),
-        ('profile','no','Maps toward a Dataverse security role.'),
-        ('role','no','Salesforce role hierarchy position.'),
+        ('email','yes','The match key against Entra, and the only thing joining the two sources. A '
+                       'mismatch here is the commonest load failure.'),
+        ('is_active','yes','true/false. Inactive people still own history and are NOT dropped.'),
+        ('manager_workday_ref','yes','Builds the reporting line, which is what scope-by-people walks. '
+                                     'Keyed on Workday rather than Salesforce because it has to cover '
+                                     'everybody, and the Salesforce hierarchy covers only licence holders.'),
+        ('access_tier','yes','full / record. WHAT THIS PERSON COSTS. The firm states about half the '
+                             'headcount at full. Getting this column wrong in the generous direction is '
+                             'the single most expensive error available in this load.'),
+        ('profile','no','Salesforce profile. Maps toward a Dataverse security role. Blank for Workday rows.'),
+        ('role','no','Salesforce role hierarchy position. Blank for Workday rows.'),
         ('cost_centre_code','no','Whatever field holds it. Often blank, often wrong, always worth seeing.'),
-        ('grade','no','SMD / MD / Director / Manager / Associate / Analyst. Decides who needs a licence.')]),
+        ('grade','yes','SMD / MD / Director / Manager / Associate / Analyst. The cross-check on '
+                       'access_tier: if the two disagree for a whole grade, one of them is wrong and it '
+                       'is worth finding out which before purchase.')]),
  dict(order=2, name='cost-centres', sf='custom object or picklist', dv='cr_costcentre',
   note='May not exist as an object. If it is a picklist on Opportunity, export the value set and say so.',
   cols=[('code','yes','The code finance uses. This is the real key, not a Salesforce Id.'),
@@ -251,6 +280,17 @@ PHASES = [
 ]
 
 TRAPS = [
+ ('Half the firm is not in Salesforce',
+  'The people load has two sources. Salesforce holds the licence holders; Workday holds everybody. Match '
+  'them on work email and have a human look at every non-match, because the mismatches are exactly the '
+  'cases that matter: the secondee, the person who married and changed their name, the contractor whose '
+  'Salesforce user was created by hand. Match on email alone and silently, and the result is duplicate '
+  'people, time attributed to nobody, and a reporting line with holes where the juniors should be.'),
+ ('access_tier set generously because nobody owned the column',
+  'The tier decides who holds a paid licence. Left blank it will be defaulted, and whoever defaults it '
+  'will default it generously, because the cautious-looking choice is to give everybody access. At this '
+  'headcount that default is six figures a year. Name an owner for the column before the extract is '
+  'built, and reconcile it against the actual licence assignments nightly afterwards.'),
  ('15 vs 18 character Ids',
   'Salesforce exports 15-char Ids in some paths and 18 in others, and they are case-sensitive. Mixing them silently fails joins. Normalise to 18 everywhere at extract time.'),
  ('Owners who no longer work here',

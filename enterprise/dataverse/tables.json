@@ -13,9 +13,53 @@
     "  - every synced table carries sourcemodifiedon AND fetchedon. The gap between them",
     "    is the staleness the UI shows the user.",
     "  - money is Money with 2dp, in BOTH project currency and firm reporting currency.",
+    "  - A PERSON COLUMN POINTS AT cr_person; AN ACTOR COLUMN POINTS AT systemuser.",
+    "    A fact about a person -- whose hours, whose rate, whose team membership, who leads",
+    "    what -- must hold for all 2,000 people, including the 1,000 who never sign in, so",
+    "    it points at cr_person. A record of an action taken in the system (cr_setby,",
+    "    cr_approvedby, cr_scoresetby, cr_estimatesetby, cr_lastwrittenby, cr_decidedby,",
+    "    cr_forecastaudit.cr_userid, the draft originator and holder) can only ever be a",
+    "    licensed user, so it stays on systemuser and is the stronger statement for it.",
+    "    cr_screeninsider.cr_userid stays on systemuser too: it grants READ, and granting",
+    "    read to somebody who cannot sign in is meaningless.",
     "  - nothing derivable is stored: no annual goal, no decayed probability, no",
     "    relationship score. Only their inputs."
   ],
+
+  "cr_person": {
+    "description": "EVERY person the firm wants in the system, licensed or not. Added because the firm states 1,000 full users and 1,000 more who must exist so hours and billing attribute to them without ever signing in. Those 1,000 CANNOT be systemuser rows: a systemuser is an access object, created from Entra when somebody is licensed and given a role. Hanging time, rates, capacity and team membership off systemuser would mean a person cannot exist in the system until somebody pays for them, and a leaver loses their name on every row when it is disabled. So: attribution points here, access points at systemuser. Synced from Workday, which is already the firm people master; this table is a projection of it, never a second source of truth.",
+    "primaryName": "cr_displayname",
+    "columns": {
+      "cr_workdayref": "Text(64), unique. The Workday worker id. THE key. Email changes on marriage and on a rebrand; this does not.",
+      "cr_displayname": "Text(160)",
+      "cr_grade": "Choice(SMD, MD, Director, Manager, Associate, Analyst). Current grade. Time entries carry their own grade because people get promoted mid-matter and last quarter must stay reproducible.",
+      "cr_title": "Text(160)",
+      "cr_homecostcentreid": "Lookup(cr_costcentre). Where they sit in the ledger. NOT where their work is: a leader scope follows the reporting line, not this column.",
+      "cr_managerid": "Lookup(cr_person), nullable. The reporting line, for all 2,000. This is what scope-by-people walks, and it is why the line cannot live on systemuser.parentsystemuserid alone: half the firm has no systemuser row.",
+      "cr_accesstier": "Choice(Full user, Viewer, Record only), required. WHAT THIS PERSON COSTS, held as data so the licence bill can be queried rather than estimated. 'Full user' holds a Power Apps Premium entitlement. 'Record only' holds none and cannot sign in; their hours still attribute to them and still reach their leader admin views. 'Viewer' is the tier the firm has not bought: do not set it until the multiplexing ruling is in writing, because it describes a licence nobody has agreed to yet.",
+      "cr_systemuserid": "Lookup(systemuser), NULLABLE AND USUALLY NULL. Present only for the people who sign in. Every row-level-security filter that used to compare cr_userid to currentUser now goes through this column, which is one extra hop on a hot path. See the scaleWarning in security-roles.json: that hop is exactly what has to be benchmarked at 1,000 users.",
+      "cr_isactive": "Boolean. False for leavers. They are NOT deleted and NOT excluded by default: they own history, and dropping them makes last quarter irreproducible.",
+      "cr_lefton": "DateOnly, nullable",
+      "cr_sourcesystem": "Text(32). 'workday'.",
+      "cr_sourceref": "Text(200)",
+      "cr_sourcemodifiedon": "DateTime",
+      "cr_fetchedon": "DateTime"
+    },
+    "alternateKeys": [["cr_workdayref"], ["cr_sourcesystem", "cr_sourceref"]]
+  },
+
+  "cr_reportingline": {
+    "description": "The reporting line WITH DATES. cr_person.cr_managerid is the line as it stands today and is all the app reads today; this table is what makes 'what did my team work on last quarter' answerable against last quarter org chart instead of this one. It was a known defect noted in orgscope.ts: a leader view of a past period silently used the current hierarchy. This table is where the fix goes. The app does not read it yet and will not until Workday history is loaded, so for now the defect is recorded rather than closed.",
+    "primaryName": "cr_key",
+    "columns": {
+      "cr_key": "Text(200), unique. person + manager + from.",
+      "cr_personid": "Lookup(cr_person), required",
+      "cr_managerid": "Lookup(cr_person), required",
+      "cr_from": "DateOnly, required",
+      "cr_to": "DateOnly, nullable for the current line"
+    },
+    "alternateKeys": [["cr_personid", "cr_from"]]
+  },
 
   "cr_costcentre": {
     "description": "A cost centre. The unit revenue is forecast and credited in.",
@@ -27,7 +71,7 @@
       "cr_businessgroup": "Text(120). Groups practices for a group leader.",
       "cr_workdayref": "Text(64). Workday's own id. REQUIRED: the codes differ.",
       "cr_businessunitid": "Lookup(businessunit). Drives the security boundary.",
-      "cr_leaduserid": "Lookup(systemuser)"
+      "cr_leadpersonid": "Lookup(cr_person). A fact about who leads the cost centre, so it survives them losing a licence or leaving."
     },
     "alternateKeys": [["cr_code"], ["cr_workdayref"]]
   },
@@ -102,7 +146,7 @@
       "cr_email": "Text(320), lower-cased. The join key everything else resolves through.",
       "cr_jobtitle": "Text(160)",
       "cr_accountid": "Lookup(cr_account)",
-      "cr_relationshipownerid": "Lookup(systemuser). The one person asked to confirm the score.",
+      "cr_relationshippersonid": "Lookup(cr_person). The one person asked to confirm the score. A fact about the relationship, not an access grant.",
       "cr_scoreoverride": "Integer 0..5, nullable. Null means follow the baseline.",
       "cr_scorereason": "Text(400). Required when the override is set.",
       "cr_scoresetby": "Lookup(systemuser)",
@@ -126,7 +170,7 @@
       "cr_expectedstart": "Text(7). Fiscal period key.",
       "cr_expectedmonths": "Integer",
       "cr_homeroomcostcentreid": "Lookup(cr_costcentre). The originating cost centre.",
-      "cr_liaisonid": "Lookup(systemuser). The one person who answers for the pursuit end to end. Was cr_ownerid; renamed because 'owner' already means which system or person a FIELD belongs to, and because the job is coordination across cost centres that do not report to each other, not possession.",
+      "cr_liaisonid": "Lookup(cr_person). Always a Full user in practice, but held as a person so a pursuit keeps the liaison name after they leave. The one person who answers for the pursuit end to end. Was cr_ownerid; renamed because 'owner' already means which system or person a FIELD belongs to, and because the job is coordination across cost centres that do not report to each other, not possession.",
       "cr_isdraft": "Boolean, default false. True while the judgement fields are unanswered. A draft is excluded from every forecast roll-up, so a half-finished capture cannot quietly inflate a pipeline.",
       "cr_draftoriginatorid": "Lookup(systemuser). Who started it, usually from a phone capture. Kept after promotion, because 'who first heard about this' is a question people ask and nothing else records.",
       "cr_draftwaitingonid": "Lookup(systemuser), nullable. Who the draft is currently with. Reassignable by anyone named on it: the missing numbers usually belong to somebody other than whoever met the client, so handing it on is a normal step and not an escalation.",
@@ -156,7 +200,7 @@
     "description": "Posted time against a matter. The table that makes the revenue layer and the backlog run rate possible without anybody typing a forecast, because it arrives from Workday nightly whether or not the app is opened. NOT the ledger: this is posted time at charge value, which is neither invoiced nor collected nor revenue recognised. Four different numbers get called revenue and every screen must say which one it shows.",
     "columns": {
       "cr_projectid": "Lookup(cr_project), required.",
-      "cr_userid": "Lookup(systemuser), required. Keep even after someone leaves: they own history, and excluding leavers makes last quarter irreproducible.",
+      "cr_personid": "Lookup(cr_person), required. NOT systemuser: most of the hours in this table are billed by people who never sign in, which is the whole reason the person master exists. Keep even after someone leaves: they own history, and excluding leavers makes last quarter irreproducible.",
       "cr_costcentreid": "Lookup(cr_costcentre), required. The stream the time is booked to, NOT where the person sits. A secondee books to the stream they are lent to.",
       "cr_fiscalperiodid": "Lookup(cr_fiscalperiod), required.",
       "cr_grade": "Choice(SMD, MD, Director, Manager, Associate, Analyst). Held ON THE ENTRY, not joined to the person: people are promoted mid-matter and a secondee bills at the grade of the work.",
@@ -164,31 +208,31 @@
       "cr_amount": "Money. Hours at the rate actually billed, which is not necessarily the card rate.",
       "cr_iswrittenoff": "Boolean. Write-offs arrive weeks after the time, so any page over this table must be stamped with its data date or a number will appear to drop later for no visible reason."
     },
-    "alternateKeys": [["cr_projectid", "cr_userid", "cr_costcentreid", "cr_fiscalperiodid"]],
+    "alternateKeys": [["cr_projectid", "cr_personid", "cr_costcentreid", "cr_fiscalperiodid"]],
     "_note": "A candidate for aggregation on ingest -- twelve months of line-level time on a large matter is tens of thousands of rows and no screen needs them individually. Keep the PERSON though: 'who is actually on this' is a question a leader asks constantly and today cannot answer."
   },
 
   "cr_ratecard": {
     "description": "Standard charge rate per person. Effective-dated, because rates change at least annually and people get promoted mid-matter: join a rate to the ENTRY'S period, never to today.",
     "columns": {
-      "cr_userid": "Lookup(systemuser), required.",
+      "cr_personid": "Lookup(cr_person), required. Juniors have card rates and no licence.",
       "cr_standardrate": "Money per hour.",
       "cr_effectivefrom": "DateOnly, required.",
       "cr_effectiveto": "DateOnly, nullable for the current rate."
     },
-    "alternateKeys": [["cr_userid", "cr_effectivefrom"]],
+    "alternateKeys": [["cr_personid", "cr_effectivefrom"]],
     "_note": "Expect gaps. A secondee, a contractor, or somebody whose promotion has not reached the card will have no row, and the calculation must keep them with nulls rather than drop them -- dropping them is how a page stops adding up."
   },
 
   "cr_capacity": {
     "description": "Hours a person was actually available in a period: contracted, less approved leave. The denominator for utilisation, and the reason utilisation is so often wrong.",
     "columns": {
-      "cr_userid": "Lookup(systemuser), required.",
+      "cr_personid": "Lookup(cr_person), required.",
       "cr_fiscalperiodid": "Lookup(cr_fiscalperiod), required.",
       "cr_availablehours": "Decimal(2dp), required.",
       "cr_source": "Choice(Workday contract, Manual override). An override needs a reason and a reviewer; this is exactly where a soft denominator creeps back in."
     },
-    "alternateKeys": [["cr_userid", "cr_fiscalperiodid"]],
+    "alternateKeys": [["cr_personid", "cr_fiscalperiodid"]],
     "_note": "MUST NOT BE DEFAULTED. A missing row means utilisation is unknown for that person and period, and the calculation returns null rather than assuming a standard month. Assuming one overstates utilisation, which is the direction that gets somebody praised for being overworked. Owned by Workday alongside the contract, never hand-maintained in a spreadsheet."
   },
 
@@ -217,13 +261,13 @@
     "description": "Who is on a pursuit and which cost centre they are there for. This table is what makes per-stream editing possible: without it, the only way to let somebody update another cost centre's months is to give them the whole pursuit, which is how a reporting ceiling gets quietly widened. One row per person per cost centre; somebody on two streams gets two rows.",
     "columns": {
       "cr_projectid": "Lookup(cr_project), required, cascade delete.",
-      "cr_userid": "Lookup(systemuser), required.",
+      "cr_personid": "Lookup(cr_person), required. The delivery population here is mostly Record only, and that is correct: being on a matter is not being a user of the system.",
       "cr_costcentreid": "Lookup(cr_costcentre), required. The stream they answer for, NOT the cost centre they sit in. A secondee answers for the stream they are lent to.",
       "cr_role": "Text(80). Free text on purpose: a choice column here becomes a change request every time a practice invents a role.",
       "cr_population": "Choice(Pursuit team, Delivery). THE DISTINCTION THAT MATTERS: a pursuit team is senior and accountable and owns the forecast; the delivery crew bills the hours, never opens a forecasting app and needs no licence. Collapsing the two loses what a group leader is actually asking about, and inflates the seat count badly.",
       "cr_sharepct": "Integer 0..100, nullable. Credit share where the practices have agreed one. Null means not agreed, which is commoner than anyone admits."
     },
-    "alternateKeys": [["cr_projectid", "cr_userid", "cr_costcentreid"]],
+    "alternateKeys": [["cr_projectid", "cr_personid", "cr_costcentreid"]],
     "_note": "The alternate key is all three together, so an upsert on re-sync cannot create a second row for the same person on the same stream."
   },
 
@@ -282,7 +326,7 @@
     "description": "Who was in it, on each side.",
     "columns": {
       "cr_activityid": "Lookup(cr_activity)",
-      "cr_userid": "Lookup(systemuser), nullable. Our side.",
+      "cr_personid": "Lookup(cr_person), nullable. Our side.",
       "cr_contactid": "Lookup(cr_contact), nullable. Their side.",
       "cr_side": "Choice(Ours, Theirs)"
     }
@@ -291,14 +335,14 @@
   "cr_activityrollup": {
     "description": "Twelve-month rolling counts per (our person, their contact). AGGREGATES ONLY: no subjects, no bodies. Consider an elastic table if volume warrants.",
     "columns": {
-      "cr_userid": "Lookup(systemuser)",
+      "cr_personid": "Lookup(cr_person)",
       "cr_contactid": "Lookup(cr_contact)",
       "cr_meetings12m": "Integer",
       "cr_emails12m": "Integer. Two-way exchanges only.",
       "cr_lasttwowayon": "DateOnly, nullable",
       "cr_computedon": "DateTime"
     },
-    "alternateKeys": [["cr_userid", "cr_contactid"]]
+    "alternateKeys": [["cr_personid", "cr_contactid"]]
   },
 
   "cr_campaign": {
@@ -349,7 +393,7 @@
       "cr_externalid": "Text(200)",
       "cr_contactid": "Lookup(cr_contact), nullable",
       "cr_accountid": "Lookup(cr_account), nullable",
-      "cr_userid": "Lookup(systemuser), nullable",
+      "cr_personid": "Lookup(cr_person), nullable",
       "cr_confidence": "Decimal 0..1",
       "cr_state": "Choice(Resolved, Needs review, Rejected)"
     },
@@ -359,7 +403,7 @@
   "cr_leadership": {
     "description": "Who leads what, with dates. Modelled as DATA so an acting leader covering a leave does not need a deployment.",
     "columns": {
-      "cr_userid": "Lookup(systemuser)",
+      "cr_personid": "Lookup(cr_person)",
       "cr_level": "Choice(Practice, Business group, Firm)",
       "cr_scope": "Text(120). Practice or group name; blank at firm level.",
       "cr_from": "DateOnly",

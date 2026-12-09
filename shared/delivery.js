@@ -335,12 +335,105 @@
     return {team:team, crew:crew};
   }
 
+  /* --- the access tier, which is what each person costs -------------------
+     The firm states 1,000 full users and 1,000 people who are in the system so
+     hours and billing attribute to them but who never sign in.
+
+     The COUNT is the firm's. The grade line below is MY inference to reach it:
+     1,000 of 2,000 can only be met by taking the cut below Manager, since SMD
+     through Director is about a quarter of a services pyramid. If the real cut
+     is somewhere else the count moves, which is the question the cost page puts
+     next to the money.
+
+     The demo cast is deliberately senior-heavy -- it exists to exercise liaison
+     and team rules -- so the ratio here is not the firm's ratio. */
+  var FULL_GRADES = {SMD:1, MD:1, Director:1, Manager:1};
+  function tierOf(id){
+    var p = byId(id);
+    if(!p) return null;
+    return FULL_GRADES[p.gr] ? 'full' : 'record';
+  }
+  function tierLabel(t){
+    return t === 'full' ? 'Full user' : t === 'record' ? 'Record only' : 'unknown';
+  }
+  /* Whether this person costs a Power Apps Premium seat. Phrased as a question
+     about the tier rather than the grade, because the tier is the thing that
+     gets reconciled against the licence count. */
+  function needsSeat(id){ return tierOf(id) === 'full'; }
+  function tierCounts(){
+    var out = {full:0, record:0};
+    PEOPLE.forEach(function(p){ var t = tierOf(p.id); if(t) out[t]++; });
+    return out;
+  }
+
+  /* --- one person, across every matter they billed to ---------------------
+     The admin view that makes the record-only tier work: a leader sees these
+     hours, rates and utilisation without the person ever signing in to show
+     them. For most of the firm this page is the only place their work appears.
+
+     SCREENS ARE APPLIED HERE, and they must be. A person total is an
+     arithmetic leak: sum somebody's hours across every matter and a screened
+     one shows up as the difference, which reveals both that it exists and that
+     this person is on it. */
+  function personCard(personId, viewerId){
+    var p = byId(personId);
+    if(!p) return null;
+    var kept = [], withheld = {};
+    TIME.forEach(function(e){
+      if(e.id !== personId) return;
+      if(!maySee(e.p, viewerId)){ withheld[e.p] = screenOf(e.p).reason; return; }
+      kept.push(e);
+    });
+    var wr = SCREEN_POLICY === 'count'
+      ? Object.keys(withheld).map(function(k){ return withheld[k]; }) : [];
+    var anyWithheld = Object.keys(withheld).length > 0;
+
+    var byP = {};
+    kept.forEach(function(e){ (byP[e.p] = byP[e.p] || []).push(e); });
+    var matters = Object.keys(byP).map(function(pid){
+      var t = totals(byP[pid]), ccs = {};
+      byP[pid].forEach(function(e){ ccs[e.cc] = 1; });
+      return {pid:pid, hrs:t.hrs, amt:t.amt, rate:t.rate,
+              ccs:Object.keys(ccs).sort(),
+              kinds:invFor(pid).filter(function(v){ return v.id === personId; })
+                               .map(function(v){ return v.k; }),
+              months:revenueByMonth(byP[pid])};
+    }).sort(function(a,b){ return b.amt - a.amt; });
+
+    var tot = totals(kept);
+    var card = CARD[personId];
+    /* Utilisation is DELIBERATELY NOT STATED when a matter is withheld. The
+       screen removes hours from the numerator and leaves capacity whole in the
+       denominator, so the figure would be understated -- and understated
+       utilisation on a junior is the kind of wrong number that reaches a
+       performance conversation. Same rule as a missing capacity month: say it
+       cannot be stated rather than state it wrongly. */
+    var u = anyWithheld ? null : (utilisation(kept)[0] || null);
+    return {
+      id:personId, nm:p.nm, gr:p.gr, title:p.title, cc:p.cc,
+      active:p.active, mgr:p.mgr,
+      mgrNm: p.mgr ? ((byId(p.mgr) || {}).nm || null) : null,
+      tier:tierOf(personId), tierLabel:tierLabel(tierOf(personId)),
+      needsSeat:needsSeat(personId),
+      hrs:tot.hrs, amt:tot.amt, realised:tot.rate,
+      card: card === undefined ? null : card,
+      gap: (card === undefined || tot.rate === null) ? null : r2(tot.rate - card),
+      months:revenueByMonth(kept),
+      matters:matters,
+      util:u,
+      utilBlockedByScreen:anyWithheld,
+      withheldCount:wr.length, withheldReasons:wr
+    };
+  }
+
   root.DELIVERY = {
     MONTHS:MONTHS, PEOPLE:PEOPLE, INV:INV, TIME:TIME, CARD:CARD, CAP:CAP,
     SCREENS:SCREENS, SCREEN_POLICY:SCREEN_POLICY,
     byId:byId, reportsOf:reportsOf, maySee:maySee, projectsForPeople:projectsForPeople,
     clearScopeCache:clearScopeCache, invFor:invFor,
     timeFor:timeFor, totals:totals, revenueBy:revenueBy, revenueByMonth:revenueByMonth,
-    rateGaps:rateGaps, utilisation:utilisation, populations:populations
+    rateGaps:rateGaps, utilisation:utilisation, populations:populations,
+    tierOf:tierOf, tierLabel:tierLabel, needsSeat:needsSeat,
+    tierCounts:tierCounts, personCard:personCard
   };
 })(typeof window !== 'undefined' ? window : globalThis);

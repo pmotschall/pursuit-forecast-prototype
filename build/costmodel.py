@@ -11,18 +11,28 @@ defers to the pricing pages, the figure is from the pricing pages via search and
 is marked LIST-SEARCHED, meaning a reseller must confirm it.
 """
 
-# --- firm size, which is the number everything else hangs off ----------------
-# CORRECTED 2026-12-08. This model assumed 250 people. The firm has hundreds,
-# and at that size the correction is not a tweak: the SENIOR population alone --
-# the people who would actually hold an app licence -- is larger than the whole
-# headcount this page used to assume.
+# --- the firm, as stated -----------------------------------------------------
+# GIVEN by the project sponsor 2026-12-09. These are not derived and not my
+# assumption; they replace the headcount sweep an earlier version of this page
+# used because it had no real figure to work from.
 #
-# So headcount is no longer hard-coded. The page shows a row per plausible firm
-# size and the reader finds their own. A single invented number would be wrong
-# for everybody while looking authoritative.
+#   1,000 full users        sign in, forecast, edit a stream, run the pipeline
+#   1,000 attributed people in the system so hours and billing land against
+#                           them, but they do not use it. Junior staff on
+#                           matters. The admin side shows their hours; they do
+#                           not open the app to see them.
+#
+# The two populations price COMPLETELY differently, and the second one is where
+# the expensive mistake lives. See VIEWER below.
+FIRM = dict(full=1000, attributed=1000)
+FIRM['total'] = FIRM['full'] + FIRM['attributed']
 
 # A professional-services pyramid. Proportions, not counts.
 # Asserted to sum to 1.00 in make-costs.py so it cannot drift.
+#
+# This is NO LONGER the source of the seat count -- the firm stated that. It is
+# kept as a CROSS-CHECK, because the gap between what grade mix predicts and
+# what the firm stated is worth money and is a question somebody should answer.
 PYRAMID = [
     dict(g='SMD',       share=0.04, app=True,
          why='Senior managing directors. Liaison on their own pursuits and on '
@@ -35,7 +45,9 @@ PYRAMID = [
              'excluding them understates the bill and that is the worse error.'),
     dict(g='Manager',   share=0.20, app=False,
          why='Managers. They bill hours, and their time reaches the forecast '
-             'through Workday nightly. They do not forecast. No seat.'),
+             'through Workday nightly. Grade mix says no seat -- but the stated '
+             '1,000 can only be reached by including them, so this row is the '
+             'one the firm and the pyramid disagree about.'),
     dict(g='Associate', share=0.30, app=False, why='Associates. Delivery crew. No seat.'),
     dict(g='Analyst',   share=0.27, app=False, why='Analysts. Delivery crew. No seat.'),
 ]
@@ -44,21 +56,81 @@ PYRAMID = [
 # the administrators who keep it alive. Easy to forget, and a real line.
 OPS_SHARE = 0.035
 
-# "Hundreds" spans an order of magnitude in cost, so show the span.
-SIZES = [400, 800, 1600]
-
 def app_share():
-    """Share of headcount needing a Power Apps Premium seat."""
+    """Share of headcount that grade mix says needs a write seat."""
     return sum(r['share'] for r in PYRAMID if r['app']) + OPS_SHARE
 
 def app_seats(h):   return int(round(h * app_share()))
 def crew_seats(h):  return h - app_seats(h)
 
 ASSUME = {
-    'users': SIZES[1],       # the middle size, where one number is needed
+    'users': FIRM['total'],
     'e5': True,
     'pbi_in_e5': True,
 }
+
+# Kept so a reader can see the shape of the bill either side of the real firm.
+SIZES = [1000, FIRM['total'], 3000]
+
+# --- the second thousand, which is the decisive question ---------------------
+# "They only view data" is not a cheap sentence in Power Platform. There is NO
+# read-only Power Apps licence: opening an app over custom Dataverse tables
+# costs the same whether you type in it or stare at it. So each way of serving
+# the attributed population has a different price, and two of them are free.
+#
+# yr = annual cost PER PERSON in that population.
+VIEWER = [
+  dict(k='Records only, never sign in', yr=0, ruling=None,
+       why='They are rows, not users. Time arrives from Workday under a service '
+           'principal and attributes to their person record. Their leaders see '
+           'their hours on the admin side. They never open anything. This is '
+           'the design, and it costs nothing.'),
+  dict(k='Their own hours, in Workday', yr=0, ruling=None,
+       why='Workday already holds every hour they booked, already licenses them '
+           'for self-service, and is already where they enter it. Rebuilding '
+           'that view inside this system is the most expensive way to show '
+           'somebody a number they can already see.'),
+  dict(k='Power BI report, Dataverse-sourced', yr=0, ruling='multiplexing',
+       why='Power BI Pro is inside E5, so the licence is already paid for. '
+           'Whether a report over Dataverse-sourced data needs a Power Apps '
+           'entitlement as well is the multiplexing question, and it is worth '
+           'more than everything else on this page put together.'),
+  dict(k='Power BI Pro, standalone', yr=168, ruling=None,
+       why='Only bites for anyone sitting on E3 rather than E5. Same '
+           'multiplexing question applies on top.', src='LIST-SEARCHED'),
+  dict(k='Power Pages authenticated user', yr=24, ruling='internal-use',
+       why='Capacity-priced at roughly $200 per 100 authenticated users a '
+           'month, which is a tenth of a Premium seat. Whether employees may '
+           'be licensed this way rather than as app users is the deciding '
+           'clause and needs a written answer.', src='LIST-SEARCHED'),
+  dict(k='Power Apps pay-as-you-go', yr=120, ruling=None,
+       why='Metered, and only in a month they actually open it. Honest but '
+           'still real money at this population size.'),
+  dict(k='Power Apps Premium', yr=240, ruling=None,
+       why='What gets quoted if nobody separates the two populations. A seat '
+           'for every junior on every matter, to look at a number Workday '
+           'already shows them.'),
+]
+
+# --- Dataverse capacity, which only becomes a question at this size ----------
+# At 1,000 Premium licences the tenant pool is generous; metered instead of
+# licensed, it is not. Worth checking rather than assuming either way.
+DV_PER_PREMIUM_GB = 0.25      # database capacity accrued per Premium licence
+DV_PAYG_GB        = 1.0       # one-time, per pay-as-you-go environment
+DV_ADDON_GB_MONTH = 40        # LIST-SEARCHED
+RETAIN_YEARS      = 7         # the retention Legal will ask for
+
+# ROW_KB is MY ESTIMATE, not a measurement: a Dataverse row with its indexes and
+# audit, order of magnitude. Flagged because the capacity conclusion rests on it.
+ROW_KB = 2
+def rows_raw_time():
+    """Every time line, as Workday posts them."""
+    return FIRM['total'] * 220 * 2          # people x working days x lines a day
+def rows_agg_time():
+    """Person x matter x month, which is all the forecast and the revenue layer
+    ever ask for."""
+    return FIRM['total'] * 3 * 12           # people x matters each x months
+def gb(rows):  return rows * ROW_KB / 1048576.0
 
 # --- per-seat lines, annual, per user ----------------------------------------
 # status: 'have'  already paid for under the existing M365 estate
@@ -119,34 +191,50 @@ PREMIUM_YR = 240          # Power Apps Premium, per user per year
 PAYG_MONTH = 10           # per ACTIVE user, per app, per month (licensing guide)
 APPS = 1                  # this is one app, which is what makes pay-as-you-go win
 
-_H = ASSUME['users']
-_APP = app_seats(_H)
-_OPS = int(round(_H * OPS_SHARE))
+_H    = FIRM['total']
+_FULL = FIRM['full']
+_ATTR = FIRM['attributed']
+_PYR  = app_seats(_H)        # what grade mix predicts, for the cross-check
 SCENARIOS = [
   dict(k='Everyone on Premium', n=_H, mode='premium',
-       why='The naive reading: a Power Apps Premium seat for all %d. This is '
-           'what a reseller quotes if nobody asks the questions below, and at '
-           'this headcount it is the largest number on the page by far.' % _H),
-  dict(k='Senior population only; the crew reach it through Workday', n=_APP, mode='premium',
-       why='A seat for the %d people who actually forecast -- SMD, MD, Director, '
-           'and about %d in pricing, BD and finance -- and nothing for the %d '
-           'who bill the hours. Their time still reaches the forecast nightly '
-           'through Workday. This is the design, not an economy.'
-           % (_APP, _OPS, crew_seats(_H))),
-  dict(k='Senior population, everyone else reads in Power BI', n=_APP, mode='premium',
-       why='The same seats, plus the open question: can the %d without a seat '
-           'read the same figures in Power BI, which E5 already pays for? That '
-           'turns on the multiplexing ruling, and at this headcount nothing '
-           'else on this page is worth as much.' % crew_seats(_H)),
-  dict(k='Senior population on pay-as-you-go', n=_APP, mode='payg',
-       why='Same tiering, metered. One app, so $10 per active user per month is '
-           'half the Premium price, and a month in which somebody does not open '
-           'the app is not billed. The saving is large; the variability is why '
-           'finance may still refuse it.'),
-  dict(k='Pay-as-you-go, only the regular forecasters active', n=int(round(_APP*0.45)), mode='payg',
-       why='The optimistic metered case: under half the senior population opens '
-           'the app in a given month, because many sit on the pursuit team of a '
-           'matter somebody else is actively forecasting.'),
+       why='The naive reading: a Power Apps Premium seat for all %s people, '
+           'including the %s who were never going to sign in. This is what a '
+           'reseller quotes if nobody separates the two populations, and it is '
+           'the largest number on the page by a wide margin.'
+           % (format(_H, ','), format(_ATTR, ','))),
+  dict(k='Both populations get in, juniors metered', n=_FULL, mode='premium',
+       extra=_ATTR * 120,
+       why='Premium for the %s full users, pay-as-you-go for the %s juniors so '
+           'they can look at their own hours. Cheaper than licensing everybody '
+           'and still paying six figures to duplicate a Workday screen.'
+           % (format(_FULL, ','), format(_ATTR, ','))),
+  dict(k='The stated 1,000 on Premium; the rest are records', n=_FULL, mode='premium',
+       why='A seat for each of the %s full users. The other %s are person '
+           'records: their hours arrive from Workday, attribute to them, and '
+           'show on the admin side without them ever opening the app. This is '
+           'the design as stated.' % (format(_FULL, ','), format(_ATTR, ','))),
+  dict(k='Stated 1,000, split by who actually writes', n=_FULL // 2, mode='premium',
+       extra=(_FULL // 2) * 120,
+       why='Same %s people in, but Premium only for the half who edit a '
+           'forecast and metering for the half who read one. Needs the app '
+           'split so a read-only session cannot write, which is real build '
+           'work rather than a purchasing decision.' % format(_FULL, ',')),
+  dict(k='The stated 1,000, all metered', n=_FULL, mode='payg',
+       why='One app, so $%d per active user a month against $%d for Premium. '
+           'Half price, and a month nobody opens it is not billed. Finance '
+           'usually objects to the variability rather than the total.'
+           % (PAYG_MONTH, PREMIUM_YR / 12)),
+  dict(k='Metered, and only the regular forecasters active', n=int(round(_FULL * 0.45)), mode='payg',
+       why='The optimistic metered case: under half the %s open it in a given '
+           'month, because many sit on the pursuit team of a matter somebody '
+           'else is actively forecasting. Worth modelling, not worth budgeting.'
+           % format(_FULL, ',')),
+  dict(k='Grade mix only, as the pyramid predicts', n=_PYR, mode='premium',
+       why='THE CROSS-CHECK, not a proposal. Grade mix says %d people forecast '
+           '-- SMD, MD, Director and ops. The firm stated %s. The %d-seat gap '
+           'is Managers, and it is worth asking whether they need to write a '
+           'forecast or only read one, because the answer is money.'
+           % (_PYR, format(_FULL, ','), _FULL - _PYR)),
 ]
 
 # --- the admin, which is the real recurring cost -----------------------------

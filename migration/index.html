@@ -95,7 +95,7 @@ sf sobject list --sobject all &gt; objects.txt</code></pre>
 need a report or a query, and field usage needs Field Trip from AppExchange,
 which is free. Commit the XML to a repository before anybody starts reading it:
 the structure will change under you otherwise, and you want the diff.</p>
-<h2><span class="n">The asks</span>Fifteen things, in the order they matter</h2>
+<h2><span class="n">The asks</span>16 things, in the order they matter</h2>
 <div class="ask t1">
 <h3>1. Object inventory with record counts<span class="tag tier1">blocks everything</span></h3>
 <p>Every standard and custom object in use, API name and label, plus how many records each holds and when it was last modified.</p>
@@ -125,6 +125,12 @@ the structure will change under you otherwise, and you want the diff.</p>
 <p>Every lookup and master-detail, with parent and child, required or optional, and cascade behaviour. A Schema Builder screenshot is a fine supplement.</p>
 <span class="lbl">How to get it</span><p class="sub">Derived from ask 2, or Setup &gt; Schema Builder.</p>
 <span class="lbl">What it unblocks</span><p class="sub">Load order falls out of this, and getting it wrong means a load that half-succeeds and leaves orphans.</p>
+</div>
+<div class="ask t1">
+<h3>16. The Workday worker extract -- NOT a Salesforce ask<span class="tag tier1">blocks everything</span></h3>
+<p>Every current and recently-left worker: Workday worker id, name, work email, grade or job profile, manager worker id, home cost centre, active flag and leave date. Everyone, not just the people who had a Salesforce licence.</p>
+<span class="lbl">How to get it</span><p class="sub">Workday report, or the existing HR feed if one already lands anywhere. Whoever owns the Workday integration can usually produce it in a day; agreeing who may receive it takes longer.</p>
+<span class="lbl">What it unblocks</span><p class="sub">About half the firm has never been in Salesforce. They bill most of the hours, and the system cannot attribute time, rates, capacity or team membership to a person it does not hold. There is no Salesforce export that will produce them, so a plan built only from Salesforce asks is short a thousand people and will not be found out until the first time load.</p>
 </div>
 <div class="ask t2">
 <h3>6. Record types and page layouts<span class="tag tier2">before mapping</span></h3>
@@ -191,19 +197,21 @@ the structure will change under you otherwise, and you want the diff.</p>
 <code>migration/load-spec/</code>, generated from the same source as this page.
 Order matters: a lookup cannot resolve before its target exists, and a load that
 half-succeeds leaves orphans that are harder to find than a clean failure.</p>
-<h3>1. users.csv</h3>
-<p class="sub"><code>User</code> &rarr; <code>systemuser (+ cr_costcentre link)</code></p>
-<p class="sub">Loaded first and separately. Nothing else resolves without it. Include inactive users: they own history.</p>
+<h3>1. people.csv</h3>
+<p class="sub"><code>User</code> &rarr; <code>cr_person (+ systemuser link for the ones who sign in)</code></p>
+<p class="sub">Loaded first and separately. Nothing else resolves without it. TWO SOURCES, and this is the one thing on this page most likely to be missed: Salesforce holds only the people who had a Salesforce licence -- about half the firm. The other half, the juniors who bill the hours and must exist so time attributes to them, have never been in Salesforce at all. They come from Workday. Export the Salesforce half from here, take the rest from the Workday worker extract, and match on email with a human reviewing every non-match.</p>
 <table><tr><th>Column</th><th>Keep</th><th>Note</th></tr>
-<tr><td class="c">sf_id</td><td class="req">yes</td><td class="sub">18-char Salesforce Id. The join key for everything that follows.</td></tr>
+<tr><td class="c">sf_id</td><td class="opt">no</td><td class="sub">18-char Salesforce Id. The join key for everything that follows -- and BLANK for everybody who comes from Workday rather than Salesforce. Required on a Salesforce row, absent on a Workday row.</td></tr>
+<tr><td class="c">workday_ref</td><td class="req">yes</td><td class="sub">The Workday worker id. THE key on cr_person, and the only one every person has. Email changes; this does not.</td></tr>
 <tr><td class="c">full_name</td><td class="req">yes</td><td class="sub">As displayed.</td></tr>
-<tr><td class="c">email</td><td class="req">yes</td><td class="sub">The match key against Entra. A mismatch here is the commonest load failure.</td></tr>
-<tr><td class="c">is_active</td><td class="req">yes</td><td class="sub">true/false. Inactive users still own records.</td></tr>
-<tr><td class="c">manager_sf_id</td><td class="opt">no</td><td class="sub">Builds the reporting hierarchy, which drives the reporting ceiling.</td></tr>
-<tr><td class="c">profile</td><td class="opt">no</td><td class="sub">Maps toward a Dataverse security role.</td></tr>
-<tr><td class="c">role</td><td class="opt">no</td><td class="sub">Salesforce role hierarchy position.</td></tr>
+<tr><td class="c">email</td><td class="req">yes</td><td class="sub">The match key against Entra, and the only thing joining the two sources. A mismatch here is the commonest load failure.</td></tr>
+<tr><td class="c">is_active</td><td class="req">yes</td><td class="sub">true/false. Inactive people still own history and are NOT dropped.</td></tr>
+<tr><td class="c">manager_workday_ref</td><td class="req">yes</td><td class="sub">Builds the reporting line, which is what scope-by-people walks. Keyed on Workday rather than Salesforce because it has to cover everybody, and the Salesforce hierarchy covers only licence holders.</td></tr>
+<tr><td class="c">access_tier</td><td class="req">yes</td><td class="sub">full / record. WHAT THIS PERSON COSTS. The firm states about half the headcount at full. Getting this column wrong in the generous direction is the single most expensive error available in this load.</td></tr>
+<tr><td class="c">profile</td><td class="opt">no</td><td class="sub">Salesforce profile. Maps toward a Dataverse security role. Blank for Workday rows.</td></tr>
+<tr><td class="c">role</td><td class="opt">no</td><td class="sub">Salesforce role hierarchy position. Blank for Workday rows.</td></tr>
 <tr><td class="c">cost_centre_code</td><td class="opt">no</td><td class="sub">Whatever field holds it. Often blank, often wrong, always worth seeing.</td></tr>
-<tr><td class="c">grade</td><td class="opt">no</td><td class="sub">SMD / MD / Director / Manager / Associate / Analyst. Decides who needs a licence.</td></tr>
+<tr><td class="c">grade</td><td class="req">yes</td><td class="sub">SMD / MD / Director / Manager / Associate / Analyst. The cross-check on access_tier: if the two disagree for a whole grade, one of them is wrong and it is worth finding out which before purchase.</td></tr>
 </table>
 <h3>2. cost-centres.csv</h3>
 <p class="sub"><code>custom object or picklist</code> &rarr; <code>cr_costcentre</code></p>
@@ -344,6 +352,8 @@ taken seriously; phase 2 is where the schedule is actually decided.</p>
 </ol>
 <h2><span class="n">Traps</span>Seven we would rather hit now</h2>
 <table><tr><th>Trap</th><th>Why it bites</th></tr>
+<tr><td><b>Half the firm is not in Salesforce</b></td><td class="sub">The people load has two sources. Salesforce holds the licence holders; Workday holds everybody. Match them on work email and have a human look at every non-match, because the mismatches are exactly the cases that matter: the secondee, the person who married and changed their name, the contractor whose Salesforce user was created by hand. Match on email alone and silently, and the result is duplicate people, time attributed to nobody, and a reporting line with holes where the juniors should be.</td></tr>
+<tr><td><b>access_tier set generously because nobody owned the column</b></td><td class="sub">The tier decides who holds a paid licence. Left blank it will be defaulted, and whoever defaults it will default it generously, because the cautious-looking choice is to give everybody access. At this headcount that default is six figures a year. Name an owner for the column before the extract is built, and reconcile it against the actual licence assignments nightly afterwards.</td></tr>
 <tr><td><b>15 vs 18 character Ids</b></td><td class="sub">Salesforce exports 15-char Ids in some paths and 18 in others, and they are case-sensitive. Mixing them silently fails joins. Normalise to 18 everywhere at extract time.</td></tr>
 <tr><td><b>Owners who no longer work here</b></td><td class="sub">Every record has an owner and a load either fails or quietly reassigns when it does not resolve. Decide the rule before loading: usually the practice lead inherits.</td></tr>
 <tr><td><b>Target validation rejecting historical data</b></td><td class="sub">Data valid when entered often breaks a rule added later. Load with validation relaxed, then audit what would fail, rather than loading nothing.</td></tr>
@@ -361,5 +371,5 @@ runs on, and no metadata retrieve will ever find it.</p>
 <p style="margin-bottom:0">It is the most useful artefact in this exercise,
 because it is a specification written by the people who need the thing. Ask for
 it by name in phase 0.</p></div>
-<p class="foot">Generated by <code>build/make-migration.py</code> from <code>build/migrationspec.py</code> &mdash; 15 asks, 8 load files, 73 columns, 8 phases. Edit the spec, not this page.</p>
+<p class="foot">Generated by <code>build/make-migration.py</code> from <code>build/migrationspec.py</code> &mdash; 16 asks, 8 load files, 75 columns, 8 phases. Edit the spec, not this page.</p>
 </div></body></html>

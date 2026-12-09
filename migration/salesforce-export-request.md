@@ -65,6 +65,14 @@ a query, and ask 3 needs Field Trip from AppExchange, which is free.
 
 **Why we need it:** Load order falls out of this, and getting it wrong means a load that half-succeeds and leaves orphans.
 
+### 16. The Workday worker extract -- NOT a Salesforce ask
+
+**What:** Every current and recently-left worker: Workday worker id, name, work email, grade or job profile, manager worker id, home cost centre, active flag and leave date. Everyone, not just the people who had a Salesforce licence.
+
+**How:** Workday report, or the existing HR feed if one already lands anywhere. Whoever owns the Workday integration can usually produce it in a day; agreeing who may receive it takes longer.
+
+**Why we need it:** About half the firm has never been in Salesforce. They bill most of the hours, and the system cannot attribute time, rates, capacity or team membership to a person it does not hold. There is no Salesforce export that will produce them, so a plan built only from Salesforce asks is short a thousand people and will not be found out until the first time load.
+
 
 ## Tier 2 -- needed before mapping
 
@@ -162,6 +170,8 @@ directly.
 
 ## Traps we would rather hit now than in week eight
 
+- **Half the firm is not in Salesforce.** The people load has two sources. Salesforce holds the licence holders; Workday holds everybody. Match them on work email and have a human look at every non-match, because the mismatches are exactly the cases that matter: the secondee, the person who married and changed their name, the contractor whose Salesforce user was created by hand. Match on email alone and silently, and the result is duplicate people, time attributed to nobody, and a reporting line with holes where the juniors should be.
+- **access_tier set generously because nobody owned the column.** The tier decides who holds a paid licence. Left blank it will be defaulted, and whoever defaults it will default it generously, because the cautious-looking choice is to give everybody access. At this headcount that default is six figures a year. Name an owner for the column before the extract is built, and reconcile it against the actual licence assignments nightly afterwards.
 - **15 vs 18 character Ids.** Salesforce exports 15-char Ids in some paths and 18 in others, and they are case-sensitive. Mixing them silently fails joins. Normalise to 18 everywhere at extract time.
 - **Owners who no longer work here.** Every record has an owner and a load either fails or quietly reassigns when it does not resolve. Decide the rule before loading: usually the practice lead inherits.
 - **Target validation rejecting historical data.** Data valid when entered often breaks a rule added later. Load with validation relaxed, then audit what would fail, rather than loading nothing.

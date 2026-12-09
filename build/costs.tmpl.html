@@ -78,20 +78,65 @@ code{font:500 12.5px var(--mono)}
   Power BI, so the only question worth asking is <b>what has to be added</b>.
   Every line below says whether you are already paying for it.</p>
 
-  <p class="sub"><b>Firm size drives everything here, so it is not assumed.</b>
-  An earlier version of this page put the firm at 250 people, which was simply
-  wrong: at a few hundred staff the <em>senior</em> population alone &mdash; the
-  people who would hold a licence &mdash; is larger than that. Rather than pick
-  a new number and look authoritative about it, the page is worked at
-  {{SIZE_LO}}, {{USERS}} and {{SIZE_HI}} staff. Find your row.</p>
+  <p class="sub"><b>Two populations, and they price nothing like each other.</b>
+  The firm states <b>{{FULL}} full users</b> who sign in, forecast and edit a
+  stream, and <b>{{ATTR}} more people</b> who need to be in the system so hours
+  and billing attribute to them but who do not use it &mdash; junior staff on
+  matters, whose time the admin side reports. {{TOTAL}} people in all.</p>
 
-  <h2>Who actually needs a seat</h2>
-  <p>Roughly <b>{{APP_SHARE}}% of headcount</b>, and the split is not about
-  seniority for its own sake. A pursuit team is senior and forecasts; the
-  delivery crew bills hours, and their time reaches the forecast nightly through
-  Workday without anybody opening an app. At {{USERS}} staff that is
-  <b>{{APP_SEATS}} seats</b> against <b>{{CREW_SEATS}} people who need
-  none</b>.</p>
+  <p class="sub">An earlier version of this page swept a range of firm sizes
+  because it had no real figure. It now has one, so the range is gone. What
+  replaced it as the open question is <b>how the second {{ATTR}} are served</b>,
+  because &ldquo;they only look at it&rdquo; is not a cheap sentence in Power
+  Platform.</p>
+
+  <div class="tiles">
+    <div class="tile key"><p class="lb">{{FULL}} full users</p>
+      <p class="fig">{{FULL_PREMIUM}}<small>a year on Power Apps Premium at
+      {{PREMIUM_MO}}/user/month, or {{FULL_PAYG}} metered. This part is not
+      really in dispute.</small></p></div>
+    <div class="tile"><p class="lb">{{ATTR}} attributed people</p>
+      <p class="fig">free &rarr; {{ATTR_IF_PREMIUM}}<small>Nothing if they stay
+      person records. {{ATTR_IF_PREMIUM}} a year if somebody gives each of them
+      a seat to read a number Workday already shows them.</small></p></div>
+    <div class="tile"><p class="lb">Cheapest on the page</p>
+      <p class="fig">{{BEST_LIC}}<small>{{BEST}}. An optimistic metering
+      assumption, shown because it is real and <em>not</em> offered as the
+      budget.</small></p></div>
+  </div>
+
+  <h2>The second thousand</h2>
+  <p>There is <b>no read-only Power Apps licence</b>. Opening an app built on
+  custom Dataverse tables costs the same whether you type in it or stare at it,
+  so &ldquo;view only&rdquo; buys nothing by itself. What it does buy is a
+  choice of route, and two of the routes are free.</p>
+  <table>
+    <tr><th>How the {{ATTR}} are served</th><th class="n">Each</th>
+      <th class="n">All of them</th></tr>
+    {{VW_ROWS}}
+  </table>
+  <p class="sub"><b>The recommendation is the first row.</b> Their hours arrive
+  from Workday under a service principal and attribute to their person record.
+  Their leaders see those hours on the admin side, by person and by matter,
+  without the junior ever opening anything. They see their own hours in Workday,
+  which already has them, already licenses them, and is already where they typed
+  them in. Rebuilding that view here is the most expensive way to show somebody
+  a number they can already see.</p>
+  <p class="note">This is why the people tables are keyed on a firm-owned person
+  record rather than on a Dataverse user. Attribution is a fact about work;
+  sign-in is a fact about licensing. Tie them together and a licence change
+  rewrites history, a leaver&rsquo;s matters lose their names, and the
+  {{ATTR}} cannot exist in the system at all without being paid for.</p>
+
+  <h2>Cross-check: who grade mix says needs a seat</h2>
+  <p>Grade mix predicts <b>{{PYR_SEATS}} seats</b> at {{TOTAL}} staff &mdash;
+  about {{APP_SHARE}}% of headcount &mdash; against the <b>{{FULL}}</b> the firm
+  stated. The {{PYR_GAP}}-seat gap is almost exactly the Manager population, and
+  it is worth <b>{{PYR_GAP_MONEY}} a year</b>.</p>
+  <p class="sub">That does not make either number wrong. It makes one question
+  worth asking before purchase: do Managers need to <em>write</em> a forecast,
+  or to <em>read</em> one? If it is reading, they are a cheaper tier, and the
+  answer is {{PYR_GAP_MONEY}} a year either way.</p>
   <table class="t">
     <thead><tr><th>Grade</th><th class="n">Share</th><th class="n">People</th>
       <th>Licence</th></tr></thead>
@@ -102,30 +147,54 @@ code{font:500 12.5px var(--mono)}
   the bill, and of the two possible errors that is the worse one to make in
   front of a finance committee.</p>
 
-  <h2>What it costs against firm size</h2>
+  <h2>Does the database hold it</h2>
+  <p>At this headcount Dataverse capacity stops being a footnote, so it is
+  worked rather than waved at. {{TOTAL}} people booking time produce roughly
+  <b>{{RAW_ROWS}} time lines a year</b>. Rolled to person &times; matter &times;
+  month &mdash; all the forecast and the revenue layer ever ask for &mdash; that
+  is <b>{{AGG_ROWS}} rows</b>, about fourteen times less.</p>
   <table class="t">
-    <thead><tr><th>Headcount</th><th class="n">Seats</th><th class="n">No seat</th>
-      <th class="n">Premium</th><th class="n">Pay-as-you-go</th></tr></thead>
-    <tbody>{{SIZE_ROWS}}</tbody>
+    <thead><tr><th>Over {{RETAIN}} years</th><th class="n">Database</th>
+      <th>Against the pool</th></tr></thead>
+    <tbody>
+      <tr><td><b>Raw time lines</b><span>every line as Workday posts it</span></td>
+        <td class="n">{{RAW_7}} GB</td>
+        <td class="have">fits, on licences</td></tr>
+      <tr><td><b>Rolled to person &times; matter &times; month</b><span>the design</span></td>
+        <td class="n">{{AGG_7}} GB</td>
+        <td class="have">fits either way</td></tr>
+      <tr><td><b>Pool from {{FULL}} Premium licences</b><span>250 MB accrued each</span></td>
+        <td class="n">{{DV_POOL}} GB</td>
+        <td class="have">not the constraint</td></tr>
+      <tr><td><b>Pool on pay-as-you-go</b><span>{{DV_PAYG}} GB one-time, per environment</span></td>
+        <td class="n">{{DV_PAYG}} GB</td>
+        <td class="add">buy about {{DV_BUY}} GB</td></tr>
+    </tbody>
   </table>
-  <p class="sub">So the licence line runs from {{LIC_LO}} to {{LIC_HI}} a year
-  across that range &mdash; against {{NAIVE_HI}} if somebody licenses the whole
-  firm at {{SIZE_HI}} staff because nobody asked which population forecasts.
-  That difference is the single largest number this page contains, and it is a
-  question about who uses the thing rather than a negotiation about price.</p>
+  <p class="sub">So capacity is not the binding constraint, which is worth
+  saying plainly rather than implying a risk that is not there. The one real
+  consequence: metering instead of licensing gives up the accrued pool, so
+  roughly {{DV_BUY}} GB has to be bought at {{DV_RATE}}/GB/month, about
+  {{DV_BUY_COST}} a year. Metering still wins by a wide margin.</p>
+  <p class="note">The row estimate behind this is mine, not a measurement:
+  {{RAW_ROWS}} lines a year assumes two bookings per person per working day, and
+  2 KB a row with indexes and audit. Order of magnitude, not a number to put in
+  a contract. The conclusion survives being wrong by a factor of ten in either
+  direction, which is why it is quoted at all.</p>
 
   <div class="tiles">
     <div class="tile key"><p class="lb">The only per-seat addition</p>
       <p class="fig">{{PREMIUM_YR}}<small>per user per year &mdash; Power Apps
       Premium at {{PREMIUM_MO}}/month. Everything else on the list is either
       inside E5 already or not needed.</small></p></div>
-    <div class="tile"><p class="lb">Likely additional, per year</p>
-      <p class="fig">{{BEST_ALL_LO}}&ndash;{{BEST_ALL_HI}}<small>Metered licences
-      for the people who actually type, plus Azure and half an administrator.</small></p></div>
+    <div class="tile"><p class="lb">The design, per year</p>
+      <p class="fig">{{DESIGN_ALL_LO}}&ndash;{{DESIGN_ALL_HI}}<small>Premium for
+      the {{FULL}} full users, nothing for the {{ATTR}}, plus Azure and half an
+      administrator. This is the number to budget.</small></p></div>
     <div class="tile"><p class="lb">If nobody asks the question</p>
       <p class="fig">{{WORST_ALL_LO}}&ndash;{{WORST_ALL_HI}}<small>All {{USERS}}
-      users on Premium. The gap between this and the figure beside it is
-      {{DELTA}} a year of licences.</small></p></div>
+      people on Premium. {{DESIGN_DELTA}} a year of licences more than the
+      design, for no additional capability.</small></p></div>
   </div>
 
   <h2>Per-seat line items</h2>
@@ -150,10 +219,16 @@ code{font:500 12.5px var(--mono)}
   <h2>Getting it down</h2>
 
   <h3>1. Separate the people who type from the people who read</h3>
-  <p>Most of the {{USERS}} never enter a forecast &mdash; they look at one. If
+  <p>Half the firm never enters a forecast &mdash; at most they look at one. If
   reading happens in <b>Power BI</b>, which E5 already pays for, only the editors
   need a Power Apps entitlement. That is the difference between {{WORST_LIC}} and
   {{BEST_LIC}} a year, and it is a design decision rather than a negotiation.</p>
+  <p class="note">It rests on the multiplexing clause. The December 2026
+  licensing guide names Power Apps, Power Automate and Power Pages; a Power BI
+  report is none of those, and Dataverse is not in the list. That reading is
+  probably right and it is not mine to rely on &mdash; at {{TOTAL}} people it is
+  the largest single figure in this project, so it needs an answer in writing
+  from Microsoft licensing or the reseller before anybody budgets on it.</p>
 
   <h3>2. Meter the editors instead of licensing them</h3>
   <p>Power Apps pay-as-you-go is <b>{{PAYG_MO}} per active user, per app, per
