@@ -3338,6 +3338,15 @@ document.addEventListener('click', e=>{
   const ed = e.target.closest('[data-edit]');
   if(ed){ const [pid,cc,i]=ed.dataset.edit.split('|');
     if(editing) commitEdit();
+    /* Pin the source panel to the cell being edited. This branch returns before
+       the [data-fid] branch below, so without these two lines the edit re-render
+       dropped the pin and the panel fell back to the firm total -- meaning that
+       at the one moment a number's provenance matters most, because you are
+       about to overwrite it, the panel stopped describing it. The fid is still
+       registered while the cell is an input: reg() runs above the editing
+       branch, so F has the entry even though the <input> carries no data-fid. */
+    const fe = ed.closest('[data-fid]');
+    if(fe){ pin = fe.dataset.fid; field = pin; }
     editing={pid,cc,i:+i}; toast=''; render(); return; }
   const scb = e.target.closest('[data-score]');
   if(scb){ const pid=scb.dataset.score;
