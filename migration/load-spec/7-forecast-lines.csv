@@ -1,0 +1,4 @@
+# custom object, or none  ->  Dataverse cr_forecastline + cr_forecastcell
+# Most orgs do not have this: an opportunity carries one amount and one date, which is the gap this project exists to close. If there is a custom object, this is the most valuable file in the set. If there is a spreadsheet instead, ask for the spreadsheet.
+# required columns: pursuit_sf_id, cost_centre_code, estimate
+pursuit_sf_id,cost_centre_code,estimate,period,value,source

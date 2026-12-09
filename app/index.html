@@ -170,6 +170,21 @@ svg.map .nd:hover rect{stroke-width:2}
 .qres button:hover,.qres button:focus-visible{background:var(--soft)}
 .qres .s{font-size:11.5px;color:var(--quiet)}
 .qres .none{padding:12px;color:var(--quiet)}
+.qres .addrow{border-top:1px solid var(--line);margin-top:4px;padding-top:3px}
+.qres .addrow h4{color:var(--accent)}
+.addwrap{position:relative}
+.addbtn{font:600 12.5px var(--sans);color:var(--ink);background:var(--soft);
+  border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.addbtn:hover{border-color:var(--accent);color:var(--accent)}
+.addmenu{position:absolute;z-index:30;top:36px;left:0;width:290px;background:var(--panel);
+  border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.18);display:none}
+.addmenu.on{display:block}
+.addmenu h4{margin:0;padding:9px 12px 3px;font-size:11px;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--quiet)}
+.addmenu button{display:block;width:100%;text-align:left;font:inherit;color:inherit;
+  background:none;border:0;padding:8px 12px;cursor:pointer}
+.addmenu button:hover{background:var(--soft)}
+.addmenu .s{display:block;font-size:11.5px;color:var(--quiet)}
 .cell input{font:inherit;width:100%;text-align:right;border:0;background:transparent;color:inherit;font-weight:600;padding:0;min-width:0}
 .cell.ed{box-shadow:0 0 0 2px var(--accent);border-color:var(--accent)}
 .cell.live{cursor:text}
@@ -209,6 +224,19 @@ button:focus-visible,select:focus-visible,.sw:focus-within,svg.map .nd:focus-vis
   <header class="top">
     <div class="brand"><span class="mark" aria-hidden="true">PF</span><span>Pursuit, Relationship and Forecast Workbench</span></div>
     <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+    <div class="addwrap">
+      <button id="addbtn" class="addbtn" aria-haspopup="true" aria-expanded="false"
+        title="Add a pursuit, organisation or person by hand">+ Add</button>
+      <div class="addmenu" id="addmenu">
+        <h4>Add by hand</h4>
+        <button data-add="pursuit">A pursuit<span class="s">Needs five judgement fields before it can be forecast</span></button>
+        <button data-add="org">An organisation<span class="s">A client, counsel, counterparty or expert firm</span></button>
+        <button data-add="person">A person<span class="s">Someone client-side, or one of ours</span></button>
+        <p class="s" style="padding:6px 12px 9px;margin:0">Capture from a vCard or an
+          email signature fills most of this in. <a href="../intake/index.html">Use that instead</a>
+          when you have something to paste.</p>
+      </div>
+    </div>
     <div class="srch"><label class="sr" for="q" hidden>Search</label>
       <input id="q" type="search" autocomplete="off" placeholder="Search pursuits, people, organisations  (press /)">
       <div class="qres" id="qres" role="listbox"></div></div>
@@ -2840,9 +2868,82 @@ function searchIndex(){
       x:c.reach+' '+c.note})))
     .concat(Object.values(CC).map(c=>({k:'Cost centers',t:c.code+' '+c.name,s:c.practice+' · '+c.group+' · led by '+c.lead,go:'portfolio'})));
 }
+/* ===================== added by hand =====================
+   Anything added here starts as a DRAFT, the same object the phone capture and
+   the intake flow produce. One concept, three doors into it: paste something,
+   type it on a phone, or type it here when there is nothing to paste.
+
+   A draft is deliberately not a pursuit yet. It is excluded from every roll-up
+   until the five judgement fields are answered, because a half-finished record
+   that counts towards a pipeline is worse than no record. */
+const JUDGEMENT = [
+  {k:'cc',    lb:'Cost centre'},
+  {k:'est',   lb:'Estimated value'},
+  {k:'close', lb:'Expected decision'},
+  {k:'prob',  lb:'Probability'},
+  {k:'liaison', lb:'Liaison'}
+];
+let NEW = [];
+let nextDraft = 1;
+
+function addDraft(kind, seed){
+  const d = {id:'D-'+(nextDraft++), kind:kind, nm:(seed||'').trim()||'Untitled',
+             by:ME.name, at:'just now', vals:{}};
+  NEW.unshift(d);
+  closeSearch(); closeAdd();
+  const qq = document.getElementById('q'); if(qq) qq.value='';
+  toast = 'Draft ' + d.id + ' created' + (kind==='pursuit' ? ', needs ' + JUDGEMENT.length + ' fields' : '');
+  go('drafts');
+  return d;
+}
+function missingOf(d){
+  if(d.kind!=='pursuit') return [];
+  return JUDGEMENT.filter(j => !String(d.vals[j.k]||'').trim());
+}
+function closeAdd(){
+  const m=document.getElementById('addmenu'), b=document.getElementById('addbtn');
+  if(m) m.className='addmenu';
+  if(b) b.setAttribute('aria-expanded','false');
+}
+
+function screenDrafts(){
+  let h = '<h1>Added by hand</h1>';
+  if(!NEW.length){
+    return h + '<p class="lede">Nothing here yet. Use <b>+ Add</b> in the header, or search '
+      + 'for something and add it from the empty result when it is not found.</p>'
+      + '<p class="lede">Most records should not arrive this way. '
+      + '<a href="../intake/index.html">Capture</a> reads a vCard or an email signature and '
+      + 'fills in most of a record, which is both faster and more accurate than typing. '
+      + 'This screen is for the cases where there is genuinely nothing to paste: a phone call, '
+      + 'a corridor conversation, a name heard at a hearing.</p>';
+  }
+  h += '<p class="lede">' + NEW.length + ' draft' + (NEW.length===1?'':'s')
+    + ', excluded from every forecast total until the judgement fields are answered. '
+    + 'Anyone named on a draft can complete it, not just whoever started it.</p>';
+  h += '<div class="cards">';
+  NEW.forEach(d => {
+    const miss = missingOf(d);
+    h += '<article class="card"><h3>' + esc(d.nm) + '</h3>'
+      + '<p class="s">' + d.id + ' \u00b7 ' + esc(d.kind) + ' \u00b7 added by ' + esc(d.by) + ', ' + d.at + '</p>';
+    if(d.kind==='pursuit'){
+      h += miss.length
+        ? '<p class="s" style="color:var(--warn)">Still needed: ' + miss.map(m=>esc(m.lb)).join(', ') + '</p>'
+        : '<p class="s" style="color:var(--good)">Complete. Ready to become a pursuit.</p>';
+    } else {
+      h += '<p class="s">Saved. Nothing further is required for ' + (d.kind==='org'?'an organisation':'a person') + '.</p>';
+    }
+    h += '</article>';
+  });
+  h += '</div>';
+  return h;
+}
+
 let hits = [];
 function renderSearch(){
-  const box=document.getElementById('qres'), q=(document.getElementById('q').value||'').trim().toLowerCase();
+  const box=document.getElementById('qres');
+  /* raw keeps the capitalisation the person typed; q is folded for matching only.
+     Seeding a new record from q gave every hand-added record a lowercase name. */
+  const raw=(document.getElementById('q').value||'').trim(), q=raw.toLowerCase();
   if(q.length<2){ hits=[]; box.className='qres'; box.innerHTML=''; return; }
   const scored = searchIndex().map((r,i)=>{
     const o = {i:i};
@@ -2856,11 +2957,28 @@ function renderSearch(){
   const groups = []; scored.forEach(r=>{ if(groups.indexOf(r.k)<0) groups.push(r.k); });
   hits = groups.reduce((a,k)=>a.concat(scored.filter(r=>r.k===k)),[]);
   box.className='qres on';
-  if(!hits.length){ box.innerHTML='<p class="none">Nothing matches “'+esc(q)+'”.</p>'; return; }
+  /* Finding nothing is a normal outcome, not a dead end: it is the commonest
+     moment at which somebody needs to create the thing they were looking for.
+     The typed text becomes the new record's name, so nobody types it twice. */
+  const offer = kinds =>
+    '<div class="addrow"><h4>' + (hits.length ? 'Not one of these?' : 'Add it') + '</h4>'
+    + kinds.map(k => '<button data-addq="' + k[0] + '" data-seed="' + esc(raw) + '">'
+        + 'Add “' + esc(raw) + '” as ' + k[1]
+        + '<div class="s">' + k[2] + '</div></button>').join('')
+    + '</div>';
+  const KINDS = [
+    ['pursuit','a pursuit','Starts as a draft until the five judgement fields are answered'],
+    ['org','an organisation','A client, counsel, counterparty or expert firm'],
+    ['person','a person','Client-side, or one of ours']
+  ];
+  if(!hits.length){
+    box.innerHTML = '<p class="none">Nothing matches “' + esc(raw) + '”.</p>' + offer(KINDS);
+    return;
+  }
   let out='', last='';
   hits.forEach((r,i)=>{ if(r.k!==last){ out+='<h4>'+r.k+'</h4>'; last=r.k; }
     out+='<button data-hit="'+i+'" role="option"><div>'+esc(r.t)+'</div><div class="s">'+esc(r.s)+'</div></button>'; });
-  box.innerHTML=out;
+  box.innerHTML = out + offer(KINDS);
 }
 function closeSearch(){ const b=document.getElementById('qres'); if(b){ b.className='qres'; b.innerHTML=''; } hits=[]; }
 
@@ -3309,6 +3427,7 @@ function parse(){
   if(h.indexOf('person-')===0)  return {s:'person',id:h.slice(7)};
   if(h.indexOf('org-')===0)     return {s:'org',id:h.slice(4)};
   if(h.indexOf('campaign-')===0) return {s:'campaign',id:h.slice(9)};
+  if(h === 'drafts') return {s:'drafts'};
   return {s:'portfolio'};
 }
 function crumbs(){
@@ -3330,7 +3449,8 @@ function render(){
     route.s==='pursuit' ? screenPursuit(route.id) :
     route.s==='person'  ? screenPerson(route.id)  :
     route.s==='org'     ? screenOrg(route.id)     :
-    route.s==='campaign'? screenCampaign(route.id) : screenPortfolio();
+    route.s==='campaign'? screenCampaign(route.id) :
+    route.s==='drafts'  ? screenDrafts()          : screenPortfolio();
   crumbs();
   if(!F[field]) field = Object.keys(F)[0];
   paint();
@@ -3359,9 +3479,19 @@ function commitEdit(){
 }
 document.addEventListener('click', e=>{
   if(e.target.closest('.srch')===null) closeSearch();
+  if(e.target.closest('.addwrap')===null) closeAdd();
   const hit = e.target.closest('[data-hit]');
   if(hit){ const r=hits[+hit.dataset.hit]; closeSearch();
     document.getElementById('q').value=''; go(r.go); return; }
+  if(e.target.id==='addbtn'){
+    const m=document.getElementById('addmenu'), on=m.className.indexOf('on')<0;
+    m.className = on ? 'addmenu on' : 'addmenu';
+    e.target.setAttribute('aria-expanded', on ? 'true' : 'false');
+    return; }
+  const am = e.target.closest('[data-add]');
+  if(am){ addDraft(am.dataset.add, ''); return; }
+  const aq = e.target.closest('[data-addq]');
+  if(aq){ addDraft(aq.dataset.addq, aq.dataset.seed); return; }
   const act = e.target.closest('[data-act]');
   if(act){ const a=act.dataset.act;
     if(a==='reset'){ resetDemo(); editing=null; render(); return; }

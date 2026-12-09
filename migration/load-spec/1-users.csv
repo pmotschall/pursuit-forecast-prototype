@@ -1,0 +1,4 @@
+# User  ->  Dataverse systemuser (+ cr_costcentre link)
+# Loaded first and separately. Nothing else resolves without it. Include inactive users: they own history.
+# required columns: sf_id, full_name, email, is_active
+sf_id,full_name,email,is_active,manager_sf_id,profile,role,cost_centre_code,grade

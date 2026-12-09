@@ -111,6 +111,10 @@ a{color:var(--accent)}
   transition:opacity .22s;z-index:8}
 .scrim.up{opacity:1;pointer-events:auto}
 /* --- capture --- */
+.addfab{display:block;width:100%;margin:0 0 10px;padding:11px;background:none;
+  border:1px dashed var(--line);border-radius:10px;color:var(--accent);
+  font:600 13.5px var(--sans);cursor:pointer}
+.addfab:active{background:var(--card)}
 .chips{display:flex;gap:7px;padding:2px 14px 6px;overflow-x:auto}
 .chips::-webkit-scrollbar{height:0}
 .chips button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:999px;
@@ -292,8 +296,13 @@ var PURSUITS = [
          {nm:'J. Park', cc:'420', role:'Data lead'}],
    streams:[
      {cc:'410', ccName:'Forensic \u2014 London', est:120,
+      crew:[{nm:'M. Ortega', gr:'SMD', hrs:14, amt:7},
+            {nm:'D. Alvarez', gr:'Manager', hrs:198, amt:26},
+            {nm:'R. Iqbal', gr:'Associate', hrs:286, amt:17}],
       months:[['Jun',14,'a'],['Jul',19,'a'],['Aug',17,'a'],['Sep',22,'f'],['Oct',20,'f'],['Nov',16,'f'],['Dec',12,'c']]},
      {cc:'420', ccName:'Data \u2014 London', est:65,
+      crew:[{nm:'J. Park', gr:'MD', hrs:9, amt:5},
+            {nm:'T. Oyelaran', gr:'Analyst', hrs:240, amt:26}],
       months:[['Jun',8,'a'],['Jul',12,'a'],['Aug',11,'a'],['Sep',12,'f'],['Oct',10,'f'],['Nov',8,'f'],['Dec',4,'c']]}
    ]},
   {id:'P-2088', nm:'Caldermere arbitration', cl:'Veritas Mutual',
@@ -386,7 +395,44 @@ var CAP_SAMPLES = {
 
 /* ===================== state ===================== */
 var V = {tab:'today', done:{}, pursuit:null, cap:null, capText:'', capFields:null,
-         capEdits:{}, saved:[], toast:'', mine:'mine', draft:null, edits:0};
+         capEdits:{}, saved:[], mine:'mine', draft:null, edits:0};
+
+/* ===================== backlog from billed time =====================
+   A pursuit team is senior: an SMD as liaison, another SMD or an MD alongside.
+   They do not bill the hours. Their direct reports do, and that time lands in
+   Workday nightly whether or not anybody opens this app -- so the rest of the
+   year can be projected from evidence instead of typed from memory.
+
+   The tested version of this is enterprise/functions/src/domain/burn.ts, with
+   21 tests on the invariant and the fallbacks. This is the same arithmetic,
+   short enough to read. */
+function burnOf(st){
+  var closed = st.months.filter(function(m){ return m[2]==='a'; });
+  var billed = closed.reduce(function(a,m){ return a + m[1]; }, 0);
+  var recent3 = closed.slice(-3);
+  var recent = recent3.length ? Math.round(recent3.reduce(function(a,m){ return a+m[1]; },0)/recent3.length) : 0;
+  var remaining = Math.max(st.est - billed, 0);
+  var open = st.months.filter(function(m){ return m[2]!=='a'; });
+  var exhausts = null;
+  if(recent > 0 && remaining > 0){
+    var left = remaining;
+    for(var i=0;i<open.length;i++){ left -= recent; if(left <= 0){ exhausts = open[i][0]; break; } }
+  }
+  var conf = closed.length===0 ? 'none' : closed.length<3 ? 'weak' : 'usable';
+  return {
+    billed:billed, recent:recent, remaining:remaining, exhausts:exhausts,
+    overrun: !!(exhausts && open.length && exhausts !== open[open.length-1][0] && remaining>0),
+    conf:conf,
+    crew:(st.crew||[]).slice().sort(function(a,b){ return b.amt - a.amt; }),
+    note: conf==='none' ? 'No time booked yet, so there is nothing to project from.'
+        : conf==='weak' ? closed.length + ' month of booked time. A data point, not a rate.'
+        : closed.length + ' months of booked time. Still a straight line through a curve: matters taper as they close and spike around a hearing.'
+  };
+}
+/* Who would actually need a licence. The analysts and associates below bill the
+   hours and never open this, which is the single biggest thing the seat count
+   turns on. */
+function needsLicence(gr){ return gr==='SMD' || gr==='MD' || gr==='Director'; }
 
 /* ===================== who is attached to what ===================== */
 function isLiaison(p){ return p.liaison === ME.nm; }
@@ -453,6 +499,7 @@ function pursuits(){
   if(V.pursuit) return detail(V.pursuit);
   var list = visible(), drafts = myDrafts();
   var h = '<div class="hd"><h2>Pursuits</h2><p>' + ME.nm + ' \u00b7 ' + ME.ccName + '</p></div>';
+  h += '<button class="addfab" data-newdraft="1">+ Add a pursuit by hand</button>';
   h += '<div class="chips">' + [['mine','Mine'],['liaison','As liaison'],['team','On a team'],['all','All']]
     .map(function(o){ return '<button data-mine="' + o[0] + '" aria-pressed="' + (V.mine===o[0]) + '">'
       + o[1] + '</button>'; }).join('') + '</div>';
@@ -526,6 +573,7 @@ function detail(id){
             + p.id + '|' + st.cc + '|' + m[0] + '">\u00a3' + m[1] + 'k</button></span></div>';
         }).join('')
       + '</div>'
+      + burnCard(st)
       + (can ? '' : '<p class="note">Read only. ' + esc(whoOwns(p, st))
           + ' runs this stream and is the one who knows what it is doing. Tap a figure to ask them.</p>');
   }).join('');
@@ -538,6 +586,44 @@ function detail(id){
       }).join('') + '</div>';
   h += '<p class="note">A liaison may change any stream. Everybody else may change their own and '
      + 'no others, which is why the figures above are live for some rows and not others.</p>';
+  return h;
+}
+
+function burnCard(st){
+  var b = burnOf(st);
+  var h = '<div class="c" style="border-color:' + (b.overrun ? 'var(--warn)' : 'var(--line)') + '">'
+    + '<div class="row"><span class="l">Billed to date<span>Workday, from everyone on it</span></span>'
+    + '<span class="r">\u00a3' + b.billed + 'k</span></div>'
+    + '<div class="row"><span class="l">Recent rate<span>last ' + Math.min(3, st.months.filter(function(m){return m[2]==='a';}).length)
+    + ' closed months</span></span><span class="r">\u00a3' + b.recent + 'k/mo</span></div>'
+    + '<div class="row"><span class="l">Backlog left<span>estimate less billed</span></span>'
+    + '<span class="r">\u00a3' + b.remaining + 'k</span></div>';
+  if(b.exhausts){
+    h += '<div class="row"><span class="l">Runs out<span>at the recent rate</span></span>'
+      + '<span class="r"' + (b.overrun ? ' style="color:var(--warn)"' : '') + '>' + esc(b.exhausts) + '</span></div>';
+  }
+  h += '</div>';
+  if(b.overrun){
+    h += '<p class="note">The estimate runs out in ' + esc(b.exhausts) + ' but the work runs past it. '
+      + 'Nobody has typed anything wrong \u2014 this is what the timesheets already say. Either the '
+      + 'estimate moves or the scope does.</p>';
+  }
+  h += '<p class="note" style="color:var(--dim)">' + esc(b.note) + '</p>';
+  if(b.crew.length){
+    h += '<div class="c"><div class="row"><span class="l" style="font:500 10px var(--mono);'
+      + 'text-transform:uppercase;letter-spacing:.07em;color:var(--dim)">Who billed it</span>'
+      + '<span class="r closed" style="font:400 10px var(--mono)">licence?</span></div>'
+      + b.crew.map(function(c){
+          return '<div class="row"><span class="l">' + esc(c.nm) + '<span>' + esc(c.gr)
+            + ' \u00b7 ' + c.hrs + ' hrs \u00b7 \u00a3' + c.amt + 'k</span></span>'
+            + '<span class="r closed" style="font:400 11.5px var(--mono);color:'
+            + (needsLicence(c.gr) ? 'var(--warn)' : 'var(--good)') + '">'
+            + (needsLicence(c.gr) ? 'yes' : 'no') + '</span></div>';
+        }).join('')
+      + '</div>'
+      + '<p class="note" style="color:var(--dim)">The people who bill most of the hours never open this '
+      + 'app and need no licence for it. Their time is the projection above.</p>';
+  }
   return h;
 }
 
@@ -735,6 +821,15 @@ document.addEventListener('click', function(e){
 
   /* capture */
   if((t = e.target.closest('[data-mine]'))){ V.mine=t.dataset.mine; V.pursuit=null; V.draft=null; render(); return; }
+  if(e.target.closest('[data-newdraft]')){
+    /* Nothing to paste: a phone call, a corridor conversation, a name heard at a
+       hearing. Starts as a draft like every other route in, so it cannot reach a
+       forecast total half-finished. */
+    var n = {id:'D-'+(DRAFTS.length+1), nm:'Untitled pursuit', org:'', contact:'',
+             from:'typed here, nothing to paste', originator:ME.nm, waiting:ME.nm,
+             have:{}, vals:{}};
+    DRAFTS.unshift(n); V.draft=n.id;
+    render(); return; }
   if((t = e.target.closest('[data-draft]'))){ V.draft=t.dataset.draft; V.pursuit=null; render();
     $('screen').scrollTop=0; return; }
   if((t = e.target.closest('[data-step]'))){

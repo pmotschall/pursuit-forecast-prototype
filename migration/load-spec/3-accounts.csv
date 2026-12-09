@@ -1,0 +1,4 @@
+# Account  ->  Dataverse cr_account
+# Watch for Person Accounts. If they are enabled, say so early: it changes the model materially.
+# required columns: sf_id, name, owner_sf_id, created_date
+sf_id,name,type,parent_sf_id,website,industry,billing_country,owner_sf_id,created_date,last_activity_date,is_deleted

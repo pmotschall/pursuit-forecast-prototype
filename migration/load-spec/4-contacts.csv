@@ -1,0 +1,4 @@
+# Contact  ->  Dataverse cr_contact
+# The one place to be careful about personal data: this is the file most likely to need a privacy sign-off before it leaves Salesforce.
+# required columns: sf_id, last_name, account_sf_id, owner_sf_id, created_date
+sf_id,first_name,last_name,title,email,phone,account_sf_id,owner_sf_id,do_not_contact,created_date,last_activity_date

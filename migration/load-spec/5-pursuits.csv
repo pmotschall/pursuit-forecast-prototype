@@ -1,0 +1,4 @@
+# Opportunity  ->  Dataverse cr_project
+# The centre of the migration. Expect the custom fields here to outnumber the standard ones.
+# required columns: sf_id, name, account_sf_id, stage, close_date, owner_sf_id, created_date, is_closed, is_won
+sf_id,name,account_sf_id,record_type,stage,amount,close_date,probability,owner_sf_id,home_cost_centre,service_description,lead_source,loss_reason,created_date,last_activity_date,is_closed,is_won,intapp_ref

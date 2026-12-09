@@ -1,0 +1,4 @@
+# OpportunityTeamMember / OpportunitySplit  ->  Dataverse cr_projectteam
+# Often empty. If it is, say so: it means the team model starts from nothing and has to be built by hand in the first weeks.
+# required columns: pursuit_sf_id, user_sf_id
+pursuit_sf_id,user_sf_id,team_role,cost_centre_code,split_pct

@@ -1,0 +1,4 @@
+# custom object or picklist  ->  Dataverse cr_costcentre
+# May not exist as an object. If it is a picklist on Opportunity, export the value set and say so.
+# required columns: code, name, is_active
+code,name,practice,is_active,sf_id

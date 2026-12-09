@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coming off Salesforce</title>
+<style>
+:root{
+  --bg:#0c0e11; --card:#14171c; --line:#262b33; --ink:#e9edf2; --dim:#9aa5b4;
+  --accent:#5ec8c0; --warn:#e8b962; --good:#7fc98b; --ext:#9c8fd4;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.65 var(--sans);
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto;padding:30px 22px 90px}
+a{color:var(--accent)}
+.xref{display:inline-block;font:500 12px var(--sans);color:var(--dim);
+  text-decoration:none;border:1px solid var(--line);border-radius:5px;
+  padding:4px 9px;margin:0 6px 6px 0}
+.xref:hover{color:var(--ink);border-color:var(--dim)}
+h1{font:600 27px/1.25 var(--sans);margin:18px 0 8px;letter-spacing:-.2px}
+h2{font:600 17px var(--sans);margin:40px 0 4px;letter-spacing:-.1px}
+h2 .n{font:500 11px var(--mono);color:var(--accent);display:block;
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+h3{font:600 14.5px var(--sans);margin:22px 0 5px}
+p{margin:9px 0}
+.sub{color:var(--dim);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:9px;
+  padding:15px 17px;margin:13px 0}
+code,.m{font:400 12.5px var(--mono);background:#1b1f26;padding:1.5px 5px;
+  border-radius:3px;color:#cfe6e4}
+pre{background:#0f1216;border:1px solid var(--line);border-radius:7px;
+  padding:13px 15px;overflow-x:auto;font:400 12.5px/1.6 var(--mono);color:#cfe6e4}
+pre code{background:none;padding:0}
+.tag{display:inline-block;font:500 10px var(--mono);text-transform:uppercase;
+  letter-spacing:.07em;padding:2px 7px;border-radius:4px;vertical-align:2px;margin-left:7px}
+.tier1{background:rgba(232,185,98,.14);color:var(--warn);border:1px solid rgba(232,185,98,.3)}
+.tier2{background:rgba(94,200,192,.12);color:var(--accent);border:1px solid rgba(94,200,192,.28)}
+.tier3{background:rgba(154,165,180,.12);color:var(--dim);border:1px solid var(--line)}
+.ask{border-left:2px solid var(--line);padding-left:15px;margin:20px 0}
+.ask.t1{border-left-color:var(--warn)}
+.ask.t2{border-left-color:var(--accent)}
+.ask h3{margin-top:0}
+.ask .lbl{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.07em;
+  color:var(--dim);display:block;margin-top:9px}
+table{width:100%;border-collapse:collapse;margin:11px 0;font-size:13.5px}
+th{text-align:left;font:500 10px var(--mono);text-transform:uppercase;
+  letter-spacing:.07em;color:var(--dim);border-bottom:1px solid var(--line);
+  padding:0 9px 6px 0}
+td{padding:7px 9px 7px 0;border-bottom:1px solid #1c2027;vertical-align:top}
+td.c{font-family:var(--mono);font-size:12.5px;color:#cfe6e4;white-space:nowrap}
+.req{color:var(--warn);font:500 10px var(--mono)}
+.opt{color:var(--dim);font:500 10px var(--mono)}
+ol.phases{list-style:none;padding:0;counter-reset:p -1}
+ol.phases li{position:relative;padding:0 0 0 46px;margin:0 0 26px}
+ol.phases li:before{counter-increment:p;content:counter(p);position:absolute;
+  left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--card);
+  border:1px solid var(--line);color:var(--accent);
+  font:600 13px var(--mono);display:flex;align-items:center;justify-content:center}
+.wks{font:500 11px var(--mono);color:var(--dim);margin-left:9px}
+.gate{border-left:2px solid var(--good);padding-left:12px;margin-top:9px;
+  font-size:13.5px;color:var(--dim)}
+.gate b{color:var(--good);font:500 10px var(--mono);text-transform:uppercase;
+  letter-spacing:.07em;display:block}
+ul{padding-left:19px;margin:7px 0}li{margin:4px 0}
+.foot{margin-top:50px;padding-top:18px;border-top:1px solid var(--line);
+  color:var(--dim);font-size:13px}
+</style></head><body><div class="wrap">
+<a class="xref home" href="../index.html">&larr; All the pieces</a>
+<a class="xref" href="../enterprise/README.md">The build</a>
+<a class="xref" href="../glossary/index.html">Glossary</a>
+<a class="xref" href="salesforce-export-request.md">Hand this to the Salesforce admin &rarr;</a>
+<h1>Coming off Salesforce</h1>
+<p class="sub">What to ask for, what to do with it, and what to leave
+behind. Everything requested here is <b>structure, not data</b>: object and field
+definitions, picklists, rules, layouts, the security model. No client records,
+so none of it needs a privacy review before it moves.</p>
+<div class="card"><p style="margin-top:0"><b>The most valuable thing
+on the list is not the field list.</b> It is <a href="#ask3">field usage</a>:
+how many records actually have a value in each field. Every Salesforce org of
+any age carries hundreds of fields added for a reason nobody remembers and
+populated on two per cent of records. Migrating them is how a replacement
+project acquires six months of work that produces nothing, and a population
+count is the only argument against it that survives a meeting.</p>
+<p style="margin-bottom:0" class="sub">The second most valuable thing is not on
+any export list at all. See <a href="#spreadsheet">the spreadsheet</a>.</p></div>
+<h2><span class="n">The fast route</span>Most of it is one CLI session</h2>
+<pre><code>sf project retrieve start \
+  --metadata CustomObject,CustomField,GlobalValueSet,RecordType,Layout \
+  --metadata ValidationRule,Flow,Workflow,ApexTrigger,ApexClass \
+  --metadata Profile,PermissionSet,Role,SharingRules,Report,Dashboard
+
+sf sobject list --sobject all &gt; objects.txt</code></pre>
+<p class="sub">That covers nine of the fifteen asks below. The rest
+need a report or a query, and field usage needs Field Trip from AppExchange,
+which is free. Commit the XML to a repository before anybody starts reading it:
+the structure will change under you otherwise, and you want the diff.</p>
+<h2><span class="n">The asks</span>Fifteen things, in the order they matter</h2>
+<div class="ask t1">
+<h3>1. Object inventory with record counts<span class="tag tier1">blocks everything</span></h3>
+<p>Every standard and custom object in use, API name and label, plus how many records each holds and when it was last modified.</p>
+<span class="lbl">How to get it</span><p class="sub">sf sobject list --sobject all, then a COUNT() per object. Or Setup &gt; Object Manager and read the list.</p>
+<span class="lbl">What it unblocks</span><p class="sub">Decides scope. An object with 11 records is a spreadsheet somebody built in the UI, not a thing to model.</p>
+</div>
+<div class="ask t1">
+<h3>2. Field definitions for every object in scope<span class="tag tier1">blocks everything</span></h3>
+<p>Per field: API name, label, data type, length or precision, required, unique, external ID, default value, help text, description, and for a lookup the target object and delete behaviour.</p>
+<span class="lbl">How to get it</span><p class="sub">sf project retrieve start --metadata CustomObject (returns one XML per object, fields included). Workbench &gt; Info &gt; Standard and Custom Objects for a browsable view.</p>
+<span class="lbl">What it unblocks</span><p class="sub">This is the raw material for the mapping table. Help text matters more than it looks: it is often the only written record of what a field was for.</p>
+</div>
+<div class="ask t1" id="ask3">
+<h3>3. FIELD USAGE: how many records actually have a value<span class="tag tier1">blocks everything</span></h3>
+<p>For each field, the count and percentage of records where it is not null. Ideally split by record type and by created year.</p>
+<span class="lbl">How to get it</span><p class="sub">Field Trip on AppExchange, free, does exactly this. Otherwise a SOQL COUNT per field, which is tedious but scriptable.</p>
+<span class="lbl">What it unblocks</span><p class="sub">The most important ask on this list. It is the only thing that turns "we have 380 fields on Opportunity" into a decision. Anything under roughly 5% populated is a candidate to drop, and anything under 1% almost certainly dies.</p>
+</div>
+<div class="ask t1">
+<h3>4. Picklist value sets, including inactive values<span class="tag tier1">blocks everything</span></h3>
+<p>Global value sets and per-field picklists: every value, its label and API name, whether it is active, any controlling field dependency, and how many records use each value.</p>
+<span class="lbl">How to get it</span><p class="sub">In the CustomObject XML from ask 2. Usage needs a GROUP BY per picklist field.</p>
+<span class="lbl">What it unblocks</span><p class="sub">Dead picklist values are the commonest source of migration bloat. A stage picklist with 14 values where 4 carry 96% of records is a process that has been renamed three times and never cleaned up.</p>
+</div>
+<div class="ask t1">
+<h3>5. Relationship map and load order<span class="tag tier1">blocks everything</span></h3>
+<p>Every lookup and master-detail, with parent and child, required or optional, and cascade behaviour. A Schema Builder screenshot is a fine supplement.</p>
+<span class="lbl">How to get it</span><p class="sub">Derived from ask 2, or Setup &gt; Schema Builder.</p>
+<span class="lbl">What it unblocks</span><p class="sub">Load order falls out of this, and getting it wrong means a load that half-succeeds and leaves orphans.</p>
+</div>
+<div class="ask t2">
+<h3>6. Record types and page layouts<span class="tag tier2">before mapping</span></h3>
+<p>Record types per object with their picklist value subsets, and the layout assigned to each, including field order and which fields are read-only or required on the layout.</p>
+<span class="lbl">How to get it</span><p class="sub">sf project retrieve start --metadata RecordType,Layout</p>
+<span class="lbl">What it unblocks</span><p class="sub">Record types are the real process variants, usually more honest than any documentation. Field ORDER on a layout encodes what people were told to care about, which is a free requirements document.</p>
+</div>
+<div class="ask t2">
+<h3>7. Validation rules, with their error messages<span class="tag tier2">before mapping</span></h3>
+<p>Every validation rule: formula, error message, which field it sits on, and whether it is active.</p>
+<span class="lbl">How to get it</span><p class="sub">sf project retrieve start --metadata ValidationRule, or it arrives inside the CustomObject XML.</p>
+<span class="lbl">What it unblocks</span><p class="sub">This is the undocumented business logic. The error messages are written in the language the business actually uses, which is worth more than the formulas.</p>
+</div>
+<div class="ask t2">
+<h3>8. Formula fields and roll-up summaries<span class="tag tier2">before mapping</span></h3>
+<p>The formula text for every formula field and the definition of every roll-up summary.</p>
+<span class="lbl">How to get it</span><p class="sub">Also in the CustomObject XML. Flag them separately because they must not be migrated as data.</p>
+<span class="lbl">What it unblocks</span><p class="sub">These are DERIVED. Loading their stored values into Dataverse as plain columns is a real and common mistake: the numbers then freeze and quietly diverge from the data under them.</p>
+</div>
+<div class="ask t2">
+<h3>9. Automation: flows, process builders, workflow rules, Apex triggers<span class="tag tier2">before mapping</span></h3>
+<p>Names, trigger conditions, actions, active status, and the Apex source where it exists.</p>
+<span class="lbl">How to get it</span><p class="sub">sf project retrieve start --metadata Flow,Workflow,ApexTrigger,ApexClass</p>
+<span class="lbl">What it unblocks</span><p class="sub">Not to port it. To learn what the data already guarantees, and to find the automation that exists only to work around a Salesforce limitation, which should not survive.</p>
+</div>
+<div class="ask t2">
+<h3>10. Reports and dashboards, with last-run dates<span class="tag tier2">before mapping</span></h3>
+<p>Report names, the objects and fields each touches, filters, groupings, owner, and when each was last run.</p>
+<span class="lbl">How to get it</span><p class="sub">sf project retrieve start --metadata Report,Dashboard. Last-run needs the Report object queried, or Setup &gt; Reports sorted by last run.</p>
+<span class="lbl">What it unblocks</span><p class="sub">The best requirements document in the org, and the best argument for dropping fields. A field that feeds no report run in the last twelve months is doing nothing.</p>
+</div>
+<div class="ask t2">
+<h3>11. Security model: profiles, permission sets, roles, sharing<span class="tag tier2">before mapping</span></h3>
+<p>Role hierarchy, profiles and permission sets with object and field permissions, org-wide defaults, sharing rules, and territory model if used.</p>
+<span class="lbl">How to get it</span><p class="sub">sf project retrieve start --metadata Profile,PermissionSet,Role,SharingRules</p>
+<span class="lbl">What it unblocks</span><p class="sub">This maps onto the reporting ceiling and the liaison / team-member rules. It is also where you discover that half the firm has broader access than anyone intends.</p>
+</div>
+<div class="ask t2">
+<h3>12. User list with role, manager and cost centre<span class="tag tier2">before mapping</span></h3>
+<p>Active users: name, email, profile, role, manager, and whatever field holds practice or cost centre. Inactive users too, because they own historical records.</p>
+<span class="lbl">How to get it</span><p class="sub">A report on User, or sf data query on User.</p>
+<span class="lbl">What it unblocks</span><p class="sub">Every record has an owner, and a load fails or silently reassigns when the owner does not resolve. Inactive owners are the usual cause.</p>
+</div>
+<div class="ask t3">
+<h3>13. External IDs and integration points<span class="tag tier3">useful</span></h3>
+<p>Any external ID fields, connected apps, API-only users, named credentials, outbound messages, and what systems read or write.</p>
+<span class="lbl">How to get it</span><p class="sub">Setup &gt; Connected Apps, Setup &gt; API usage, plus the external ID flag from ask 2.</p>
+<span class="lbl">What it unblocks</span><p class="sub">Finds the downstream things that break on cutover -- usually an Excel file or a Power BI report pointed at a Salesforce report, owned by somebody who was never consulted.</p>
+</div>
+<div class="ask t3">
+<h3>14. Field history tracking configuration<span class="tag tier3">useful</span></h3>
+<p>Which fields have history tracking on, and roughly how much history exists.</p>
+<span class="lbl">How to get it</span><p class="sub">Setup, per object, Set History Tracking.</p>
+<span class="lbl">What it unblocks</span><p class="sub">Decides whether any history migrates. Usually the answer is no, and an aggregate is kept instead -- but it should be a decision, not an oversight discovered later.</p>
+</div>
+<div class="ask t3">
+<h3>15. Opportunity teams and splits, if in use<span class="tag tier3">useful</span></h3>
+<p>Team member roles, split types and percentages.</p>
+<span class="lbl">How to get it</span><p class="sub">Setup &gt; Opportunity Team Roles and Opportunity Splits, plus the data if teams are populated.</p>
+<span class="lbl">What it unblocks</span><p class="sub">This is the closest existing thing to the liaison and work-stream model, so whatever is already recorded here is a head start and a sanity check on it.</p>
+</div>
+<h2><span class="n">The load files</span>Eight files, loaded in this order</h2>
+<p class="sub">Header-only templates are in
+<code>migration/load-spec/</code>, generated from the same source as this page.
+Order matters: a lookup cannot resolve before its target exists, and a load that
+half-succeeds leaves orphans that are harder to find than a clean failure.</p>
+<h3>1. users.csv</h3>
+<p class="sub"><code>User</code> &rarr; <code>systemuser (+ cr_costcentre link)</code></p>
+<p class="sub">Loaded first and separately. Nothing else resolves without it. Include inactive users: they own history.</p>
+<table><tr><th>Column</th><th>Keep</th><th>Note</th></tr>
+<tr><td class="c">sf_id</td><td class="req">yes</td><td class="sub">18-char Salesforce Id. The join key for everything that follows.</td></tr>
+<tr><td class="c">full_name</td><td class="req">yes</td><td class="sub">As displayed.</td></tr>
+<tr><td class="c">email</td><td class="req">yes</td><td class="sub">The match key against Entra. A mismatch here is the commonest load failure.</td></tr>
+<tr><td class="c">is_active</td><td class="req">yes</td><td class="sub">true/false. Inactive users still own records.</td></tr>
+<tr><td class="c">manager_sf_id</td><td class="opt">no</td><td class="sub">Builds the reporting hierarchy, which drives the reporting ceiling.</td></tr>
+<tr><td class="c">profile</td><td class="opt">no</td><td class="sub">Maps toward a Dataverse security role.</td></tr>
+<tr><td class="c">role</td><td class="opt">no</td><td class="sub">Salesforce role hierarchy position.</td></tr>
+<tr><td class="c">cost_centre_code</td><td class="opt">no</td><td class="sub">Whatever field holds it. Often blank, often wrong, always worth seeing.</td></tr>
+<tr><td class="c">grade</td><td class="opt">no</td><td class="sub">SMD / MD / Director / Manager / Associate / Analyst. Decides who needs a licence.</td></tr>
+</table>
+<h3>2. cost-centres.csv</h3>
+<p class="sub"><code>custom object or picklist</code> &rarr; <code>cr_costcentre</code></p>
+<p class="sub">May not exist as an object. If it is a picklist on Opportunity, export the value set and say so.</p>
+<table><tr><th>Column</th><th>Keep</th><th>Note</th></tr>
+<tr><td class="c">code</td><td class="req">yes</td><td class="sub">The code finance uses. This is the real key, not a Salesforce Id.</td></tr>
+<tr><td class="c">name</td><td class="req">yes</td><td class="sub">Display name.</td></tr>
+<tr><td class="c">practice</td><td class="opt">no</td><td class="sub">Grouping above cost centre, if there is one.</td></tr>
+<tr><td class="c">is_active</td><td class="req">yes</td><td class="sub">Closed cost centres still own history.</td></tr>
+<tr><td class="c">sf_id</td><td class="opt">no</td><td class="sub">Present only if it is a real object.</td></tr>
+</table>
+<h3>3. accounts.csv</h3>
+<p class="sub"><code>Account</code> &rarr; <code>cr_account</code></p>
+<p class="sub">Watch for Person Accounts. If they are enabled, say so early: it changes the model materially.</p>
+<table><tr><th>Column</th><th>Keep</th><th>Note</th></tr>
+<tr><td class="c">sf_id</td><td class="req">yes</td><td class="sub">18-char Id.</td></tr>
+<tr><td class="c">name</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">type</td><td class="opt">no</td><td class="sub">Client / Counsel / Counterparty / Expert. Export the picklist with it.</td></tr>
+<tr><td class="c">parent_sf_id</td><td class="opt">no</td><td class="sub">Self-referencing. Load parents before children, or load twice.</td></tr>
+<tr><td class="c">website</td><td class="opt">no</td><td class="sub">The domain is how capture matches an inbound signature to an account.</td></tr>
+<tr><td class="c">industry</td><td class="opt">no</td><td class="sub"></td></tr>
+<tr><td class="c">billing_country</td><td class="opt">no</td><td class="sub">Enough address for reporting; the full address rarely survives review.</td></tr>
+<tr><td class="c">owner_sf_id</td><td class="req">yes</td><td class="sub">Must resolve against users.csv.</td></tr>
+<tr><td class="c">created_date</td><td class="req">yes</td><td class="sub">ISO 8601 with timezone. Relationship age depends on it.</td></tr>
+<tr><td class="c">last_activity_date</td><td class="opt">no</td><td class="sub">Drives relationship decay. Cheaper than migrating activities.</td></tr>
+<tr><td class="c">is_deleted</td><td class="opt">no</td><td class="sub">Exclude by default, but say how many there were.</td></tr>
+</table>
+<h3>4. contacts.csv</h3>
+<p class="sub"><code>Contact</code> &rarr; <code>cr_contact</code></p>
+<p class="sub">The one place to be careful about personal data: this is the file most likely to need a privacy sign-off before it leaves Salesforce.</p>
+<table><tr><th>Column</th><th>Keep</th><th>Note</th></tr>
+<tr><td class="c">sf_id</td><td class="req">yes</td><td class="sub">18-char Id.</td></tr>
+<tr><td class="c">first_name</td><td class="opt">no</td><td class="sub"></td></tr>
+<tr><td class="c">last_name</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">title</td><td class="opt">no</td><td class="sub">Free text and inconsistent. Worth keeping anyway: it is what capture reconciles against.</td></tr>
+<tr><td class="c">email</td><td class="opt">no</td><td class="sub">Also the dedupe key.</td></tr>
+<tr><td class="c">phone</td><td class="opt">no</td><td class="sub"></td></tr>
+<tr><td class="c">account_sf_id</td><td class="req">yes</td><td class="sub">Must resolve against accounts.csv.</td></tr>
+<tr><td class="c">owner_sf_id</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">do_not_contact</td><td class="opt">no</td><td class="sub">Any opt-out flags. Carrying these across is not optional.</td></tr>
+<tr><td class="c">created_date</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">last_activity_date</td><td class="opt">no</td><td class="sub"></td></tr>
+</table>
+<h3>5. pursuits.csv</h3>
+<p class="sub"><code>Opportunity</code> &rarr; <code>cr_project</code></p>
+<p class="sub">The centre of the migration. Expect the custom fields here to outnumber the standard ones.</p>
+<table><tr><th>Column</th><th>Keep</th><th>Note</th></tr>
+<tr><td class="c">sf_id</td><td class="req">yes</td><td class="sub">18-char Id.</td></tr>
+<tr><td class="c">name</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">account_sf_id</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">record_type</td><td class="opt">no</td><td class="sub">The process variant. Keep it even if we collapse it later.</td></tr>
+<tr><td class="c">stage</td><td class="req">yes</td><td class="sub">Export the full picklist, inactive values included, with usage counts.</td></tr>
+<tr><td class="c">amount</td><td class="opt">no</td><td class="sub">State the currency and whether it is gross or net of disbursements. Do not assume.</td></tr>
+<tr><td class="c">close_date</td><td class="req">yes</td><td class="sub">Expected decision date.</td></tr>
+<tr><td class="c">probability</td><td class="opt">no</td><td class="sub">Note whether it is the stage default or typed by a person. They are different fields in effect.</td></tr>
+<tr><td class="c">owner_sf_id</td><td class="req">yes</td><td class="sub">Becomes cr_liaisonid.</td></tr>
+<tr><td class="c">home_cost_centre</td><td class="opt">no</td><td class="sub">The originating cost centre, however it is held.</td></tr>
+<tr><td class="c">service_description</td><td class="opt">no</td><td class="sub">Free text. Often the only statement of what the work is.</td></tr>
+<tr><td class="c">lead_source</td><td class="opt">no</td><td class="sub"></td></tr>
+<tr><td class="c">loss_reason</td><td class="opt">no</td><td class="sub">Only meaningful on closed-lost, and usually under-filled. Ask for the usage count.</td></tr>
+<tr><td class="c">created_date</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">last_activity_date</td><td class="opt">no</td><td class="sub"></td></tr>
+<tr><td class="c">is_closed</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">is_won</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">intapp_ref</td><td class="opt">no</td><td class="sub">Any conflicts or engagement-letter reference, under whatever name.</td></tr>
+</table>
+<h3>6. pursuit-team.csv</h3>
+<p class="sub"><code>OpportunityTeamMember / OpportunitySplit</code> &rarr; <code>cr_projectteam</code></p>
+<p class="sub">Often empty. If it is, say so: it means the team model starts from nothing and has to be built by hand in the first weeks.</p>
+<table><tr><th>Column</th><th>Keep</th><th>Note</th></tr>
+<tr><td class="c">pursuit_sf_id</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">user_sf_id</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">team_role</td><td class="opt">no</td><td class="sub">Free text in Salesforce too.</td></tr>
+<tr><td class="c">cost_centre_code</td><td class="opt">no</td><td class="sub">The stream they answer for. If Salesforce does not hold this, it is the single biggest gap to fill by hand.</td></tr>
+<tr><td class="c">split_pct</td><td class="opt">no</td><td class="sub">Credit share, where one was agreed.</td></tr>
+</table>
+<h3>7. forecast-lines.csv</h3>
+<p class="sub"><code>custom object, or none</code> &rarr; <code>cr_forecastline + cr_forecastcell</code></p>
+<p class="sub">Most orgs do not have this: an opportunity carries one amount and one date, which is the gap this project exists to close. If there is a custom object, this is the most valuable file in the set. If there is a spreadsheet instead, ask for the spreadsheet.</p>
+<table><tr><th>Column</th><th>Keep</th><th>Note</th></tr>
+<tr><td class="c">pursuit_sf_id</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">cost_centre_code</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">estimate</td><td class="req">yes</td><td class="sub">Whole-engagement estimate for this cost centre.</td></tr>
+<tr><td class="c">period</td><td class="opt">no</td><td class="sub">Fiscal month key, if monthly detail exists at all.</td></tr>
+<tr><td class="c">value</td><td class="opt">no</td><td class="sub">The monthly figure.</td></tr>
+<tr><td class="c">source</td><td class="opt">no</td><td class="sub">Where it came from, if recorded. Almost never is, which is itself the finding.</td></tr>
+</table>
+<h3>8. campaigns.csv</h3>
+<p class="sub"><code>Campaign / CampaignMember</code> &rarr; <code>cr_campaign</code></p>
+<p class="sub">Low priority. Migrate the campaign, and membership only for campaigns still referenced by an open pursuit.</p>
+<table><tr><th>Column</th><th>Keep</th><th>Note</th></tr>
+<tr><td class="c">sf_id</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">name</td><td class="req">yes</td><td class="sub"></td></tr>
+<tr><td class="c">type</td><td class="opt">no</td><td class="sub"></td></tr>
+<tr><td class="c">start_date</td><td class="opt">no</td><td class="sub"></td></tr>
+<tr><td class="c">end_date</td><td class="opt">no</td><td class="sub"></td></tr>
+<tr><td class="c">cost_centre_code</td><td class="opt">no</td><td class="sub"></td></tr>
+<tr><td class="c">owner_sf_id</td><td class="opt">no</td><td class="sub"></td></tr>
+<tr><td class="c">member_count</td><td class="opt">no</td><td class="sub">The count is usually enough. Full membership rarely earns its keep.</td></tr>
+</table>
+<h2><span class="n">What we leave</span>Deciding this early is what keeps the project finishable</h2>
+<div class="card"><b>Activity and task history in full</b><p class="sub" style="margin-bottom:0">Tens or hundreds of thousands of rows that answer one question: when did we last touch this. Carry last_activity_date and leave the rest in a read-only Salesforce archive.</p></div>
+<div class="card"><b>Fields populated on under 5% of records</b><p class="sub" style="margin-bottom:0">Subject to the report cross-check in ask 10. A rarely populated field that feeds a board report stays; the rest go, and the usage number is the argument.</p></div>
+<div class="card"><b>Inactive picklist values with no records</b><p class="sub" style="margin-bottom:0">They exist because somebody renamed a process and did not clean up. Carrying them forward imports the mess and nothing else.</p></div>
+<div class="card"><b>Stored values of formula and roll-up fields</b><p class="sub" style="margin-bottom:0">These get re-derived. Loading them as plain columns freezes numbers that then drift away from the data beneath them, which is worse than not having them.</p></div>
+<div class="card"><b>Closed-lost pursuits older than three years</b><p class="sub" style="margin-bottom:0">Keep an aggregate for win-rate history. The records themselves answer nothing anybody asks, and they dominate the row count.</p></div>
+<div class="card"><b>Notes and attachments</b><p class="sub" style="margin-bottom:0">A separate decision with its own retention and privacy questions. Treat it as a project, not a column, and do not let it hold up the rest.</p></div>
+<div class="card"><b>Automation that works around Salesforce limits</b><p class="sub" style="margin-bottom:0">Identifiable from ask 9: rules whose only purpose is to populate a field another rule reads. They should not survive the platform that required them.</p></div>
+<h2><span class="n">The plan</span>Eight phases, each with a gate</h2>
+<p class="sub">A migration without gates becomes one irreversible
+weekend. Thirteen weeks assumes the structure freeze holds and the triage is
+taken seriously; phase 2 is where the schedule is actually decided.</p>
+<ol class="phases">
+<li><h3 style="display:inline">Freeze the structure</h3><span class="wks">week 0</span>
+<ul><li>Agree that no new custom fields, picklist values or record types are added in Salesforce from this date.</li><li>Name one person in each practice who can make keep-or-drop calls and be held to them.</li><li>Confirm whether Person Accounts, Territory Management or multi-currency are in use.</li></ul>
+<div class="gate"><b>Gate</b>A written freeze, and three named people. Without the freeze the mapping table is out of date before it is finished.</div></li>
+<li><h3 style="display:inline">Extract the structure</h3><span class="wks">weeks 1-2</span>
+<ul><li>Run the retrieve commands for asks 1 to 11 and commit the XML to a repository.</li><li>Install Field Trip and run it on every object in scope.</li><li>Pull report last-run dates.</li></ul>
+<div class="gate"><b>Gate</b>Every tier-1 ask is in hand. This is cheap and needs no decisions, so it should not slip.</div></li>
+<li><h3 style="display:inline">Triage</h3><span class="wks">weeks 2-4</span>
+<ul><li>Produce one row per field: name, type, population %, reports that use it, and a proposed keep / drop / derive.</li><li>Walk the drops with each practice lead and record who agreed to what.</li><li>Collapse picklists where usage supports it.</li></ul>
+<div class="gate"><b>Gate</b>A signed field list. This is the phase that decides whether the project is six weeks or six months, and the only one where saying no is cheap.</div></li>
+<li><h3 style="display:inline">Map</h3><span class="wks">weeks 4-6</span>
+<ul><li>Field-by-field mapping to the Dataverse tables, with a transformation note for anything that is not a straight copy.</li><li>Identify every field with no target and decide: new column, or dropped.</li><li>Write the owner mapping, including what happens to records owned by inactive users.</li></ul>
+<div class="gate"><b>Gate</b>A mapping document that a developer can implement without asking questions, and an owner map with no unresolved rows.</div></li>
+<li><h3 style="display:inline">Dry run into a sandbox</h3><span class="wks">weeks 6-8</span>
+<ul><li>Build the load files from this spec and load into a Dataverse sandbox with validation relaxed.</li><li>Record every rejected row and why.</li><li>Re-derive the formula and roll-up equivalents and compare against Salesforce stored values.</li></ul>
+<div class="gate"><b>Gate</b>Row counts reconcile per object, and every rejection is explained. A rejection rate you cannot explain means the mapping is wrong, not the data.</div></li>
+<li><h3 style="display:inline">Reconcile by hand</h3><span class="wks">weeks 8-9</span>
+<ul><li>Twenty records per object, picked by the practice leads rather than by us, checked field by field against Salesforce.</li><li>Re-run the top ten reports in both systems and compare the numbers.</li></ul>
+<div class="gate"><b>Gate</b>Practice leads sign that the sample is right. An automated count that matches proves the loader ran, not that the data is correct.</div></li>
+<li><h3 style="display:inline">Parallel run</h3><span class="wks">weeks 9-13</span>
+<ul><li>Both systems live, Salesforce authoritative. Forecasting happens in the new system.</li><li>Nightly delta load from Salesforce for anything still changing there.</li><li>Fix what the parallel run exposes, which will be more than the dry run did.</li></ul>
+<div class="gate"><b>Gate</b>Four weeks with no discrepancy anybody escalates, and one month-end closed in both.</div></li>
+<li><h3 style="display:inline">Cutover</h3><span class="wks">week 13</span>
+<ul><li>Salesforce to read-only, retained for the audit and retention period.</li><li>Final delta load.</li><li>Redirect the integrations found in ask 13, having warned their owners in phase 1.</li></ul>
+<div class="gate"><b>Gate</b>Read-only confirmed, and nobody has lost a report they depend on. Keep the Salesforce licences running one quarter past cutover: it is cheap insurance against the thing nobody thought of.</div></li>
+</ol>
+<h2><span class="n">Traps</span>Seven we would rather hit now</h2>
+<table><tr><th>Trap</th><th>Why it bites</th></tr>
+<tr><td><b>15 vs 18 character Ids</b></td><td class="sub">Salesforce exports 15-char Ids in some paths and 18 in others, and they are case-sensitive. Mixing them silently fails joins. Normalise to 18 everywhere at extract time.</td></tr>
+<tr><td><b>Owners who no longer work here</b></td><td class="sub">Every record has an owner and a load either fails or quietly reassigns when it does not resolve. Decide the rule before loading: usually the practice lead inherits.</td></tr>
+<tr><td><b>Target validation rejecting historical data</b></td><td class="sub">Data valid when entered often breaks a rule added later. Load with validation relaxed, then audit what would fail, rather than loading nothing.</td></tr>
+<tr><td><b>Currency and amount definition</b></td><td class="sub">Whether Amount is gross, net of disbursements, or includes a success fee differs by practice and is rarely written down. Ask before mapping, not after a number is questioned.</td></tr>
+<tr><td><b>Timezones on created_date</b></td><td class="sub">Salesforce exports in the running user timezone unless told otherwise. A date that shifts by a day moves records between fiscal months.</td></tr>
+<tr><td><b>Person Accounts</b></td><td class="sub">If enabled, Account and Contact are partly the same object. Find out in phase 0, because discovering it in phase 4 invalidates the mapping.</td></tr>
+<tr><td><b>The spreadsheet nobody mentioned</b></td><td class="sub">There is always one: a forecast kept outside Salesforce because Salesforce could not hold it. It is the best evidence of what this project must do, and it never appears on an export list. Ask the practices directly.</td></tr>
+</table>
+<h2 id="spreadsheet"><span class="n">The one that is not on any list</span>Ask the practices, not the admin</h2>
+<div class="card"><p style="margin-top:0">There is a spreadsheet.
+There is always a spreadsheet: a forecast kept outside Salesforce because
+Salesforce could not hold a project crossed with a cost centre crossed with a
+month. Somebody maintains it by hand, it is the number the practice actually
+runs on, and no metadata retrieve will ever find it.</p>
+<p style="margin-bottom:0">It is the most useful artefact in this exercise,
+because it is a specification written by the people who need the thing. Ask for
+it by name in phase 0.</p></div>
+<p class="foot">Generated by <code>build/make-migration.py</code> from <code>build/migrationspec.py</code> &mdash; 15 asks, 8 load files, 73 columns, 8 phases. Edit the spec, not this page.</p>
+</div></body></html>

@@ -1,0 +1,4 @@
+# Campaign / CampaignMember  ->  Dataverse cr_campaign
+# Low priority. Migrate the campaign, and membership only for campaigns still referenced by an open pursuit.
+# required columns: sf_id, name
+sf_id,name,type,start_date,end_date,cost_centre_code,owner_sf_id,member_count
