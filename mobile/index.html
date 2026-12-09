@@ -111,6 +111,19 @@ a{color:var(--accent)}
   transition:opacity .22s;z-index:8}
 .scrim.up{opacity:1;pointer-events:auto}
 /* --- capture --- */
+.chips{display:flex;gap:7px;padding:2px 14px 6px;overflow-x:auto}
+.chips::-webkit-scrollbar{height:0}
+.chips button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:999px;
+  color:var(--dim);font:500 11.5px/1 var(--mono);padding:9px 12px;cursor:pointer;white-space:nowrap}
+.chips button[aria-pressed=true]{border-color:var(--accent);color:var(--ink)}
+.fig.live{border-bottom-style:solid;border-color:var(--accent);color:var(--accent)}
+.num{display:flex;gap:9px;align-items:center;margin:13px 0 0}
+.num button{flex:0 0 46px;height:46px;background:#0e1115;border:1px solid var(--line);border-radius:11px;
+  color:var(--ink);font:600 20px/1 Inter,sans-serif;cursor:pointer}
+.num button:active{background:var(--card2)}
+.num input{flex:1 1 auto;min-width:0;background:#0e1115;border:1px solid var(--accent);border-radius:11px;
+  color:var(--ink);font:600 20px/1 var(--mono);padding:12px;text-align:center}
+.num input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .cap{display:grid;gap:9px;grid-template-columns:1fr 1fr;padding:4px 14px 0}
 .cap button{background:var(--card);border:1px solid var(--line);border-radius:13px;color:var(--ink);
   padding:15px 12px;cursor:pointer;text-align:left;font:inherit}
@@ -158,24 +171,44 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
     The problem is the other twenty-nine days, when a pursuit gets mentioned in a
     cab and nobody writes it down, or a forecast reminder sits unread because
     opening a CRM takes a deliberate effort.</p>
-    <p>So the phone build is not the desktop one shrunk down. It does three
-    things: <b>a short queue of small decisions</b>, <b>any figure explains
-    itself</b>, and <b>capture in the moment</b>. It does not try to be a
-    forecasting grid, because a nine-column editable grid does not work on a
-    phone.</p>
+    <p>So the phone build is not the desktop one shrunk down. It does four
+    things: <b>a short queue of small decisions</b>, <b>figures you can change
+    where they are yours to change</b>, <b>capture in the moment</b>, and
+    <b>drafts somebody else can finish</b>. It still is not a forecasting grid:
+    changing one figure at a time works on a phone, and nine editable columns
+    does not.</p>
+    <p>The filter is the part people ask for first. A pursuit has one
+    <b>liaison</b> and a team drawn from several cost centres, and the common
+    complaint is that the liaison cannot tell what another cost centre's work
+    stream is actually doing. So the person who runs that stream is the one
+    allowed to change its months, and <b>On a team</b> is how they find the
+    pursuits they contribute to without running. A liaison can change any
+    stream; everybody else can change their own and no others, which is why some
+    figures are live and some are read only. Tap a read-only one and it offers
+    to ask whoever does own it.</p>
+    <p><b>Drafts</b> are what capture produces. The parties arrive from a vCard
+    or a forwarded email; the five judgement fields do not arrive from anywhere.
+    So a draft stays a draft until somebody answers them, and anybody named on
+    it can do that, not just whoever started it. That matters because the
+    missing numbers usually belong to somebody other than the person who met the
+    client.</p>
 
     <h2>Try these</h2>
     <ul>
       <li><b>Today</b> &mdash; answer or dismiss a decision and watch the queue
       shorten. A long queue means the system is generating work rather than
       removing it.</li>
-      <li><b>Pursuits</b> &rarr; a pursuit &rarr; <b>tap any figure.</b> Same
-      behaviour as the workbench: it says where the number came from. Tap a closed
-      month and it refuses the edit and tells you the number lives in
-      Workday.</li>
+      <li><b>Pursuits</b> &mdash; filter by <b>Mine</b>, <b>As liaison</b>,
+      <b>On a team</b> or <b>All</b>, then open one and <b>tap a figure in teal
+      to change it</b>. Changing one month moves the calculated month so the
+      stream still sums to its estimate. Grey figures belong to another cost
+      centre's stream; tap one and it offers to ask the person who runs it. A
+      closed month refuses, briefly.</li>
+      <li><b>Drafts</b>, at the top of Pursuits &mdash; open one, fill in what is
+      missing, and it becomes a pursuit. Or hand it to somebody else.</li>
       <li><b>Capture</b> &mdash; paste a vCard or a forwarded email. It really
-      parses. Each field it extracts shows where it came from, and you can correct
-      them before anything is written.</li>
+      parses. Each field shows where it came from, and you can correct it before
+      anything is written.</li>
       <li><b>Me</b> &mdash; what this account is allowed to see, which is
       enforced in the database rather than by hiding buttons.</li>
     </ul>
@@ -245,23 +278,70 @@ var QUEUE = [
    acts:['Open in Capture','Discard']}
 ];
 
-var CLOSED = ['Jun','Jul','Aug'];
+var ME = {nm:'M. Ortega', cc:'410', ccName:'Forensic \u2014 London'};
+
+/* Each pursuit has one liaison and a team drawn from several cost centres. The
+   streams are what the team members actually answer for: a liaison rarely knows
+   what another cost centre's stream is doing month to month, so the person who
+   does is the one allowed to change it. */
 var PURSUITS = [
   {id:'P-2041', nm:'Thackeray v Brinmoor', cl:'Harrowgate Mellis LLP',
-   svc:'Quantum · expert instruction', cc:'Forensic — London', pr:60, est:185000,
-   st:'Estimate requested',
-   months:[['Jun',22000,'a'],['Jul',31000,'a'],['Aug',28000,'a'],
-           ['Sep',34000,'f'],['Oct',30000,'f'],['Nov',24000,'f'],['Dec',16000,'c']]},
+   svc:'Quantum \u00b7 expert instruction', pr:60, st:'Estimate requested',
+   liaison:'M. Ortega',
+   team:[{nm:'M. Ortega', cc:'410', role:'Liaison'},
+         {nm:'J. Park', cc:'420', role:'Data lead'}],
+   streams:[
+     {cc:'410', ccName:'Forensic \u2014 London', est:120,
+      months:[['Jun',14,'a'],['Jul',19,'a'],['Aug',17,'a'],['Sep',22,'f'],['Oct',20,'f'],['Nov',16,'f'],['Dec',12,'c']]},
+     {cc:'420', ccName:'Data \u2014 London', est:65,
+      months:[['Jun',8,'a'],['Jul',12,'a'],['Aug',11,'a'],['Sep',12,'f'],['Oct',10,'f'],['Nov',8,'f'],['Dec',4,'c']]}
+   ]},
   {id:'P-2088', nm:'Caldermere arbitration', cl:'Veritas Mutual',
-   svc:'Delay analysis', cc:'Construction — Manchester', pr:35, est:240000,
-   st:'Proposal out',
-   months:[['Jun',0,'a'],['Jul',12000,'a'],['Aug',19000,'a'],
-           ['Sep',40000,'f'],['Oct',45000,'f'],['Nov',45000,'f'],['Dec',38000,'f']]},
+   svc:'Delay analysis', pr:35, st:'Proposal out',
+   liaison:'T. Reyes',
+   team:[{nm:'T. Reyes', cc:'510', role:'Liaison'},
+         {nm:'M. Ortega', cc:'410', role:'Quantum review'}],
+   streams:[
+     {cc:'510', ccName:'Construction \u2014 Manchester', est:180,
+      months:[['Jun',0,'a'],['Jul',9,'a'],['Aug',14,'a'],['Sep',30,'f'],['Oct',34,'f'],['Nov',34,'f'],['Dec',29,'f']]},
+     {cc:'410', ccName:'Forensic \u2014 London', est:60,
+      months:[['Jun',0,'a'],['Jul',3,'a'],['Aug',5,'a'],['Sep',10,'f'],['Oct',11,'f'],['Nov',11,'f'],['Dec',9,'f']]}
+   ]},
   {id:'P-2104', nm:'Okafor Holdings valuation', cl:'Pemberton Row Chambers',
-   svc:'Business valuation', cc:'Forensic — London', pr:80, est:96000,
-   st:'Instructed',
-   months:[['Jun',14000,'a'],['Jul',16000,'a'],['Aug',15000,'a'],
-           ['Sep',18000,'f'],['Oct',12000,'f'],['Nov',0,'f'],['Dec',0,'f']]}
+   svc:'Business valuation', pr:80, st:'Instructed',
+   liaison:'L. Okafor',
+   team:[{nm:'L. Okafor', cc:'430', role:'Liaison'}],
+   streams:[
+     {cc:'430', ccName:'Valuation \u2014 London', est:96,
+      months:[['Jun',14,'a'],['Jul',16,'a'],['Aug',15,'a'],['Sep',18,'f'],['Oct',12,'f'],['Nov',0,'f'],['Dec',0,'f']]}
+   ]}
+];
+
+/* Drafts. A pursuit skeleton with the parties filled in from capture and the
+   judgement fields still empty. It stays a draft until those are answered, and
+   either the person who started it or anybody named on it can come back and
+   finish it -- which is the point, because the missing numbers usually belong to
+   somebody other than whoever met the client. */
+var NEEDS = [
+  {k:'costCentre', lb:'Cost centre'},
+  {k:'estimate',   lb:'Estimated value, \u00a3k'},
+  {k:'closeDate',  lb:'Expected decision'},
+  {k:'probability',lb:'Probability'},
+  {k:'liaison',    lb:'Liaison'}
+];
+var DRAFTS = [
+  {id:'D-1', nm:'Okafor Holdings \u2014 second valuation point',
+   org:'Pemberton Row Chambers', contact:'Marcus Okorie',
+   from:'a forwarded email, 08 Dec', originator:'M. Ortega',
+   waiting:'L. Okafor',
+   have:{service:'Business valuation', hoursAsked:'60', dates:'before the February CMC'},
+   vals:{}},
+  {id:'D-2', nm:'Veritas Mutual \u2014 delay follow-on',
+   org:'Veritas Mutual', contact:'Ines Duarte',
+   from:'a vCard scanned at the Energy Disputes Summit', originator:'T. Reyes',
+   waiting:'M. Ortega',
+   have:{service:'Delay analysis', hoursAsked:'', dates:'spring 2027'},
+   vals:{costCentre:'510 Construction \u2014 Manchester'}}
 ];
 
 var PROV = {
@@ -306,7 +386,40 @@ var CAP_SAMPLES = {
 
 /* ===================== state ===================== */
 var V = {tab:'today', done:{}, pursuit:null, cap:null, capText:'', capFields:null,
-         capEdits:{}, saved:[], toast:''};
+         capEdits:{}, saved:[], toast:'', mine:'mine', draft:null, edits:0};
+
+/* ===================== who is attached to what ===================== */
+function isLiaison(p){ return p.liaison === ME.nm; }
+function onTeam(p){ return (p.team||[]).some(function(t){ return t.nm === ME.nm; }); }
+function myCCs(p){
+  return (p.team||[]).filter(function(t){ return t.nm === ME.nm; }).map(function(t){ return t.cc; });
+}
+/* The rule the whole thing turns on: a liaison answers for the pursuit, a team
+   member answers for their own cost centre's stream and nothing else. */
+function mayEdit(p, st){
+  if(isLiaison(p)) return true;
+  return myCCs(p).indexOf(st.cc) > -1;
+}
+function whoOwns(p, st){
+  var t = (p.team||[]).filter(function(x){ return x.cc === st.cc; })[0];
+  return t ? t.nm : p.liaison;
+}
+function visible(){
+  return PURSUITS.filter(function(p){
+    if(V.mine === 'all') return true;
+    if(V.mine === 'liaison') return isLiaison(p);
+    if(V.mine === 'team') return onTeam(p) && !isLiaison(p);
+    return isLiaison(p) || onTeam(p);
+  });
+}
+function myDrafts(){
+  return DRAFTS.filter(function(d){
+    return d.originator === ME.nm || d.waiting === ME.nm;
+  });
+}
+function missingOf(d){
+  return NEEDS.filter(function(n){ return !String(d.vals[n.k] || '').trim(); });
+}
 
 /* ===================== screens ===================== */
 function today(){
@@ -336,48 +449,126 @@ function today(){
 }
 
 function pursuits(){
+  if(V.draft) return draftScreen(V.draft);
   if(V.pursuit) return detail(V.pursuit);
-  var h = '<div class="hd"><h2>Pursuits</h2><p>3 open · your practice</p></div>';
-  h += PURSUITS.map(function(p){
-    var w = Math.round(p.est * p.pr / 100);
+  var list = visible(), drafts = myDrafts();
+  var h = '<div class="hd"><h2>Pursuits</h2><p>' + ME.nm + ' \u00b7 ' + ME.ccName + '</p></div>';
+  h += '<div class="chips">' + [['mine','Mine'],['liaison','As liaison'],['team','On a team'],['all','All']]
+    .map(function(o){ return '<button data-mine="' + o[0] + '" aria-pressed="' + (V.mine===o[0]) + '">'
+      + o[1] + '</button>'; }).join('') + '</div>';
+
+  if(drafts.length){
+    h += '<div class="sec">Drafts \u00b7 ' + drafts.length + '</div>';
+    h += drafts.map(function(d){
+      var m = missingOf(d).length;
+      var needsMe = d.waiting === ME.nm;
+      return '<div class="c tap" data-draft="' + d.id + '">'
+        + '<span class="tag' + (needsMe ? ' hot' : '') + '">'
+        + (needsMe ? 'Waiting on you' : 'Waiting on ' + esc(d.waiting)) + '</span>'
+        + '<div class="ttl">' + esc(d.nm) + '</div>'
+        + '<p class="mt">' + esc(d.org) + ' \u00b7 started by ' + esc(d.originator)
+        + ' from ' + esc(d.from) + '</p>'
+        + '<p class="why">' + m + ' of ' + NEEDS.length + ' judgement field'
+        + (m===1?'':'s') + ' still empty. It cannot be forecast until they are answered.</p></div>';
+    }).join('');
+  }
+
+  h += '<div class="sec">' + list.length + ' pursuit' + (list.length===1?'':'s')
+     + (V.mine==='all' ? '' : V.mine==='liaison' ? ' you run'
+        : V.mine==='team' ? ' you contribute to but do not run' : ' you are attached to') + '</div>';
+  if(!list.length){
+    h += '<div class="empty"><b>Nothing under that filter.</b>'
+      + (V.mine==='liaison' ? 'You are not the liaison on anything here.'
+         : V.mine==='team' ? 'Everything you are attached to, you run.'
+         : 'Try All.') + '</div>';
+  }
+  h += list.map(function(p){
+    var est = p.streams.reduce(function(a,st){ return a + st.est; }, 0);
+    var w = Math.round(est * p.pr / 100);
+    var mine = p.streams.filter(function(st){ return mayEdit(p, st); }).length;
     return '<div class="c tap" data-p="' + p.id + '">'
+      + '<span class="tag' + (isLiaison(p) ? ' new' : '') + '">'
+      + (isLiaison(p) ? 'You are liaison' : 'Team \u00b7 ' + esc(myCCs(p).join(', '))) + '</span>'
       + '<div class="ttl">' + esc(p.nm) + '</div>'
-      + '<p class="mt">' + esc(p.cl) + ' · ' + esc(p.svc) + '</p>'
+      + '<p class="mt">' + esc(p.cl) + ' \u00b7 ' + esc(p.svc) + '</p>'
       + '<div class="row" style="margin-top:9px;border-top:1px solid #1c2127;padding-top:10px">'
-      + '<span class="l">' + esc(p.st) + '<span>' + esc(p.cc) + '</span></span>'
-      + '<span class="r">' + money(w) + '<span style="display:block;color:var(--dim);'
-      + 'font:400 10.5px var(--mono);text-align:right;margin-top:2px">' + p.pr + '% of ' + money(p.est)
-      + '</span></span></div></div>';
+      + '<span class="l">' + esc(p.st) + '<span>' + p.streams.length + ' work stream'
+      + (p.streams.length===1?'':'s') + ', ' + mine + ' you can change</span></span>'
+      + '<span class="r">\u00a3' + w + 'k<span style="display:block;color:var(--dim);'
+      + 'font:400 10.5px var(--mono);text-align:right;margin-top:2px">' + p.pr + '% of \u00a3'
+      + est + 'k</span></span></div></div>';
   }).join('');
-  h += '<p class="note">Weighted figures, so they do not add up to anything billable. That is '
-     + 'deliberate, because the unweighted total is the one people quote by accident.</p>';
+  h += '<p class="note">Weighted figures, so they do not add up to anything billable.</p>';
   return h;
 }
 
 function detail(id){
   var p = PURSUITS.filter(function(x){ return x.id===id; })[0];
-  var spread = p.months.reduce(function(a,m){ return a + m[1]; }, 0);
   var h = '<div class="hd"><button class="bk" data-back="1">&larr; Pursuits</button>'
-    + '<h2>' + esc(p.nm) + '</h2><p>' + esc(p.cl) + ' · ' + esc(p.cc) + '</p></div>';
-  h += '<div class="c"><div class="row"><span class="l">Estimate<span>typed by the owner</span></span>'
-    + '<span class="r">' + money(p.est) + '</span></div>'
-    + '<div class="row"><span class="l">Probability<span>judgement, decays if untouched</span></span>'
-    + '<span class="r">' + p.pr + '%</span></div>'
-    + '<div class="row"><span class="l">Spread across months<span>'
-    + (spread===p.est ? 'matches the estimate' : 'does not match — ' + money(Math.abs(p.est-spread)) + ' out')
-    + '</span></span><span class="r' + (spread===p.est?'':' closed') + '">' + money(spread) + '</span></div></div>';
-  h += '<div class="sec">By month · tap any figure</div><div class="c">'
-    + p.months.map(function(m){
-        var cl = m[2]==='a';
-        return '<div class="row"><span class="l">' + esc(m[0])
-          + '<span>' + (cl ? 'closed · Workday' : m[2]==='c' ? 'calculated' : 'forecast') + '</span></span>'
-          + '<span class="r' + (cl?' closed':'') + '">'
-          + '<button class="fig' + (cl?' closed':'') + '" data-f="' + p.id + '|' + m[0] + '|' + m[2] + '|' + m[1] + '">'
-          + money(m[1]) + '</button></span></div>';
+    + '<h2>' + esc(p.nm) + '</h2><p>' + esc(p.cl) + ' \u00b7 liaison ' + esc(p.liaison)
+    + (isLiaison(p) ? ' (you)' : '') + '</p></div>';
+
+  h += p.streams.map(function(st){
+    var can = mayEdit(p, st);
+    var sum = st.months.reduce(function(a,m){ return a + m[1]; }, 0);
+    return '<div class="sec">' + esc(st.ccName) + ' \u00b7 '
+      + (can ? 'yours to change' : esc(whoOwns(p, st)) + '\u2019s stream') + '</div>'
+      + '<div class="c">'
+      + '<div class="row"><span class="l">Estimate<span>' + (sum===st.est ? 'months match it'
+        : 'months are \u00a3' + Math.abs(st.est-sum) + 'k out') + '</span></span>'
+      + '<span class="r">\u00a3' + st.est + 'k</span></div>'
+      + st.months.map(function(m){
+          var cl = m[2]==='a';
+          return '<div class="row"><span class="l">' + esc(m[0])
+            + '<span>' + (cl ? 'closed' : m[2]==='c' ? 'calculated' : 'forecast') + '</span></span>'
+            + '<span class="r' + (cl?' closed':'') + '">'
+            + '<button class="fig' + (cl?' closed':'') + (can&&!cl?' live':'') + '" data-f="'
+            + p.id + '|' + st.cc + '|' + m[0] + '">\u00a3' + m[1] + 'k</button></span></div>';
+        }).join('')
+      + '</div>'
+      + (can ? '' : '<p class="note">Read only. ' + esc(whoOwns(p, st))
+          + ' runs this stream and is the one who knows what it is doing. Tap a figure to ask them.</p>');
+  }).join('');
+
+  h += '<div class="sec">Team</div><div class="c">'
+    + p.team.map(function(t){
+        return '<div class="row"><span class="l">' + esc(t.nm) + (t.nm===ME.nm?' (you)':'')
+          + '<span>' + esc(t.role) + '</span></span>'
+          + '<span class="r closed" style="font:400 11.5px var(--mono)">' + esc(t.cc) + '</span></div>';
       }).join('') + '</div>';
-  h += '<p class="note">No editable grid here. Nine columns of inline editing on a phone is '
-     + 'something people demo and nobody uses — editing months is a desk job, and this view '
-     + 'links out to it rather than pretending.</p>';
+  h += '<p class="note">A liaison may change any stream. Everybody else may change their own and '
+     + 'no others, which is why the figures above are live for some rows and not others.</p>';
+  return h;
+}
+
+function draftScreen(id){
+  var d = DRAFTS.filter(function(x){ return x.id===id; })[0];
+  var miss = missingOf(d);
+  var h = '<div class="hd"><button class="bk" data-back="1">&larr; Pursuits</button>'
+    + '<h2>Draft</h2><p>' + esc(d.nm) + '</p></div>';
+  h += '<div class="sec">What capture already got</div><div class="c">'
+    + '<div class="row"><span class="l">Organisation</span><span class="r" style="font:400 13px Inter,sans-serif">' + esc(d.org) + '</span></div>'
+    + '<div class="row"><span class="l">Contact</span><span class="r" style="font:400 13px Inter,sans-serif">' + esc(d.contact) + '</span></div>'
+    + '<div class="row"><span class="l">Service</span><span class="r" style="font:400 13px Inter,sans-serif">' + esc(d.have.service) + '</span></div>'
+    + (d.have.hoursAsked ? '<div class="row"><span class="l">Hours asked for<span>not a fee</span></span><span class="r">' + esc(d.have.hoursAsked) + '</span></div>' : '')
+    + (d.have.dates ? '<div class="row"><span class="l">Dates mentioned<span>in prose, no year</span></span><span class="r" style="font:400 12.5px Inter,sans-serif">' + esc(d.have.dates) + '</span></div>' : '')
+    + '</div>';
+  h += '<p class="note">Started by ' + esc(d.originator) + ' from ' + esc(d.from)
+     + '. Anyone named on it can finish it, which matters because the missing numbers usually '
+     + 'belong to somebody other than whoever met the client.</p>';
+  h += '<div class="sec">' + miss.length + ' still needed \u00b7 no source can supply these</div>';
+  h += NEEDS.map(function(n){
+    var v = d.vals[n.k] || '';
+    return '<div class="fld' + (v?' ed':'') + '"><label for="d-' + n.k + '">' + esc(n.lb)
+      + (v ? '' : ' \u00b7 empty') + '</label>'
+      + '<input id="d-' + n.k + '" data-dv="' + n.k + '" value="' + esc(v)
+      + '" placeholder="nothing can fill this in for you"></div>';
+  }).join('');
+  h += '<div class="wide"><button data-promote="' + d.id + '"' + (miss.length?' disabled':'') + '>'
+     + (miss.length ? miss.length + ' field' + (miss.length===1?'':'s') + ' to go' : 'Create the pursuit')
+     + '</button></div>';
+  h += '<div class="wide" style="margin-top:8px"><button data-ask="' + d.id
+     + '" style="background:none;border:1px solid var(--line);color:var(--ink)">Ask someone else to fill it in</button></div>';
   return h;
 }
 
@@ -481,25 +672,51 @@ document.addEventListener('click', function(e){
   var t;
   if((t = e.target.closest('[data-tab]'))){ V.tab=t.dataset.tab; V.pursuit=null; shut(); render(); return; }
   if((t = e.target.closest('[data-p]'))){ V.pursuit=t.dataset.p; render(); $('screen').scrollTop=0; return; }
-  if(e.target.closest('[data-back]')){ V.pursuit=null; render(); return; }
+  if(e.target.closest('[data-back]')){ V.pursuit=null; V.draft=null; render(); return; }
 
-  /* a figure explains itself — the same contract as the workbench */
+  /* Tap a figure to change it. This used to open five sections of provenance,
+     which is the right thing on a desktop where somebody is interrogating a
+     number, and the wrong thing here: on a phone you are standing up, you know
+     what the number is, and you want to correct it. One line of source, an
+     input, done. */
   if((t = e.target.closest('[data-f]'))){
-    var a = t.dataset.f.split('|'), pid=a[0], mo=a[1], kind=a[2], val=+a[3];
-    var p = PURSUITS.filter(function(x){ return x.id===pid; })[0], pv = PROV[kind];
-    sheet('<h3>' + esc(mo) + ' · ' + money(val) + '</h3>'
-      + '<p class="k">Where it came from</p><p class="v"><span class="pill2 ' + pv.how + '">'
-      + pv.how + '</span> ' + esc(pv.src) + '</p>'
-      + '<p class="k">Stored in</p><p class="v"><code>' + esc(pv.tbl) + '</code></p>'
-      + '<p class="k">Credited to</p><p class="v">' + esc(p.cc) + ' · ' + esc(p.nm) + '</p>'
-      + '<p class="k">What that means</p><p class="v">' + esc(pv.txt) + '</p>'
-      + (pv.closed
-          ? '<p class="no">Not editable. The month is closed in Workday. If people can type over a '
-            + 'closed actual, the forecast no longer reconciles against Workday, which is the main '
-            + 'thing it needs to be good for.</p>'
-          : '<p class="k">Editing</p><p class="v" style="color:var(--dim)">Possible, at a desk. The '
-            + 'line has to keep summing to its estimate, so changing this moves another month, which '
-            + 'is easier with a keyboard and a bigger screen.</p>'));
+    var a = t.dataset.f.split('|');
+    var p = PURSUITS.filter(function(x){ return x.id===a[0]; })[0];
+    var st = p.streams.filter(function(x){ return x.cc===a[1]; })[0];
+    var mi = st.months.map(function(m){ return m[0]; }).indexOf(a[2]);
+    var m = st.months[mi];
+    var kind = m[2], can = mayEdit(p, st);
+
+    if(kind === 'a'){
+      sheet('<h3>' + esc(m[0]) + ' \u00b7 \u00a3' + m[1] + 'k</h3>'
+        + '<p class="no">Closed in Workday. Nobody can change it here.</p>'
+        + '<p class="v" style="color:var(--dim);margin-top:8px">If it is wrong, it is wrong in '
+        + 'Workday, and that is where it gets fixed.</p>');
+      return;
+    }
+    if(!can){
+      sheet('<h3>' + esc(m[0]) + ' \u00b7 \u00a3' + m[1] + 'k</h3>'
+        + '<p class="v" style="margin-top:8px">' + esc(st.ccName) + ', which '
+        + esc(whoOwns(p, st)) + ' runs. You are not on that stream, so this is read only.</p>'
+        + '<div class="wide" style="margin:14px 0 0;padding:0"><button data-nudge="'
+        + esc(whoOwns(p, st)) + '">Ask ' + esc(whoOwns(p, st)) + ' to update it</button></div>');
+      return;
+    }
+    if(kind === 'c'){
+      sheet('<h3>' + esc(m[0]) + ' \u00b7 \u00a3' + m[1] + 'k</h3>'
+        + '<p class="v" style="margin-top:8px">Not stored. It is the estimate less the months '
+        + 'already spread, so it moves when you change another month.</p>');
+      return;
+    }
+    sheet('<h3>' + esc(m[0]) + ' \u00b7 ' + esc(st.ccName) + '</h3>'
+      + '<p class="v" style="color:var(--dim);margin:6px 0 0;font-size:12.5px">Forecast, typed by '
+      + esc(whoOwns(p, st)) + '. Changing it re-spreads the rest of the stream.</p>'
+      + '<div class="num">'
+      + '<button data-step="-5" aria-label="Down 5">\u2212</button>'
+      + '<input id="fval" type="number" inputmode="numeric" value="' + m[1] + '" aria-label="Value in thousands">'
+      + '<button data-step="5" aria-label="Up 5">+</button></div>'
+      + '<div class="wide" style="margin:13px 0 0;padding:0"><button data-save-fig="'
+      + p.id + '|' + st.cc + '|' + mi + '">Save</button></div>');
     return;
   }
 
@@ -517,6 +734,58 @@ document.addEventListener('click', function(e){
   }
 
   /* capture */
+  if((t = e.target.closest('[data-mine]'))){ V.mine=t.dataset.mine; V.pursuit=null; V.draft=null; render(); return; }
+  if((t = e.target.closest('[data-draft]'))){ V.draft=t.dataset.draft; V.pursuit=null; render();
+    $('screen').scrollTop=0; return; }
+  if((t = e.target.closest('[data-step]'))){
+    var inp=$('fval'); if(inp){ inp.value = Math.max(0, (+inp.value||0) + (+t.dataset.step)); } return; }
+  if((t = e.target.closest('[data-save-fig]'))){
+    var b = t.dataset.saveFig.split('|');
+    var pp = PURSUITS.filter(function(x){ return x.id===b[0]; })[0];
+    var ss = pp.streams.filter(function(x){ return x.cc===b[1]; })[0];
+    var idx = +b[2], was = ss.months[idx][1];
+    var now = Math.max(0, +(($('fval')||{}).value) || 0);
+    ss.months[idx][1] = now;
+    /* keep the stream summing to its estimate by moving the calculated month,
+       the same rule the desktop grid enforces */
+    var ci = ss.months.map(function(m){ return m[2]; }).indexOf('c');
+    if(ci > -1 && ci !== idx){
+      var other = ss.months.reduce(function(acc,m,k){ return k===ci ? acc : acc + m[1]; }, 0);
+      ss.months[ci][1] = Math.max(0, ss.est - other);
+    }
+    V.edits++; shut(); render();
+    sheet('<h3>Saved</h3><p class="v" style="margin-top:8px">' + esc(ss.months[idx][0]) + ' changed from \u00a3'
+      + was + 'k to \u00a3' + now + 'k, recorded against you.</p>'
+      + (ci > -1 ? '<p class="v" style="color:var(--dim);margin-top:8px">'
+          + esc(ss.months[ci][0]) + ' moved to \u00a3' + ss.months[ci][1]
+          + 'k so the stream still sums to its estimate.</p>' : ''));
+    return;
+  }
+  if((t = e.target.closest('[data-nudge]'))){
+    shut();
+    sheet('<h3>Asked</h3><p class="v" style="margin-top:8px">' + esc(t.dataset.nudge)
+      + ' gets this in their Today queue, against this stream. They are the one who knows what it '
+      + 'is doing, so they are the one asked.</p>');
+    return;
+  }
+  if((t = e.target.closest('[data-promote]'))){
+    var dd = DRAFTS.filter(function(x){ return x.id===t.dataset.promote; })[0];
+    DRAFTS = DRAFTS.filter(function(x){ return x !== dd; });
+    V.draft=null; render();
+    sheet('<h3>Pursuit created</h3><p class="v" style="margin-top:8px">' + esc(dd.nm)
+      + ' is now a pursuit and can be forecast. The parties came from '
+      + esc(dd.from) + '; the five judgement fields came from people.</p>');
+    return;
+  }
+  if((t = e.target.closest('[data-ask]'))){
+    var da = DRAFTS.filter(function(x){ return x.id===t.dataset.ask; })[0];
+    da.waiting = da.waiting === ME.nm ? da.originator : ME.nm;
+    render();
+    sheet('<h3>Handed over</h3><p class="v" style="margin-top:8px">Now waiting on '
+      + esc(da.waiting) + '. The draft stays visible to everybody named on it, so it does not '
+      + 'become one person\u2019s forgotten tab.</p>');
+    return;
+  }
   if((t = e.target.closest('[data-cap]'))){
     V.cap=t.dataset.cap; V.capFields=null; V.capEdits={};
     V.capText = CAP_SAMPLES[V.cap] || '';
@@ -547,6 +816,14 @@ document.addEventListener('input', function(e){
   var t;
   if((t = e.target.closest('#capta'))){ V.capText=t.value;
     var b=document.querySelector('[data-doparse]'); if(b) b.disabled=!t.value.trim(); return; }
+  if((t = e.target.closest('[data-dv]'))){
+    var dr = DRAFTS.filter(function(x){ return x.id===V.draft; })[0];
+    if(dr){ dr.vals[t.dataset.dv] = t.value;
+      var btn=document.querySelector('[data-promote]'), left=missingOf(dr).length;
+      if(btn){ btn.disabled = left>0;
+        btn.textContent = left ? left+' field'+(left===1?'':'s')+' to go' : 'Create the pursuit'; }
+      var w=t.closest('.fld'); if(w) w.classList.toggle('ed', !!t.value.trim()); }
+    return; }
   if((t = e.target.closest('[data-ce]'))){
     var k=t.dataset.ce, f=V.capFields[k];
     if(f && t.value.trim()===f.chosen.value.trim()) delete V.capEdits[k];

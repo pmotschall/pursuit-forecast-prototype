@@ -126,7 +126,10 @@
       "cr_expectedstart": "Text(7). Fiscal period key.",
       "cr_expectedmonths": "Integer",
       "cr_homeroomcostcentreid": "Lookup(cr_costcentre). The originating cost centre.",
-      "cr_ownerid": "Lookup(systemuser)",
+      "cr_liaisonid": "Lookup(systemuser). The one person who answers for the pursuit end to end. Was cr_ownerid; renamed because 'owner' already means which system or person a FIELD belongs to, and because the job is coordination across cost centres that do not report to each other, not possession.",
+      "cr_isdraft": "Boolean, default false. True while the judgement fields are unanswered. A draft is excluded from every forecast roll-up, so a half-finished capture cannot quietly inflate a pipeline.",
+      "cr_draftoriginatorid": "Lookup(systemuser). Who started it, usually from a phone capture. Kept after promotion, because 'who first heard about this' is a question people ask and nothing else records.",
+      "cr_draftwaitingonid": "Lookup(systemuser), nullable. Who the draft is currently with. Reassignable by anyone named on it: the missing numbers usually belong to somebody other than whoever met the client, so handing it on is a normal step and not an escalation.",
       "cr_servicedescription": "Text(2000)",
       "cr_sourcecampaignid": "Lookup(cr_campaign)",
       "cr_intappref": "Text(64)",
@@ -147,6 +150,19 @@
       "cr_contactid": "Lookup(cr_contact). The named individual, where there is one."
     },
     "alternateKeys": [["cr_projectid", "cr_accountid", "cr_role"]]
+  },
+
+  "cr_projectteam": {
+    "description": "Who is on a pursuit and which cost centre they are there for. This table is what makes per-stream editing possible: without it, the only way to let somebody update another cost centre's months is to give them the whole pursuit, which is how a reporting ceiling gets quietly widened. One row per person per cost centre; somebody on two streams gets two rows.",
+    "columns": {
+      "cr_projectid": "Lookup(cr_project), required, cascade delete.",
+      "cr_userid": "Lookup(systemuser), required.",
+      "cr_costcentreid": "Lookup(cr_costcentre), required. The stream they answer for, NOT the cost centre they sit in. A secondee answers for the stream they are lent to.",
+      "cr_role": "Text(80). Free text on purpose: a choice column here becomes a change request every time a practice invents a role.",
+      "cr_sharepct": "Integer 0..100, nullable. Credit share where the practices have agreed one. Null means not agreed, which is commoner than anyone admits."
+    },
+    "alternateKeys": [["cr_projectid", "cr_userid", "cr_costcentreid"]],
+    "_note": "The alternate key is all three together, so an upsert on re-sync cannot create a second row for the same person on the same stream."
   },
 
   "cr_forecastline": {

@@ -276,6 +276,22 @@ const G = [
  is:'The unit Workday reports against &mdash; typically a practice or office.',
  so:'The second axis of the forecast grid. A pursuit is credited across cost centres, and that split is contentious enough to be the reason every figure needs a source.'},
 
+{t:'Liaison', alias:'formerly the pursuit owner', tag:'term',
+ is:'The one person who answers for a pursuit end to end. Renamed from &ldquo;owner&rdquo; because owner suggested possession, and the job is actually coordination across cost centres that do not report to each other.',
+ so:'A liaison may change any work stream on their pursuit. The rename also clears a collision: &ldquo;owner&rdquo; still means something else here, namely which system or person a <em>field</em> belongs to. See [[Provenance]].'},
+
+{t:'Work stream', tag:'term',
+ is:'One cost centre&rsquo;s share of a pursuit: its own estimate and its own months.',
+ so:'The unit a team member actually answers for. A pursuit with three cost centres has three streams, and nobody has a reliable view of all three, which is the problem the filter exists to solve.'},
+
+{t:'Team member', tag:'term',
+ is:'Somebody named on a pursuit who is not its liaison, recorded with the cost centre they are there for.',
+ so:'They may change their own stream&rsquo;s months and no others. This is the whole point of the arrangement: the liaison usually cannot say what another cost centre&rsquo;s stream is doing month to month, and the person who can is the one on it. Filtering by &ldquo;on a team&rdquo; is how they find the pursuits they contribute to but do not run.'},
+
+{t:'Draft pursuit', tag:'term',
+ is:'A pursuit skeleton with the parties filled in from capture and the judgement fields still empty. Not forecastable until they are answered.',
+ so:'What intake actually produces, on a phone or at a desk. It stays visible to the person who started it and to anybody named on it, so finishing it is not one person&rsquo;s forgotten tab. The missing numbers usually belong to somebody other than whoever met the client, which is why handing a draft on is a normal step rather than an escalation.'},
+
 {t:'Home room', alias:'the reporting ceiling', tag:'term',
  is:'The part of the firm a person belongs to, and the limit of what they are allowed to see.',
  so:'A partner sees their own practice in full, and the firm only in aggregate. Enforced in Dataverse security roles rather than in the interface.'},

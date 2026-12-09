@@ -128,6 +128,12 @@ footer{margin-top:50px;padding-top:20px;border-top:1px solid var(--line);color:v
 <div class="wrap">
   <a class="back" href="../index.html">&larr; back to the prototype</a>
   <h1>Intake</h1>
+  <p class="sub" style="margin-bottom:14px"><b>Nothing here has to be finished in one
+  go.</b> If the judgement fields are unanswered it saves as a <b>draft</b>, which
+  anybody named on the pursuit can pick up later &mdash; usually they must, because
+  the missing numbers belong to a cost centre other than the one that met the
+  client. <a href="../mobile/index.html">The phone view</a> is where most drafts
+  start and get finished.</p>
   <p class="sub">Salesforce did not fail here for lack of fields. It failed because
   filling them in was unpaid evening work, so people skipped it, and a pipeline
   nobody maintains is worse than no pipeline because people still quote from it.
@@ -279,7 +285,7 @@ var JUDGEMENT = [
   {key:'estimate', lb:'Estimated value', hint:'The email said 120 hours. Hours are not a fee, and a parsed number should not quietly become one.'},
   {key:'closeDate', lb:'Expected decision', hint:'"Late September" is a hearing date, not a decision on instructing us. Only a person can tell the difference.'},
   {key:'probability', lb:'Probability', hint:'Nothing in a polite email tells you this.'},
-  {key:'owner', lb:'Owner', hint:'Must be a person, not a team, or nobody chases it.'}
+  {key:'liaison', lb:'Liaison', hint:'One person who answers for the pursuit end to end. Must be a person, not a team, or nobody chases it.'}
 ];
 
 /* ===================== state ============================================== */
@@ -520,8 +526,10 @@ function drawOutcome(){
     L.push('<b>'+when+'</b>  <span class="y">SET</span>  cr_pursuit.'+j.key+'  '+esc(S.judge[j.key])+'  (no source)'); });
   if(!S.link) L.push('<span style="color:var(--warn)">blocked — step 03 not answered</span>');
   if(unresolved) L.push('<span style="color:var(--warn)">blocked — '+unresolved+' unresolved conflict'+(unresolved===1?'':'s')+'</span>');
-  if(judged<JUDGEMENT.length) L.push('<span style="color:var(--warn)">saveable as a draft — '
-    +(JUDGEMENT.length-judged)+' judgement field'+(JUDGEMENT.length-judged===1?'':'s')+' empty, so it cannot be forecast yet</span>');
+  if(judged<JUDGEMENT.length) L.push('<span style="color:var(--warn)">saves as a DRAFT — '
+    +(JUDGEMENT.length-judged)+' judgement field'+(JUDGEMENT.length-judged===1?'':'s')+' still empty, so it stays '
+    +'out of every roll-up until somebody answers them. Whoever started it and anyone named on the pursuit '
+    +'can finish it.</span>');
   $('audit').innerHTML = L.join('<br>');
 
   var ratio = present.length ? Math.round(fromSrc/present.length*100) : 0;

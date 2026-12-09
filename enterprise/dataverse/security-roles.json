@@ -115,6 +115,18 @@
     }
   },
 
+  "teamStreamWrite": {
+    "_comment": "The rule behind per-stream editing, and the one most likely to be got wrong. A liaison may write any forecast cell on their pursuit. Anybody else may write a cell only where a cr_projectteam row ties them to that pursuit AND that cost centre. Everything else about the reporting ceiling still applies on top: team membership grants a WRITE on one stream, it never grants a READ on anything the role could not already see. Implemented as a Dataverse row-level filter, not as a check in the app, because a check in the app is one API call from being bypassed.",
+    "grantsWrite": [
+      "cr_forecastcell where cr_forecastline.cr_projectid.cr_liaisonid = currentUser",
+      "cr_forecastcell where EXISTS(cr_projectteam: cr_projectid = cr_forecastline.cr_projectid AND cr_userid = currentUser AND cr_costcentreid = cr_forecastline.cr_costcentreid)"
+    ],
+    "neverGrants": [
+      "Any read beyond the user's existing role remit.",
+      "Write on a cell whose cr_fiscalperiod is closed. Workday owns closed months and nothing in this model overrides that, liaison included.",
+      "Write on a cr_project where cr_isdraft = true by anyone other than its originator or a cr_projectteam member, so a draft cannot be completed by a passer-by."
+    ]
+  },
   "fieldLevelSecurity": {
     "cr_contact.cr_scoreoverride": "Writable only by the relationship owner or a leader above them.",
     "cr_forecastcell.cr_source": "Writable only by the integration service and the forecast plug-in.",

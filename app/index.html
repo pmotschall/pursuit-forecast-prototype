@@ -813,7 +813,7 @@ Object.assign(PEOPLE, {
       {k:'Relationship owner',v:'P. Novak',s:'me'},
       {k:'Relationship strength',v:'3 of 5',s:'me',note:'New, but moving quickly. Three touches in seven weeks.'},
       {k:'How we met',v:'Damages roundtable, Chicago',s:'hs'}],
-    rel:[{to:'p-novak',lab:'host at the roundtable, now the pursuit owner'},
+    rel:[{to:'p-novak',lab:'host at the roundtable, now the liaison'},
          {to:'alan-beck',lab:'instructed him on an earlier matter'}],
     pursuits:['P-20610'],news:[],
     research:[{t:'In-house since 2019, previously at Calder and Voss',m:'Research library'}],
@@ -864,7 +864,7 @@ Object.assign(PEOPLE, {
       {k:'Relationship owner',v:'L. Okafor',s:'me'},
       {k:'Relationship strength',v:'1 of 5',s:'me'},
       {k:'How we met',v:'Webinar registration, never spoke',s:'hs'}],
-    rel:[{to:'l-okafor',lab:'assigned as owner, no meeting yet'}],
+    rel:[{to:'l-okafor',lab:'assigned as liaison, no meeting yet'}],
     pursuits:['P-20641'],news:[],
     research:[],
     att:[{c:'ediscovery-web',r:'Registered, watched the recording',d:'6 Nov 2026',
@@ -1257,7 +1257,7 @@ function holders(o){
 /* ---- pursuits. amounts in $ thousands, one source code per month ---- */
 const PROJECTS = [
   {
-    id:'P-20418', name:'Meridian Steel, patent damages', home:'430', owner:'P. Novak',
+    id:'P-20418', name:'Meridian Steel, patent damages', home:'430', liaison:'P. Novak',
     stage:'In delivery', since:'January 2027', probability:'Won',
     parties:[
       {role:'End client',nm:'Meridian Steel Corp',s:'me',note:'The party whose dispute this is. Account value rolls up here and to its parent.'},
@@ -1283,7 +1283,7 @@ const PROJECTS = [
     ]
   },
   {
-    id:'P-20455', name:'Harborline Health, FCPA investigation', home:'410', owner:'M. Ortega',
+    id:'P-20455', name:'Harborline Health, FCPA investigation', home:'410', liaison:'M. Ortega',
     stage:'In delivery', since:'January 2027', probability:'Won',
     parties:[
       {role:'End client',nm:'Harborline Health System',s:'me',note:'The audit committee is the ultimate decision maker.'},
@@ -1311,7 +1311,7 @@ const PROJECTS = [
     ]
   },
   {
-    id:'P-20501', name:'Atlas Energy, construction claim', home:'510', owner:'T. Reyes',
+    id:'P-20501', name:'Atlas Energy, construction claim', home:'510', liaison:'T. Reyes',
     stage:'In delivery', since:'January 2027', probability:'Won',
     parties:[
       {role:'End client',nm:'Atlas Energy Partners',s:'me',note:'Owner of the plant under dispute.'},
@@ -1342,7 +1342,7 @@ const PROJECTS = [
 /* ---- pursuits not yet won. monthly figures are spread from the dates, not typed ---- */
 const PIPE = [
   {
-    id:'P-20610', name:'Northwind Logistics, antitrust damages', home:'430', owner:'P. Novak',
+    id:'P-20610', name:'Northwind Logistics, antitrust damages', home:'430', liaison:'P. Novak',
     stage:'Open pursuit', since:'October 2026',
     pipe:{status:'Hot', prob:null, lastAct:'2027-03-02', start:'2027-05', months:7, campaign:'roundtable-chi'},
     parties:[
@@ -1361,7 +1361,7 @@ const PIPE = [
     ]
   },
   {
-    id:'P-20622', name:'Sable Insurance, claims leakage review', home:'410', owner:'M. Ortega',
+    id:'P-20622', name:'Sable Insurance, claims leakage review', home:'410', liaison:'M. Ortega',
     stage:'Open pursuit', since:'September 2026',
     pipe:{status:'Warm', prob:null, lastAct:'2027-01-18', start:'2027-06', months:5, campaign:'crime-forum-26'},
     parties:[
@@ -1379,7 +1379,7 @@ const PIPE = [
     ]
   },
   {
-    id:'P-20634', name:'Cobalt Mining, royalty dispute', home:'510', owner:'T. Reyes',
+    id:'P-20634', name:'Cobalt Mining, royalty dispute', home:'510', liaison:'T. Reyes',
     stage:'Open pursuit', since:'November 2026',
     pipe:{status:'Qualifying', prob:null, lastAct:'2027-02-16', start:'2027-07', months:9, campaign:'energy-summit'},
     parties:[
@@ -1395,14 +1395,14 @@ const PIPE = [
     ]
   },
   {
-    id:'P-20641', name:'Vantage Payments, AML lookback', home:'410', owner:'L. Okafor',
+    id:'P-20641', name:'Vantage Payments, AML lookback', home:'410', liaison:'L. Okafor',
     stage:'Open pursuit', since:'November 2026',
     pipe:{status:'Prospecting', prob:null, lastAct:'2026-12-28', start:'2028-01', months:6, campaign:'ediscovery-web'},
     parties:[
       {role:'End client',nm:'Vantage Payments',s:'me',note:'A webinar registration and nothing more. No two way contact has happened.'}
     ],
     client:[['theo-mbeki','Only contact']],
-    team:[['l-okafor','Pursuit owner','410','5%']],
+    team:[['l-okafor','Liaison','410','5%']],
     lines:[{cc:'410',full:260}],
     activity:[
       {d:'Dec 28, 2026',w:'Second follow up email sent, no reply',s:'ol'},
@@ -1667,6 +1667,11 @@ const SCOPES = {
   firm:[{v:'all',t:'All business groups'}]
 };
 let level='prac', scope='Forensic Accounting', home=false, mapMode='orgs';
+/* Who the grid is filtered to, and how they are attached to the work. The
+   reporting ceiling above still applies: this narrows what you see inside your
+   remit, it never widens it. 'any' is the useful default, because the common
+   complaint is that a liaison cannot find the pursuits they are merely on. */
+let person='', involve='any';
 /* the map has three states, not one. 'strong' draws the handful of organisations
    where the relationship is actually worth something; 'all' draws the entire web
    small, because the shape of it is the point rather than the detail; and a focus
@@ -1860,13 +1865,49 @@ const F = {};
 /* ======================= helpers ======================= */
 const money = n => '$' + n.toLocaleString() + 'K';
 const attrCC = (p,cc) => home ? p.home : cc;
+/* Our own people, for the person filter. Built from the pursuit records rather
+   than a hand-kept list, so somebody added to a team appears here automatically. */
+function teamNames(p){
+  return (p.team||[]).map(t => (PEOPLE[t[0]] && PEOPLE[t[0]].nm) || t[0]);
+}
+function teamCCs(p,nm){
+  return (p.team||[]).filter(t => ((PEOPLE[t[0]] && PEOPLE[t[0]].nm) || t[0]) === nm)
+                     .map(t => t[2]);
+}
+function allWork(){ return PROJECTS.concat(typeof PIPE !== 'undefined' ? PIPE : []); }
+function ourPeople(){
+  const set = {};
+  allWork().forEach(p => { if(p.liaison) set[p.liaison]=1; teamNames(p).forEach(n => set[n]=1); });
+  return Object.keys(set).sort();
+}
+/* The two ways of being attached to a pursuit, kept separate because they carry
+   different rights: a liaison answers for the whole pursuit, a team member
+   answers for their own cost center's work stream and nothing else. */
+function isLiaison(p,nm){ return p.liaison === nm; }
+function onTeam(p,nm){ return teamNames(p).indexOf(nm) > -1; }
+function matchesPerson(p){
+  if(!person) return true;
+  if(involve==='liaison') return isLiaison(p,person);
+  if(involve==='team')    return onTeam(p,person) && !isLiaison(p,person);
+  return isLiaison(p,person) || onTeam(p,person);
+}
+/* Editability, which is the point of the whole feature. A team member from
+   another cost center is exactly the person who knows what that work stream is
+   doing, so they may change its months. They may not touch anybody else's. */
+function mayEdit(p,cc){
+  if(!inRemit(attrCC(p,cc))) return false;
+  if(isLiaison(p,ME.name)) return true;
+  return teamCCs(p,ME.name).indexOf(cc) > -1 || cc === ME.cc;
+}
+
 function inScope(p,cc){
   const a = attrCC(p,cc);
   if(!inRemit(a)) return false;
+  if(!matchesPerson(p)) return false;
   if(level==='firm') return true;
   if(level==='grp')  return CC[a].group === scope;
   if(level==='prac') return CC[a].practice === scope;
-  return a===ME.cc && (p.owner===ME.name || p.lines.some(l=>l.cc===ME.cc));
+  return a===ME.cc && (p.liaison===ME.name || p.lines.some(l=>l.cc===ME.cc));
 }
 function totals(){
   const by = MONTHS.map(()=>0); let act=0, fc=0;
@@ -1908,12 +1949,18 @@ function gridRows(list, scoped, live2){
   let h = '<div class="row head"><span>Project and cost center</span>' +
     MONTHS.map(m=>'<span>'+m.l+'</span>').join('') + '<span>Total</span></div>';
   list.forEach(p=>{
+    /* The person filter removes rows; the reporting ceiling only greys them.
+       That difference is deliberate. A greyed row means "this pursuit touches
+       your remit but this cost center is not credited here", which is worth
+       seeing. A row that fails the person filter is simply not what you asked
+       for, and leaving it in defeats the point of filtering. */
+    if(scoped && !matchesPerson(p)) return;
     const any = !scoped || p.lines.some(l=>inScope(p,l.cc));
     const tot = MONTHS.map((_,i)=>p.lines.reduce((a,l)=>a+((!scoped||inScope(p,l.cc))?cellOf(p,l,i):0),0));
     h += '<div class="row"><div class="rowlab">' +
       (scoped ? '<button class="disc" data-tog="'+p.id+'" aria-expanded="'+!!open[p.id]+'" aria-label="Expand '+esc(p.name)+'">'+(open[p.id]?'–':'+')+'</button>' : '') +
       '<span><button class="pname link" data-go="pursuit-'+p.id.toLowerCase()+'">'+esc(p.name)+'</button><br>' +
-      '<span class="pmeta">'+p.id+' &middot; home room '+ccLabel(p.home)+' &middot; owner '+whoLink(p.owner)+'</span></span></div>' +
+      '<span class="pmeta">'+p.id+' &middot; home room '+ccLabel(p.home)+' &middot; liaison '+whoLink(p.liaison)+'</span></span></div>' +
       MONTHS.map((m,i)=>{
         const id = reg('s-'+p.id+'-'+i,{l:p.name+', '+m.l+' total',v:money(tot[i]),s:'ca',
           store:'power bi: Revenue by project by month',
@@ -2441,7 +2488,7 @@ function auditSection(){
 function svcNextPanel(p){
   const n = p.next;
   const fSvc = reg('sv-'+p.id,{l:'Services',v:p.svc,s:'me',store:'dataverse: pursuit.service_description',
-    note:'Written by the pursuit owner at kick-off, and the thing a new joiner reads first. It is not generated from anything.'});
+    note:'Written by the liaison at kick-off, and the thing a new joiner reads first. It is not generated from anything.'});
   const fNxt = reg('nx-'+p.id,{l:'Next step',v:n.w,s:n.s,store:'dataverse: pursuit.next_step',
     note:n.from+(n.s==='ai'?' A machine draft is a starting point, not an answer: edit it and it becomes yours.':'')});
   const fDue = reg('nd-'+p.id,{l:'Next step due',v:n.d+', '+n.who,s:'me',store:'dataverse: pursuit.next_step_due',
@@ -2662,7 +2709,7 @@ function goalsSection(){ return scoreboard(); }
 function pipePanel(p){
   const pr = probOf(p), q = quietDays(p), dec = decayOf(p), cmp = campById(p.pipe.campaign);
   const fStat = reg('pi-st-'+p.id,{l:'Status',v:p.pipe.status,s:'me',store:'dataverse: pursuit.status',
-    note:'Set by the pursuit owner. Each status carries a default probability: '+
+    note:'Set by the liaison. Each status carries a default probability: '+
       STATUS.map(s=>s.k+' '+s.p+' percent').join(', ')+'. Changing it resets the probability to that default.'});
   const fProb = reg('pi-pr-'+p.id,{l:'Probability',v:pr+' percent',s:dec?'ca':'me',store:'dataverse: pursuit.probability',
     note:probWhy(p)});
@@ -2757,7 +2804,7 @@ function screenCampaign(id){
   const purs = sourced.length ? sourced.map(x=>'<div class="card">' +
       '<div class="hd"><button class="who" data-go="pursuit-'+x.id.toLowerCase()+'">'+esc(x.name)+'</button></div>' +
       '<div>'+x.pipe.status+' at '+probOf(x)+' percent &middot; '+money(x.full)+' whole engagement &middot; expected '+monthName(x.pipe.start)+'</div>' +
-      '<div class="pmeta">Owner '+esc(x.owner)+' &middot; home room '+ccLabel(x.home)+'</div></div>').join('')
+      '<div class="pmeta">Liaison '+esc(x.liaison)+' &middot; home room '+ccLabel(x.home)+'</div></div>').join('')
     : '<p class="sub">No pursuit traces back to this campaign yet.</p>';
   return '<section class="panel pad sec">' +
     '<div class="hero"><div><h1>'+esc(c.nm)+'</h1>' +
@@ -2863,6 +2910,19 @@ function screenPortfolio(){
         '<div class="seg" role="group" aria-labelledby="wt-l">' +
           '<button data-wt="0" aria-pressed="'+(!wtMode)+'">Unweighted</button>' +
           '<button data-wt="1" aria-pressed="'+(!!wtMode)+'">Weighted</button></div></div>' +
+      '<div class="ctl"><label for="person">Whose work'+tipBtn('Narrows the grid to one person\'s pursuits. '+
+        'A liaison answers for the whole pursuit; a team member answers for their own cost center\'s work stream. '+
+        'Pick "on a team" to find the pursuits you contribute to but do not run, which is the view people say they cannot get at. '+
+        'This never widens what you can see: the reporting level above is still the ceiling.')+'</label>' +
+        '<select id="person"><option value="">Anyone</option>' +
+        ourPeople().map(n=>'<option value="'+esc(n)+'"'+(n===person?' selected':'')+'>'+esc(n)+
+          (n===ME.name?' (you)':'')+'</option>').join('') + '</select></div>' +
+      '<div class="ctl"><label id="inv-l">Attached as</label>' +
+        '<div class="seg" role="group" aria-labelledby="inv-l">' +
+        [['any','Either'],['liaison','Liaison'],['team','On a team']].map(o=>
+          '<button data-inv="'+o[0]+'" aria-pressed="'+(o[0]===involve)+'"'+
+          (person?'':' disabled title="Pick a person first"')+'>'+o[1]+'</button>').join('') +
+        '</div>'+codeLink('dataverse/tables.json')+'</div>' +
       '<div class="ctl"><label for="basis">Revenue credited to'+tipBtn(basis +
         ' On the home room basis a project is credited to the cost center that initiated it, whoever does the work. Off, each cost center keeps what it earns. The firm total is the same either way; only its distribution moves.',true)+'</label>' +
         '<label class="sw" for="basis"><input type="checkbox" id="basis"'+(home?' checked':'')+'><span>Home room, not the cost center doing the work</span></label></div>' +
@@ -2872,6 +2932,13 @@ function screenPortfolio(){
       ' cost centers. Counting work for '+who+', '+FYSPAN+'. ' +
       'On the other basis the same scope totals '+money(alt)+', a difference of '+money(Math.abs(alt-t.all))+'.' +
       (t.all===0 && home ? ' Nothing is credited here: no project in this sample was initiated by '+who+'.' : '') +
+      (person ? ' <b>Filtered to '+esc(person)+(person===ME.name?' (you)':'')+
+        (involve==='liaison' ? ' as liaison' : involve==='team' ? ' as a team member, excluding pursuits they run'
+         : ' as liaison or team member')+': '+
+        allWork().filter(matchesPerson).length+' of '+allWork().length+' pursuits.</b>' +
+        (allWork().filter(matchesPerson).length===0
+          ? ' Nothing matches, which for a team-member filter usually means they run their pursuits rather than contribute to others.' : '')
+        : '') +
     '</p></section>' +
 
     '<div class="tiles">' + tiles.map(id=>{ const f=F[id];
@@ -2914,7 +2981,7 @@ function screenPortfolio(){
         const fid = reg('pl-'+x.id,{l:x.name,v:x.pipe.status+' at '+probOf(x)+' percent',s:dec?'ca':'me',
           store:'dataverse: pursuit.status / probability',note:probWhy(x)});
         return '<tr><td><button class="who" data-go="pursuit-'+x.id.toLowerCase()+'">'+esc(x.name)+'</button>' +
-          '<div class="pmeta">'+x.id+' &middot; owner '+esc(x.owner)+' &middot; home room '+ccLabel(x.home)+'</div></td>' +
+          '<div class="pmeta">'+x.id+' &middot; liaison '+esc(x.liaison)+' &middot; home room '+ccLabel(x.home)+'</div></td>' +
           '<td><select class="field" data-gstat="'+x.id+'" aria-label="Status of '+esc(x.name)+'">' +
             STATUS.map(s=>'<option value="'+s.k+'"'+(s.k===x.pipe.status?' selected':'')+'>'+s.k+'</option>').join('') +
           '</select></td>' +
@@ -2964,7 +3031,7 @@ function screenPursuit(id){
   const act = p.lines.reduce((a,l)=>a+l.v.reduce((x,n,i)=>x+(l.s[i]==='wd'?n:0),0),0);
   const tiles = p.pipe ? [
     reg('pp-est',{l:'Estimate, whole engagement',v:money(p.full),s:'me',store:'dataverse: pursuit.fee',
-      note:'What the work is expected to be worth in total, entered by the pursuit owner. Not reduced by probability.'}),
+      note:'What the work is expected to be worth in total, entered by the liaison. Not reduced by probability.'}),
     reg('pp-win',{l:'Inside '+FY,v:money(p.est),s:'sd',store:'dataverse: forecast_line.amount',
       note:'The part of the estimate that falls inside the forecast window, given the expected start and length.'}),
     reg('pp-aft',{l:'Falls after the year end',v:money(p.after),s:'ca',store:'power bi: calculated',
@@ -3007,7 +3074,7 @@ function screenPursuit(id){
   return '<section class="panel pad sec">' +
     '<div class="hero"><div><h1>'+esc(p.name)+'</h1>' +
       '<p class="sub">'+p.id+' &middot; '+p.stage+(p.pipe?', '+p.pipe.status+' at '+probOf(p)+' percent':'')+
-        ' since '+p.since+' &middot; owner '+whoLink(p.owner)+' &middot; home room '+ccLabel(p.home)+'</p></div>' +
+        ' since '+p.since+' &middot; liaison '+whoLink(p.liaison)+' &middot; home room '+ccLabel(p.home)+'</p></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill good">Conflicts cleared</span>' +
       '<span class="pill">'+p.lines.length+' cost centers</span><span class="pill">'+(p.client.length+p.team.length)+' people</span></div></div>' +
     '</section>' +
@@ -3364,6 +3431,8 @@ document.addEventListener('click', e=>{
     level=lv.dataset.lvl; clampScope(); pin=null; render(); return; }
   const mp = e.target.closest('[data-map]');
   if(mp){ mapMode=mp.dataset.map; mapFocus=null; pin=null; render(); return; }
+  const iv = e.target.closest('[data-inv]');
+  if(iv){ involve = iv.dataset.inv; render(); return; }
   const sc = e.target.closest('[data-scope]');
   if(sc){ mapScope=sc.dataset.scope; mapFocus=null; pin=null; render(); return; }
   const zm = e.target.closest('[data-zoom]');
@@ -3417,6 +3486,7 @@ document.addEventListener('change', e=>{
   const gd = e.target.closest('[data-gstart]');
   if(gd){ setDates(gd.dataset.gstart, e.target.value, null); render(); return; }
   if(e.target.id==='scope'){ scope=e.target.value; pin=null; render(); }
+  if(e.target.id==='person'){ person=e.target.value; if(!person) involve='any'; pin=null; render(); }
   if(e.target.id==='basis'){ home=e.target.checked; pin=null; render(); }
 });
 ['mouseover','focusin'].forEach(ev=>document.addEventListener(ev, e=>{
