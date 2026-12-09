@@ -101,16 +101,16 @@ code{font:500 12.5px var(--mono)}
 
   <h3>The one that is not included, and why</h3>
   <p>This is the whole licensing story. Microsoft 365 E3 and E5 do include Power
-  Apps &mdash; but the December 2026 licensing guide grants that bundled tier
+  Apps, but the December 2026 licensing guide grants that bundled tier
   <b>standard connectors only</b>, with no entitlement to full Dataverse access
-  and no right to create or access custom tables. This system <em>is</em> custom
-  Dataverse tables. So the bundled rights cover none of it, and anyone who opens
-  the app needs a premium entitlement no matter how little they do in it.</p>
-  <p class="note">There is no architectural dodge for that. Building on
-  SharePoint lists instead would licence under E5, and would also throw away the
-  row-level security that makes the reporting ceiling real, the transactions that
-  keep a forecast line summing to its estimate, and the audit trail. That is not
-  a saving, it is a different and worse system.</p>
+  and no right to create or access custom tables. This system is built on custom
+  Dataverse tables, so the bundled rights cover none of it. Anyone who opens the
+  app needs a premium entitlement, no matter how little they do in it.</p>
+  <p class="note">There is no way to design around it. Building on SharePoint
+  lists instead would licence under E5, but it would also give up row-level
+  security, the transactions that keep a forecast line summing to its estimate,
+  and the audit trail. That is a cheaper system that does less of what the firm
+  needs.</p>
 
   <h2>Getting it down</h2>
 
@@ -118,25 +118,25 @@ code{font:500 12.5px var(--mono)}
   <p>Most of the {{USERS}} never enter a forecast &mdash; they look at one. If
   reading happens in <b>Power BI</b>, which E5 already pays for, only the editors
   need a Power Apps entitlement. That is the difference between {{WORST_LIC}} and
-  {{BEST_LIC}} a year, and it is an architectural decision, not a negotiation.</p>
+  {{BEST_LIC}} a year, and it is a design decision rather than a negotiation.</p>
 
   <h3>2. Meter the editors instead of licensing them</h3>
   <p>Power Apps pay-as-you-go is <b>{{PAYG_MO}} per active user, per app, per
   month</b> &mdash; and this is one app. That is {{PAYG_YR}} a year against
   {{PREMIUM_YR}} for Premium, so <b>half price</b>, and a month in which somebody
-  does not open the app is not billed at all. For a partner group that touches
-  the forecast at quarter end and ignores it in between, that is the single
-  largest lever on this page.</p>
-  <p class="note">Two costs to it: a pay-as-you-go environment accrues only 1 GB
+  does not open the app is not billed at all. For a partner group that uses the
+  forecast at quarter end and not much in between, that is the largest saving
+  available here.</p>
+  <p class="note">Two trade-offs: a pay-as-you-go environment accrues only 1 GB
   of Dataverse capacity one-time rather than 250 MB per licence, so capacity may
   need buying separately; and it bills through an Azure subscription rather than
-  the E5 agreement, which is a different purchase order and often a different
-  approver. It also carries no Copilot rights, which this design does not want.</p>
+  the E5 agreement, which means a different purchase order and often a different
+  approver. It also carries no Copilot rights, which this design does not need.</p>
 
   <h3>3. Keep documents out of Dataverse</h3>
   <p>Engagement letters and workpapers belong in SharePoint or Blob storage, with
-  Dataverse holding the reference. Dataverse file capacity is the one line that
-  turns into a surprise invoice, and this avoids it entirely.</p>
+  Dataverse holding the reference. Dataverse file capacity is the line most likely
+  to produce an unexpected invoice, and this avoids it.</p>
 
   <h3>4. Consumption, not Premium, for the Functions</h3>
   <p>Azure Functions on the Consumption plan is a rounding error. The Premium EP1
@@ -145,9 +145,9 @@ code{font:500 12.5px var(--mono)}
   real before it is designed in.</p>
 
   <h3>5. Do not buy Copilot for this</h3>
-  <p>The forecast logic is deterministic arithmetic with 122 tests behind it.
-  Putting a language model in front of it would add per-credit cost and remove the
-  property that makes the numbers trustworthy.</p>
+  <p>The forecast logic is fixed arithmetic with 122 tests behind it. Putting a
+  language model in front of it would add per-credit cost and make the numbers
+  harder to verify.</p>
 
   <h2>Likely additional cost, each year</h2>
   <table>
@@ -156,8 +156,8 @@ code{font:500 12.5px var(--mono)}
   </table>
   <p class="note">&ldquo;All in&rdquo; adds Azure consumption
   ({{AZ_LO}}&ndash;{{AZ_HI}}) and {{ADMIN}} for half a platform administrator,
-  which is the largest single recurring line in every scenario and the one most
-  often left out of a licensing conversation.</p>
+  which is the largest recurring line in every scenario and the one most often
+  left out of a licensing conversation.</p>
 
   <table>
     <tr><th>Not per-seat</th><th class="n">Per year</th></tr>
@@ -173,16 +173,16 @@ code{font:500 12.5px var(--mono)}
     from or otherwise accesses Power Apps, Power Automate and Power Pages apps,
     directly or indirectly must be properly licensed.</p>
     <p>That sentence names the apps, not Dataverse, and a Power BI report is not
-    a Power Apps app. But it is close enough to the line that <b>this needs a
-    written answer from the reseller before anyone commits to a number</b>. Get it
-    wrong in the optimistic direction and the licence bill is {{DELTA}} a year
-    higher than the paper said, discovered at audit.</p></div>
+    a Power Apps app. It is close enough to the line that <b>the reseller should
+    answer this in writing before anyone commits to a number</b>. If the
+    optimistic reading turns out to be wrong, the licence bill is {{DELTA}} a year
+    higher than planned, and that usually surfaces at audit.</p></div>
 
   <h2>Building it, with heavy use of Claude</h2>
-  <p>Claude compresses writing code. It does not compress agreeing a cost-centre
-  mapping, getting mailbox access past a works council, or persuading four
-  practice leaders to put their names against a threshold. So the reduction
-  applies to part of the work, not all of it.</p>
+  <p>Claude speeds up writing code. It does not speed up agreeing a cost-centre
+  mapping, getting mailbox access approved by Legal and HR, or persuading four
+  practice leaders to put their names against a threshold. So the saving applies
+  to part of the work, not all of it.</p>
 
   <table>
     <tr><th>Role</th><th class="n">Days</th><th class="n">Nature</th></tr>
@@ -212,13 +212,13 @@ code{font:500 12.5px var(--mono)}
   For sustained agentic coding, seats are both cheaper and predictable, which is
   why they are what is costed above.</p>
 
-  <div class="flag"><p><b>The honest caveat on that saving.</b> The
-  {{SAVE_LO}}&ndash;{{SAVE_HI}}% is an assumption, not a measurement, and it is
-  the softest number on this page. It also buys less calendar than it looks:
-  the full build is nine to twelve months mostly because of decisions and
-  sign-offs, and those run at their own speed however fast the code arrives.
-  Measuring the real figure on this kind of work is something the twelve-week
-  trial can actually do &mdash; and it should, before anyone plans around it.</p></div>
+  <div class="flag"><p><b>One caveat on that saving.</b> The
+  {{SAVE_LO}}&ndash;{{SAVE_HI}}% is an assumption rather than a measurement, and
+  it is the least reliable number on this page. It also saves less time than it
+  appears to: the full build takes nine to twelve months mostly because of
+  decisions and sign-offs, which do not move faster when the code does. The
+  twelve-week trial could measure the real figure, and should, before anyone
+  plans around it.</p></div>
 
   <div class="flag"><p><b>Read this before quoting any of it.</b> Microsoft list
   prices move and enterprise agreements differ; the December 2026 licensing guide

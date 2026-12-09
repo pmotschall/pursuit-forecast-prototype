@@ -36,7 +36,7 @@
  *    store the baseline: store only its inputs. The override goes in
  *    `cr_contact.cr_scoreoverride` with `cr_scorereason` and the modifying user.
  * 5. PRIVACY. Counting a partner's emails is employee monitoring in several
- *    jurisdictions. Before this ships: works-council / employee-representative
+ *    jurisdictions. Before this ships: Legal and HR sign-off, plus employee-representative
  *    consultation where required, a retention limit on the activity rows, and a
  *    documented purpose limitation. Aggregate counts are far easier to defend
  *    than message bodies — store the counts, not the content.

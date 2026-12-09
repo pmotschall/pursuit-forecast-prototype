@@ -42,7 +42,7 @@
  *    top-N per account, or a materialised rollup), not computed in the client.
  * 4. PRIVACY. Zooming into an account shows every contact the FIRM knows there,
  *    not only the ones the person being viewed is tied to — that is the whole
- *    point of the zoom. Confirm with the works council that this is in scope of
+ *    point of the zoom. Confirm with Legal and HR that this is in scope of
  *    the same consultation as the activity sync; it widens who sees whose
  *    contacts, even though it adds no new data.
  */

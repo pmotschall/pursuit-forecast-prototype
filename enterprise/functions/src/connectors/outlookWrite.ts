@@ -18,7 +18,7 @@
  * them. Specifically:
  *
  *   - `Calendars.ReadWrite` and `Tasks.ReadWrite` are NOT covered by whatever
- *     consultation covered `Mail.ReadBasic.All`. Go back to the works council.
+ *     consultation covered `Mail.ReadBasic.All`. Go back to Legal and HR.
  *   - It must be OPT-IN PER PERSON and revocable by that person without asking
  *     anybody, and revoking it must leave the rest of the product working.
  *   - It must NEVER send. Draft an invitation and leave it in Drafts for the
@@ -88,7 +88,7 @@ export interface ReminderResult {
 export async function createTask(_req: ReminderRequest): Promise<ReminderResult> {
   throw new Error(
     'outlookWrite.createTask is not implemented. It needs delegated ' +
-      'Tasks.ReadWrite, per-user opt-in, and works-council sign-off. See the ' +
+      'Tasks.ReadWrite, per-user opt-in, and sign-off from Legal and HR. See the ' +
       'file header before implementing it.',
   );
 }

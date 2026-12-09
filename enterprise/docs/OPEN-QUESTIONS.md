@@ -11,8 +11,8 @@ Ordered by how much it costs to get wrong.
 Reading who met and emailed whom is what makes the relationship score and the
 probability decay work without data entry. It is also employee monitoring.
 
-**Needed before a line of integration code:** works-council or employee-rep
-consultation where the firm has staff in scope; a documented purpose limitation; a
+**Needed before a line of integration code:** sign-off from Legal and HR, plus
+employee-representative consultation anywhere the firm has staff in scope; a documented purpose limitation; a
 retention limit on activity rows; a line in the privacy notice; and the
 `Mail.ReadBasic.All` scope rather than `Mail.Read`, bound by an **application
 access policy** to a group containing only fee-earners in scope.

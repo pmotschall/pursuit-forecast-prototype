@@ -99,7 +99,7 @@ ADMIN_FTE, ADMIN_LOADED = 0.5, 130000   # same figures as the business case
 
 # --- Claude-assisted build ---------------------------------------------------
 # The split that matters: Claude compresses writing code. It does not compress
-# agreeing a cost-centre mapping or consulting a works council.
+# agreeing a cost-centre mapping or getting a privacy review through Legal.
 CODE_SHARE = 0.55         # share of person-days that are writing code
 SAVE_LO, SAVE_HI = 0.30, 0.50   # reduction on the code-heavy share only
 

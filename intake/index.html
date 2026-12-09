@@ -128,22 +128,22 @@ footer{margin-top:50px;padding-top:20px;border-top:1px solid var(--line);color:v
 <div class="wrap">
   <a class="back" href="../index.html">&larr; back to the prototype</a>
   <h1>Intake</h1>
-  <p class="sub">Salesforce did not fail here because it lacked fields. It failed
-  because filling them in was somebody's unpaid evening job, so they didn't, and
-  a pipeline nobody maintains is worse than no pipeline because people quote from
-  it. So this flow starts from a different premise: <b>most of a new record
-  already exists somewhere</b> &mdash; in a forwarded email, an attached vCard, a
-  website &mdash; and the work is reading it in, showing where each field came
-  from, and making it quick to correct what arrived wrong.</p>
+  <p class="sub">Salesforce did not fail here for lack of fields. It failed because
+  filling them in was unpaid evening work, so people skipped it, and a pipeline
+  nobody maintains is worse than no pipeline because people still quote from it.
+  This flow starts somewhere else: <b>most of a new record already exists
+  somewhere</b>, in a forwarded email, an attached vCard, or a website. The work
+  is reading it in, showing where each field came from, and making it quick to
+  fix what arrived wrong.</p>
   <p class="flag">The parsers below are real &mdash; edit any source and it re-reads yours &middot; all data invented</p>
 
   <!-- ============ 1 ============ -->
   <section class="step" id="s1">
     <h2><b>01</b> What have you got?</h2>
-    <p class="lead">Pick everything you have. More sources means better coverage
-    and also disagreement, which is the point &mdash; two sources that differ is
-    information, and a system that hides it by picking one has thrown that
-    information away.</p>
+    <p class="lead">Pick everything you have. More sources means better coverage,
+    and also more disagreement. That is useful: when two sources differ, the
+    difference tells you something, and a system that hides it by silently picking
+    one throws that away.</p>
     <div class="srcs" id="srcs"></div>
     <div class="act">
       <button class="go" id="read">Read these sources</button>
@@ -156,20 +156,20 @@ footer{margin-top:50px;padding-top:20px;border-top:1px solid var(--line);color:v
   <section class="step off" id="s2">
     <h2><b>02</b> What it actually read</h2>
     <p class="lead">Per source, before anything is merged. Every field says where
-    it came from and how it was obtained &mdash; <span class="pill stated">stated</span>
-    the source labelled it, <span class="pill read">read</span> a positional
-    guess, <span class="pill inferred">inferred</span> derived from something
-    else. Only the first needs no human glance.</p>
+    it came from and how it was obtained: <span class="pill stated">stated</span>
+    means the source labelled it, <span class="pill read">read</span> means a
+    positional guess, <span class="pill inferred">inferred</span> means it was
+    derived from something else. Only the first needs no checking.</p>
     <div class="cols" id="reads"></div>
   </section>
 
   <!-- ============ 3 ============ -->
   <section class="step off" id="s3">
     <h2><b>03</b> Does any of this already exist?</h2>
-    <p class="lead">Asked before anything is created, because the expensive
-    failure is not a missing record. It is the same account three times with the
-    forecast split across all of them, found eighteen months later by somebody
-    reconciling to Workday.</p>
+    <p class="lead">Asked before anything is created. The expensive failure here
+    is not a missing record, it is the same account three times with the forecast
+    split across all of them, found eighteen months later by somebody reconciling
+    to Workday.</p>
     <div id="dedupe"></div>
   </section>
 
@@ -177,9 +177,9 @@ footer{margin-top:50px;padding-top:20px;border-top:1px solid var(--line);color:v
   <section class="step off" id="s4">
     <h2><b>04</b> Correct it</h2>
     <p class="lead">Everything is editable. Type over a field and it stops
-    belonging to the source and starts belonging to you &mdash; which is
-    recorded, with what it used to say, because a correction is a fact about the
-    data too. Amber fields are the ones no source can supply.</p>
+    belonging to the source and starts belonging to you. That gets recorded,
+    along with what it used to say. Amber fields are the ones no source can
+    supply.</p>
     <div class="recs" id="recs"></div>
   </section>
 
@@ -207,8 +207,8 @@ footer{margin-top:50px;padding-top:20px;border-top:1px solid var(--line);color:v
 /* ===================== the material ======================================= */
 var SOURCES = [
   {id:'email', nm:'A forwarded email', on:true,
-   ds:'The commonest way a pursuit actually arrives: somebody forwards a thread. Headers are reliable; the signature block is conventional rather than structured.',
-   cav:'Reading mailboxes needs a works-council conversation before a line of code. That is calendar time, and no amount of engineering shortens it.',
+   ds:'The most common way a pursuit arrives: somebody forwards a thread. The headers are reliable, and the signature block follows convention rather than being structured.',
+   cav:'Reading mailboxes needs Legal and HR to sign off before any code is written. That takes weeks, and writing the code faster does not change it.',
    text:['From: Rosalind Achebe <r.achebe@harrowgatemellis.example>',
          'Sent: 04 December 2026 16:22',
          'To: Marion Okonjo',
@@ -232,7 +232,7 @@ var SOURCES = [
          'www.harrowgatemellis.example'].join('\n')},
 
   {id:'vcard', nm:'An attached vCard', on:true,
-   ds:'Structured and unambiguous — every value is labelled, so nothing has to be guessed from position. Also frequently out of date, because people export a card once and never again.',
+   ds:'Structured and unambiguous, since every value is labelled and nothing has to be guessed from position. Often out of date too, because people export a card once and never again.',
    text:['BEGIN:VCARD','VERSION:3.0','N:Achebe;Rosalind;;;','FN:Rosalind Achebe',
          'ORG:Harrowgate Mellis LLP;Dispute Resolution','TITLE:Senior Associate',
          'EMAIL;TYPE=WORK:r.achebe@harrowgatemellis.example',
@@ -241,8 +241,8 @@ var SOURCES = [
          'URL:https://www.harrowgatemellis.example','END:VCARD'].join('\n')},
 
   {id:'site', nm:'Their website', on:true,
-   ds:'Good for the organisation and useless for the person. The prize is a company number, which joins cleanly to a registry where a name never does.',
-   cav:'A site that renders entirely in JavaScript returns almost no HTML to a fetch, which is most professional-services sites built after about 2020.',
+   ds:'Good for the organisation, useless for the person. What you want is a company number, which joins cleanly to a registry where a name does not.',
+   cav:'A site that renders entirely in JavaScript returns almost no HTML to a fetch, and that covers most professional-services sites built after about 2020.',
    text:['<!DOCTYPE html><html><head>',
          '<title>Harrowgate Mellis LLP | Dispute Resolution</title>',
          '<meta name="description" content="A London disputes practice acting for',
@@ -255,30 +255,29 @@ var SOURCES = [
 
   {id:'card', nm:'A photographed business card', on:false,
    ds:'Paste the text an OCR pass would return and it runs through the same signature reader.',
-   cav:'This page does not do OCR — it has no model in it. In the build this is Azure AI Document Intelligence, whose prebuilt business-card model returns labelled fields rather than loose text, so it would land as "stated" rather than "read". Pretending to OCR here would be the one thing this prototype is meant not to do.',
+   cav:'This page does not do OCR, because it has no model in it. In the build this would be Azure AI Document Intelligence, whose prebuilt business-card model returns labelled fields rather than loose text, so results would count as "stated" rather than "read".',
    text:['Marcus Okorie','Senior Clerk','Pemberton Row Chambers','3 Pemberton Row, London EC4A 3BG',
          'T +44 20 7936 1180','clerks@pembertonrow.example'].join('\n')}
 ];
 
-/* Existing records, invented. Three near-misses, because a dedupe check that
-   only ever has to reject obvious non-matches has not been tested. */
+/* Existing records, invented. Three near-misses, since a dedupe check that only
+   has to reject obvious non-matches has not really been tested. */
 var EXISTING = [
   {id:'ACC-1042', name:'Harrowgate Mellis', domain:'harrowgatemellis.example',
    companyNumber:'07734812', contactNames:['Peter Vane','Ifeoma Achebe'],
-   note:'Instructed us twice in 2025. Name stored without the LLP.'},
+   note:'Instructed us twice in 2025. Stored without the LLP suffix.'},
   {id:'ACC-2277', name:'Harrowgate Partners Ltd', domain:'harrowgatepartners.example',
    contactNames:['Dylan Mercer'], note:'Unrelated firm. Shares a word and nothing else.'},
   {id:'ACC-3301', name:'Brinmoor Holdings PLC', domain:'brinmoor.example',
    contactNames:[], note:'The opponent in this matter. Must not be the client.'}
 ];
 
-/* Fields a pursuit needs that no source on earth can supply. The honest core of
-   the whole page: capture gets you the parties for free and cannot get you the
-   judgement. */
+/* Fields a pursuit needs that no source can supply. The main point of the page:
+   capture gets you the parties for free, and cannot get you the judgement. */
 var JUDGEMENT = [
-  {key:'costCentre', lb:'Cost centre', hint:'Who gets credited. Workday owns the list; which one applies is an argument between practices, and the reason the forecast is a grid.'},
-  {key:'estimate', lb:'Estimated value', hint:'The email said 120 hours. Hours are not a fee, and letting a parsed number become one is how a guess acquires authority.'},
-  {key:'closeDate', lb:'Expected decision', hint:'"Late September" is a hearing, not a decision on instructing us. Only a person knows which.'},
+  {key:'costCentre', lb:'Cost centre', hint:'Who gets credited. Workday owns the list. Which one applies is usually an argument between practices, and the reason the forecast is a grid.'},
+  {key:'estimate', lb:'Estimated value', hint:'The email said 120 hours. Hours are not a fee, and a parsed number should not quietly become one.'},
+  {key:'closeDate', lb:'Expected decision', hint:'"Late September" is a hearing date, not a decision on instructing us. Only a person can tell the difference.'},
   {key:'probability', lb:'Probability', hint:'Nothing in a polite email tells you this.'},
   {key:'owner', lb:'Owner', hint:'Must be a person, not a team, or nobody chases it.'}
 ];
@@ -386,9 +385,9 @@ function drawDedupe(){
     + '<input type="radio" name="dd" value="new"'+(S.link==='new'?' checked':'')+'>'
     + '<span><span class="t">Create a new account</span>'
     + '<ul><li>Correct only if none of the above is the same legal entity.</li></ul></span></label>';
-  if(!S.link) html += '<p class="hint">Nothing chosen yet. The flow deliberately will not proceed on a '
-    + 'default: auto-linking on a high score is how a pursuit ends up filed against the opponent, '
-    + 'and auto-creating is how you get the same firm three times.</p>';
+  if(!S.link) html += '<p class="hint">Nothing chosen yet. The flow will not proceed on a default: '
+    + 'auto-linking on a high score can file a pursuit against the opponent, and auto-creating '
+    + 'produces the same firm three times.</p>';
   $('dedupe').innerHTML = html;
 }
 document.addEventListener('change', function(e){
@@ -434,8 +433,8 @@ function drawRecs(){
                 + '<span class="mt">'+esc(c.src)+', '+esc(c.where)+' · '+c.conf+'</span></button>';
             }).join('')
           + '<p style="margin:9px 0 0;color:var(--dim);font-size:11.5px">The vCard is the better'
-          + ' structured source and the email is four days old. Stronger extraction is not the same'
-          + ' as newer truth, which is why this is a question and not a rule.</p></div>'
+          + ' structured source, and the email is four days old. A more reliable extraction is not'
+          + ' the same as a more current value, so this is left as a question.</p></div>'
         : '';
       return '<div class="f'+(edited?' edited':'')+'"><label for="fi-'+k+'">'+esc(lb)+'</label>'
         + '<div class="row"><input id="fi-'+k+'" data-fi="'+k+'" value="'+esc(val)+'"></div>'
@@ -449,8 +448,8 @@ function drawRecs(){
     if(rec.t==='Account'){
       extra = S.link && S.link!=='new'
         ? '<p class="hint" style="color:var(--good)">Linking to '+esc(S.link)
-          +'. These values update that record rather than making a second one; each change is a '
-          +'separate audit entry against it.</p>'
+          +'. These values update that record rather than creating a second one, and each change '
+          +'is a separate audit entry against it.</p>'
         : S.link==='new' ? '<p class="hint">A new account will be created.</p>'
         : '<p class="hint">Waiting on step 03.</p>';
     }
@@ -458,8 +457,8 @@ function drawRecs(){
       extra = '<div class="f"><label>Relationship</label><div class="row">'
         + '<input value="Intermediary — instructs on behalf of a client" readonly '
         + 'style="color:var(--dim)"></div><div class="note">Set from the source: she is at a law firm '
-        + 'that instructs, not at the company in dispute. Conventional CRMs have nowhere to put this '
-        + 'person, which in disputes work is most of the relationship graph.</div></div>';
+        + 'that instructs, not at the company in dispute. Conventional CRMs have nowhere to put '
+        + 'this person, who in disputes work is most of the relationship graph.</div></div>';
     }
     if(rec.t==='Pursuit'){
       extra = JUDGEMENT.map(function(j){
@@ -526,12 +525,11 @@ function drawOutcome(){
   $('audit').innerHTML = L.join('<br>');
 
   var ratio = present.length ? Math.round(fromSrc/present.length*100) : 0;
-  $('verdict').innerHTML = '<p><b>The honest summary.</b> '+ratio+'% of the party fields arrived '
-    + 'without being typed, and <b>none of the five judgement fields did</b>. That is the real shape '
-    + 'of this problem: capture solves the tedium, which is what stopped people using Salesforce, and '
-    + 'it does not and cannot solve the forecast, which is what the firm actually wants. Anyone '
-    + 'selling you automatic pipeline generation is quietly filling those five fields with a '
-    + 'guess.</p>';
+  $('verdict').innerHTML = '<p><b>Summary.</b> '+ratio+'% of the party fields arrived without '
+    + 'being typed, and <b>none of the five judgement fields did</b>. That is the shape of the '
+    + 'problem: capture removes the tedium, which is what stopped people using Salesforce, but it '
+    + 'cannot produce the forecast, which is what the firm wants. Any product promising automatic '
+    + 'pipeline generation is filling those five fields with a guess.</p>';
 }
 function tile(lb,fg,sm){
   return '<div class="tile"><p class="lb">'+lb+'</p><p class="fg">'+fg+'<small>'+sm+'</small></p></div>';

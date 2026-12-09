@@ -70,8 +70,8 @@ code{font:500 13px var(--mono)}
     <span class="nm">Open the workbench</span>
     <p>Pursuits, the relationship graph, and the project &times;
     cost&#8209;centre &times; month forecast grid. <b>Click any figure</b> and a panel
-    says where it came from &mdash; Workday, somebody's typed forecast, or a
-    calculation off other fields &mdash; with the table it is stored in and who
+    says where it came from: Workday, somebody's typed forecast, or a
+    calculation off other fields. It also shows the table it is stored in and who
     it is credited to. Type over a month and the panel stays on it. Click a
     closed month and it refuses the write and tells you the number lives in
     Workday instead.</p>
@@ -80,39 +80,37 @@ code{font:500 13px var(--mono)}
 
   <a class="card" href="alt/index.html">
     <span class="nm">Or open the Ask</span>
-    <p>The same engine behind a different bet. The workbench assumes someone at a
-    desk interrogating numbers; this assumes nobody will come and read, so it
-    brings a short queue of small decisions to them instead.</p>
+    <p>The same engine, set up differently. The workbench assumes someone sits down
+    to go through the numbers. This one assumes they will not, so it brings a
+    short queue of small decisions to them instead.</p>
   </a>
 
   <a class="card" href="intake/index.html">
     <span class="nm">Or watch a record arrive</span>
     <p>The intake flow for a new pursuit, account and contact &mdash; built on the
-    premise that <b>most of a record already exists somewhere</b>, in a forwarded
-    email, an attached vCard or a website. The parsers are real: edit any source
-    and it re-reads yours. Every field says which source it came from and how
-    sure that is, two sources that disagree make you decide rather than being
-    quietly reconciled, and the five fields no source can ever supply are marked
-    as exactly that.</p>
+    idea that <b>most of a record already exists somewhere</b>: in a forwarded
+    email, an attached vCard, or a website. The parsers are real, so editing any
+    source makes it re-read yours. Every field shows which source it came from
+    and how reliable that is. When two sources disagree, it asks you instead of
+    picking one. And the five fields no source can supply are labelled that
+    way.</p>
   </a>
 
   <h2>Also here</h2>
   <ul class="more">
     <li><a href="mobile/index.html">On a phone</a>
       <span>The phone build: a short queue of small decisions, any figure
-      explaining itself on tap, and capture in the moment. Deliberately not a
-      forecasting grid, because nine editable columns on a phone is something
-      people demo and nobody uses.</span></li>
+      explaining itself on tap, and capture in the moment. It is not a forecasting
+      grid, because a nine-column editable grid does not work on a phone.</span></li>
     <li><a href="glossary/index.html">Glossary</a>
-      <span>What every piece of software here actually is, in plain English, and
-      why it is in the design &mdash; plus the handful of words this project uses
-      in a particular way.</span></li>
+      <span>What every piece of software here is, in plain English, and why it is in
+      the design, plus the handful of words this project uses in a particular way.</span></li>
     <li><a href="costs/index.html">What this costs</a>
       <span>Per&#8209;seat line items against an existing Microsoft&nbsp;365 E5 estate:
-      what is already paid for, the one add&#8209;on that is not, and what it
-      likely adds each year.</span></li>
+      what is already paid for, the one thing that is not, and what it likely
+      adds each year.</span></li>
     <li><a href="first-cut/index.html">The first cut</a>
-      <span>Small enough to read in one sitting &mdash; the quickest way to see the data model.</span></li>
+      <span>Small enough to read in one sitting, and the quickest way to see the data model.</span></li>
     <li><a href="build/code/index.html">The engine, browsable</a>
       <span>The TypeScript underneath, with 122 passing tests: domain logic, connector
       shapes for HubSpot, Intapp and Workday, the Dataverse and security&#8209;role
@@ -126,10 +124,9 @@ code{font:500 13px var(--mono)}
   </ul>
 
   <footer>
-    <p>It is a prototype and it is honest about where it is lying to you: the
-    connector bodies throw, the Dataverse schema is a design rather than an
-    export, the Bicep has the right services with placeholder sizing. Each one is
-    named in <code>enterprise/docs/OPEN-QUESTIONS.md</code>, so nobody costs the
+    <p>It is a prototype, and it says where it falls short: the connector bodies
+    throw, the Dataverse schema is a design rather than an export, and the Bicep
+    has the right services with placeholder sizing. Each of those is named in <code>enterprise/docs/OPEN-QUESTIONS.md</code>, so nobody costs the
     work off a demo.</p>
     <p><a href="https://github.com/pmotschall/pursuit-forecast-prototype">Source on GitHub</a></p>
   </footer>

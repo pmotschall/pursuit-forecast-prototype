@@ -464,7 +464,7 @@ V.outlook = () => '<div class="c2" style="align-items:start">' +
   '<div class="cd" style="border-color:var(--warn)"><p class="hd" style="color:var(--warn)">And this is the escalation to argue about</p>' +
   '<h4>A write scope on a mailbox</h4>' +
   '<p>Reading headers to count meetings is intrusive enough. <b>Creating items in somebody’s calendar is a different permission ' +
-  'and a different conversation with the works council.</b></p>' +
+  'and a different conversation with Legal and HR.</b></p>' +
   '<p class="note" style="margin-top:9px">Delegated, never application. Opt-in per person, revocable. Idempotent, so answering twice ' +
   'does not make two invitations. It <b>drafts</b> and never sends. It never writes to a client’s calendar.<br><br>' +
   '<a style="color:var(--accent)" target="_blank" rel="noopener" href="'+CODE+'#f=functions%2Fsrc%2Fconnectors%2FoutlookWrite.ts">outlookWrite.ts</a> ' +
@@ -578,7 +578,7 @@ V.decisions = () => '<table class="t"><tr><th>Decision</th><th>Why it is not our
   '<tr><td><b>Individual goals</b> — are there any?</td>' +
   '<td>The prototypes show no personal target, because a goal sits on a cost centre. If the firm sets individual goals, two screens change.</td><td>Managing partner</td></tr>' +
   '<tr><td><b>Mailbox access</b> for activity aggregates</td>' +
-  '<td>Not a technical question. Needs privacy and works-council sign-off, and the Outlook write is a second, larger ask.</td><td>GC, HR, works council</td></tr>' +
+  '<td>Not a technical question. Needs privacy and HR sign-off, and the Outlook write is a second, larger ask.</td><td>GC, HR, Legal and HR</td></tr>' +
   '<tr><td><b>Every watch threshold</b> — 60% concentration, 1.5&times; coverage, a 10% quarter miss</td>' +
   '<td>These are numbers this build invented. A threshold nobody owns is a threshold everybody ignores.</td><td>The four practice leaders</td></tr>' +
   '</table><p class="note">There are <b>eleven</b> of these written up in <code>docs/OPEN-QUESTIONS.md</code>. ' +
@@ -795,7 +795,7 @@ V.close = () => '<div class="c2" style="align-items:start">' +
   '<p style="margin-top:7px">1. The <b>Salesforce licence contract</b> — term, renewal date, notice period.<br>' +
   '2. The <b>current annual cost</b> of Salesforce, all in. The blank on the last slide.<br>' +
   '3. A <b>named data owner</b> per object, who can decide and be quoted.<br>' +
-  '4. The <b>mailbox question</b> put to the GC and the works council, because it has the longest lead time of anything here.</p></div>' +
+  '4. The <b>mailbox question</b> put to the GC and HR, because it has the longest lead time of anything here.</p></div>' +
   '<div class="cd"><p class="hd">And one thing that is technical</p><h4 style="font-size:14px">A tenant decision</h4>' +
   '<p>Three Dataverse environments and one Azure subscription, with the DLP policy applied before anybody builds. ' +
   'That is a half-day of platform-team work and it blocks everything else.</p>' +
@@ -859,7 +859,7 @@ const SCENES = [
   {a:'II · The system', h:'An answer with a next step <em>writes to Outlook</em>', v:V.outlook,
    say:['Confirming a relationship is strong does nothing on its own. So the answer lands, then one more question asks when.',
         'It drafts into the person’s own calendar. It never sends, and never writes to a client’s.',
-        'This is a write permission on a mailbox. The connector throws on every call until the works council signs it off.']},
+        'This is a write permission on a mailbox. The connector throws on every call until Legal and HR sign it off.']},
 
   {a:'II · The system', h:'Two universes, <em>not one rank</em>', v:V.watch,
    say:['Send a group leader every ask from everyone below them and the queue dies of volume.',

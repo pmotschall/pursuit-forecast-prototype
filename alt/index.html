@@ -626,7 +626,7 @@ const ASKS = [
   /* ================= structural: raised by a watch, never by a person =======
      Each of these exists only while its watch is firing. Answering one does not
      make it true or false; the numbers do. `at` is money at stake in $K and is
-     what the cap ranks on - see the honest problem with that on `s3`. */
+     what the cap ranks on - see the problem with that on `s3`. */
   {id:'s1', scope:'structural', watch:'quarter', reach:'prac', cc:'440',
    group:'Disputes and Investigations', kind:'Quarter miss', mins:1,
    at:() => ccOf('440').q1g - ccOf('440').q1b,
@@ -741,7 +741,7 @@ const ASKS = [
      ', so a single slip in ' + QTR + ' has nothing to absorb it.',
    ev:{src:'Pipeline by expected start date',
        quote:'No open pursuit has an expected start before 1 May. January to March is entirely delivery on signed engagements, which is why the quarter looks healthy and is also completely rigid.',
-       num:'Not new, and not an emergency. It is the reason a ' + QTR + ' slip is expensive. It also has no number attached, so it ranks last under any cap — which is the honest flaw in ranking by money.'},
+       num:'Not new, and not an emergency. It is the reason a ' + QTR + ' slip is expensive. It also has no number attached, so it ranks last under any cap, which is the flaw in ranking by money.'},
    opts:[{k:'1',lab:'Acknowledged, no action',sub:'Records that it is understood, and stops surfacing until it changes',out:'ack'},
          {k:'2',lab:'Ask for Q1 origination next year',sub:'Flags it into the planning cycle rather than this quarter',out:'planning'},
          {k:'3',lab:'Ask me again in April',sub:'Back when Q2 is the live quarter',out:'defer-q1'}]},
@@ -1474,7 +1474,7 @@ function viewAsk(){
       '<dt>Writing to Outlook is a write scope.</dt>' +
       '<dd>Reading mail headers to score a relationship is intrusive enough. Creating calendar items and ' +
         'tasks in somebody’s mailbox is a different permission and a different conversation with the ' +
-        'works council. It should be opt-in per person, revocable, and it must never write to a ' +
+        'Legal and HR. It should be opt-in per person, revocable, and it must never write to a ' +
         'client’s calendar — only draft an invitation for the user to send.</dd>' +
       '<dt>Deferring forever looks like done.</dt>' +
       '<dd>“Not now” is deliberately easy, which means an ask can be deferred indefinitely and ' +

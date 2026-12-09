@@ -5,7 +5,7 @@ the firm's tenant. The prototype proves the *shape*; this proves the *mechanism*
 and, more usefully, names every place where the prototype is lying to you about how
 hard something is.
 
-**Read `docs/OPEN-QUESTIONS.md` before estimating anything.** It is the honest list.
+**Read `docs/OPEN-QUESTIONS.md` before estimating anything.** It is the full list.
 
 ## What is real here and what is not
 

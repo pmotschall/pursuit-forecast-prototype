@@ -46,7 +46,7 @@
  *    the group, renew subscriptions before the 3-day expiry (a renewal timer that
  *    fails silently is the classic failure mode here — alert on it), and fall back
  *    to a delta query sweep nightly to catch anything the webhook missed.
- * 4. CONSULTATION. Works council or employee-representative consultation where
+ * 4. CONSULTATION. Legal and HR sign-off, plus employee-representative consultation where
  *    required; a documented purpose limitation; a retention limit on the activity
  *    rows (24 months is defensible, indefinite is not); and a note in the privacy
  *    notice. Get this in writing BEFORE building, because the answer may constrain

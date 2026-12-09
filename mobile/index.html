@@ -153,38 +153,40 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
     <p class="flag">Working demo &middot; all data invented</p>
 
     <h2>Why a phone at all</h2>
-    <p>The desktop workbench assumes somebody sitting down to interrogate numbers.
-    That happens, monthly, and the people who do it are not the problem. The
-    problem is the other twenty-nine days, when a pursuit is mentioned in a taxi
-    and nobody writes it down, and when a forecast nudge sits unread because
-    opening a CRM is a decision you have to make.</p>
-    <p>So the phone build is not the desktop one shrunk. It does three things:
-    <b>a short queue of small decisions</b>, <b>any figure explains itself</b>,
-    and <b>capture in the moment</b> &mdash; and deliberately does not try to be
-    a forecasting grid, because a nine-column editable grid on a phone is a thing
-    people demo and nobody uses.</p>
+    <p>The desktop workbench assumes somebody sitting down to go through the
+    numbers. That happens monthly, and the people who do it are not the problem.
+    The problem is the other twenty-nine days, when a pursuit gets mentioned in a
+    cab and nobody writes it down, or a forecast reminder sits unread because
+    opening a CRM takes a deliberate effort.</p>
+    <p>So the phone build is not the desktop one shrunk down. It does three
+    things: <b>a short queue of small decisions</b>, <b>any figure explains
+    itself</b>, and <b>capture in the moment</b>. It does not try to be a
+    forecasting grid, because a nine-column editable grid does not work on a
+    phone.</p>
 
     <h2>Try these</h2>
     <ul>
       <li><b>Today</b> &mdash; answer or dismiss a decision and watch the queue
-      shorten. If it is ever long, the system is failing, not the person.</li>
+      shorten. A long queue means the system is generating work rather than
+      removing it.</li>
       <li><b>Pursuits</b> &rarr; a pursuit &rarr; <b>tap any figure.</b> Same
-      contract as the workbench: it says where the number came from. Tap a closed
-      month and it refuses and tells you the number lives in Workday.</li>
+      behaviour as the workbench: it says where the number came from. Tap a closed
+      month and it refuses the edit and tells you the number lives in
+      Workday.</li>
       <li><b>Capture</b> &mdash; paste a vCard or a forwarded email. It really
-      parses; the fields it extracts carry where each one came from, and you can
-      correct them before anything is written.</li>
+      parses. Each field it extracts shows where it came from, and you can correct
+      them before anything is written.</li>
       <li><b>Me</b> &mdash; what this account is allowed to see, which is
       enforced in the database rather than by hiding buttons.</li>
     </ul>
 
     <h2>What the phone makes worse</h2>
-    <p>Two things, and they are design constraints rather than bugs. <b>Signal</b>:
-    a capture taken in a basement meeting room has to queue and sync later, which
-    means conflict handling on a record somebody else edited meanwhile. And
-    <b>consent</b>: a phone that reads mailbox metadata to build the relationship
-    graph is the most sensitive thing in this design, and that is a
-    works&#8209;council conversation before it is an engineering one.</p>
+    <p>Two things, both design constraints rather than bugs. <b>Signal</b>: a
+    capture taken in a basement meeting room has to queue and sync later, which
+    means handling the case where somebody else edited the record meanwhile. And
+    <b>consent</b>: a phone reading mailbox metadata to build the relationship
+    graph is the most sensitive part of this design, and that needs Legal and HR
+    before it needs engineering.</p>
     <p>There is no mobile licence tier either. A phone user is a Power Apps user
     at the <a href="../costs/index.html">same per&#8209;seat cost</a>.</p>
     <div class="qr">
@@ -229,7 +231,7 @@ var QUEUE = [
   {id:'q2', tag:'Forecast disagrees with itself',
    ttl:'Your September figure for Forensic — London is ' + money(40000) + ' above the pursuits under it.',
    mt:'Someone typed a total that its own lines do not sum to.',
-   why:'This is the check that matters most. A total nobody can trace to lines is the number that gets quoted to the board.',
+   why:'The check that matters most. A total nobody can trace back to its lines is usually the one that gets quoted to the board.',
    acts:['Show me','Accept anyway']},
   {id:'q3', tag:'Going quiet',
    ttl:'Pemberton Row Chambers — no contact in 94 days.',
@@ -239,7 +241,7 @@ var QUEUE = [
   {id:'q4', tag:'A card arrived', nw:true,
    ttl:'A vCard came in with a thread: Marcus Okorie, Senior Clerk.',
    mt:'Nothing has been created. It is waiting on you.',
-   why:'The whole point of capture: the data is already here, so the only work left is confirming it.',
+   why:'The point of capture: the data is already here, so the only work left is confirming it.',
    acts:['Open in Capture','Discard']}
 ];
 
@@ -312,8 +314,8 @@ function today(){
   var h = '<div class="hd"><h2>Today</h2><p>Marion Okonjo · Forensic — London</p></div>';
   if(!open.length){
     return h + '<div class="empty"><b>Nothing waiting.</b>'
-      + 'Which is the target state, not an error. A queue that is always full means the '
-      + 'system is generating work rather than removing it.'
+      + 'That is the goal, not an error. A queue that is always full means the system is '
+      + 'generating work rather than removing it.'
       + '</div><p class="note ok" style="text-align:center">'
       + Object.keys(V.done).length + ' answered this session.</p>';
   }
@@ -328,8 +330,8 @@ function today(){
           return '<button data-q="' + q.id + '|' + esc(a) + '"' + (i===0?' class="pri"':'') + '>'
                  + esc(a) + '</button>'; }).join('') + '</div></div>';
   }).join('');
-  h += '<p class="note">Everything here is a decision somebody must make. Nothing in this '
-     + 'queue is a notification, because a notification you cannot act on is just noise with a badge.</p>';
+  h += '<p class="note">Everything here is a decision somebody has to make. Nothing in this queue '
+     + 'is a plain notification, because a notification you cannot act on only adds noise.</p>';
   return h;
 }
 
@@ -347,8 +349,8 @@ function pursuits(){
       + 'font:400 10.5px var(--mono);text-align:right;margin-top:2px">' + p.pr + '% of ' + money(p.est)
       + '</span></span></div></div>';
   }).join('');
-  h += '<p class="note">Weighted figures, so they do not add up to anything you can bill. '
-     + 'That is deliberate — the unweighted total is the one people quote by accident.</p>';
+  h += '<p class="note">Weighted figures, so they do not add up to anything billable. That is '
+     + 'deliberate, because the unweighted total is the one people quote by accident.</p>';
   return h;
 }
 
@@ -388,9 +390,9 @@ function capture(){
       + '<button data-cap="email"><i>&#9679;</i><b>Forward an email</b><span>Headers and a signature block</span></button>'
       + '<button data-cap="blank"><i>&#9653;</i><b>Type it</b><span>The fallback, not the default</span></button>'
       + '</div>';
-    h += '<p class="note" style="margin-top:14px">Scanning does not run OCR here — this page has '
-       + 'no model in it. In the build that is Azure AI Document Intelligence, which returns labelled '
-       + 'fields rather than loose text. Faking it would be the one thing this prototype is for not doing.</p>';
+    h += '<p class="note" style="margin-top:14px">Scanning does not run OCR here, because this page '
+       + 'has no model in it. In the build that would be Azure AI Document Intelligence, which returns '
+       + 'labelled fields rather than loose text.</p>';
     if(V.saved.length){
       h += '<div class="sec">Saved this session</div>'
         + V.saved.map(function(s){ return '<div class="c"><div class="ttl">' + esc(s.nm)
@@ -432,9 +434,8 @@ function capture(){
           ? '<p class="pr" style="color:var(--crit)">Two sources disagree — resolve this on the desktop.</p>' : '')
       + '</div>';
   }).join('');
-  h += '<p class="note">Nothing is written yet. Saving creates a contact and queues it; if you '
-     + 'have no signal it waits, which is why a basement meeting room is a design constraint and '
-     + 'not a bug.</p>';
+  h += '<p class="note">Nothing is written yet. Saving creates a contact and queues it. With no '
+     + 'signal it waits, which is why patchy coverage is a design constraint rather than a bug.</p>';
   h += '<div class="wide"><button data-save="1">Save contact</button></div>';
   return h;
 }
@@ -450,12 +451,11 @@ function me(){
    + '<span class="r closed">aggregate only</span></div>'
    + '<div class="row"><span class="l">Individual salaries<span>anywhere</span></span>'
    + '<span class="r closed">never</span></div></div>'
-   + '<p class="note">This is enforced in Dataverse security roles, so it holds against the API '
-   + 'and not only against this screen. A ceiling implemented by hiding buttons is one API call '
-   + 'from being bypassed.</p>'
+   + '<p class="note">Enforced in Dataverse security roles, so it holds against the API and not '
+   + 'just this screen. Limits implemented by hiding buttons can be bypassed through the API.</p>'
    + '<div class="sec">This build</div>'
    + '<div class="c"><p class="mt">Invented data throughout. No firm data has touched any of it. '
-   + 'A phone user is a Power Apps user at the same per-seat cost as a desktop one — there is '
+   + 'A phone user is a Power Apps user at the same per-seat cost as a desktop one, since there is '
    + 'no mobile tier.</p></div>';
 }
 
@@ -494,12 +494,12 @@ document.addEventListener('click', function(e){
       + '<p class="k">Credited to</p><p class="v">' + esc(p.cc) + ' · ' + esc(p.nm) + '</p>'
       + '<p class="k">What that means</p><p class="v">' + esc(pv.txt) + '</p>'
       + (pv.closed
-          ? '<p class="no">Not editable. The month is closed in Workday, and a system that lets '
-            + 'somebody type over a closed actual cannot be reconciled — a forecast that cannot '
-            + 'be reconciled is not evidence.</p>'
-          : '<p class="k">Editing</p><p class="v" style="color:var(--dim)">Possible, at a desk. '
-            + 'The line has to keep summing to its estimate, so changing this moves another month '
-            + '— which is a two-handed job.</p>'));
+          ? '<p class="no">Not editable. The month is closed in Workday. If people can type over a '
+            + 'closed actual, the forecast no longer reconciles against Workday, which is the main '
+            + 'thing it needs to be good for.</p>'
+          : '<p class="k">Editing</p><p class="v" style="color:var(--dim)">Possible, at a desk. The '
+            + 'line has to keep summing to its estimate, so changing this moves another month, which '
+            + 'is easier with a keyboard and a bigger screen.</p>'));
     return;
   }
 
@@ -511,8 +511,8 @@ document.addEventListener('click', function(e){
     if(act==='Show me'){ V.done[qid]=act; V.tab='pursuits'; V.pursuit='P-2041'; render(); return; }
     V.done[qid]=act; render();
     sheet('<h3>' + esc(act) + '</h3><p class="v" style="margin-top:10px">Recorded against the '
-      + 'record with who did it and when. Dismissing is an answer too, and it is stored as one '
-      + '— otherwise the same prompt comes back tomorrow and people learn to ignore the queue.</p>');
+      + 'record, with who did it and when. Dismissing counts as an answer and is stored as one. '
+      + 'Otherwise the same prompt returns tomorrow and people learn to ignore the queue.</p>');
     return;
   }
 
@@ -537,9 +537,9 @@ document.addEventListener('click', function(e){
     sheet('<h3>Queued</h3><p class="v" style="margin-top:10px">' + esc(nm) + ' will be written as a '
       + 'contact, with every field keeping a note of where it came from and which ones you changed. '
       + 'It syncs when there is signal.</p><p class="v" style="margin-top:10px;color:var(--dim)">'
-      + 'No pursuit was created. Capture can get you the person and the firm; it cannot get you a '
-      + 'value, a cost centre or a close date, and inventing those is how a pipeline fills up with '
-      + 'numbers nobody stands behind.</p>');
+      + 'No pursuit was created. Capture can get you the person and the firm. It cannot get you a '
+      + 'value, a cost centre or a close date, and filling those in automatically would leave the '
+      + 'pipeline full of numbers nobody stands behind.</p>');
     return;
   }
 });

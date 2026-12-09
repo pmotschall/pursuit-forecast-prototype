@@ -58,9 +58,9 @@ footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);color:v
 <div class="wrap">
   <a class="back" href="../index.html">&larr; back to the prototype</a>
   <h1>Glossary</h1>
-  <p class="sub">Every piece of software this thing is built from or talks to, in
-  plain English &mdash; what it is, and why it is in the design at all. Plus the
-  handful of words this project uses in a particular way.</p>
+  <p class="sub">Every piece of software this is built from or talks to, in plain English:
+  what it is, and why it is in the design. Plus the handful of words this project
+  uses in a particular way.</p>
 
   <div class="tools">
     <label for="q" class="sr" style="position:absolute;left:-9999px">Filter the glossary</label>
@@ -75,10 +75,10 @@ footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);color:v
   <div id="out"></div>
 
   <footer>
-    <p>Tags say whether the firm is <b>already paying</b> for a thing under its
+    <p>Tags say whether the firm is <b>already paying</b> for something under its
     Microsoft agreement, whether it is a <b>new cost</b>, whether it is
     <b>another system</b> we integrate with, or whether it is one of
-    <b>our own terms</b>. The licensing detail behind those first two is on
+    <b>our own terms</b>. The licensing detail behind the first two is on
     <a href="../costs/index.html">the cost page</a>.</p>
     <p><a href="../app/index.html">The workbench</a> &middot;
     <a href="../build/code/index.html">the code</a> &middot;
@@ -98,15 +98,15 @@ const G = [
 
 {t:'Power Platform', tag:'have',
  is:'The umbrella name for four Microsoft products that are meant to be used together: Power Apps, Power Automate, Power BI and Power Pages, all sharing one database and one identity system.',
- so:'It is the reason this design hangs together rather than being five integrations. It is also a marketing word, so when somebody says &ldquo;we already have Power Platform&rdquo; they usually mean the limited rights bundled into Microsoft 365, which is not the same thing.'},
+ so:'It is the reason this design hangs together rather than being five integrations. It is also a marketing term, so when somebody says &ldquo;we already have Power Platform&rdquo; they usually mean the limited rights bundled into Microsoft 365, which is a much smaller thing.'},
 
 {t:'Dataverse', alias:'formerly the Common Data Service', tag:'add',
  is:'The database underneath everything. A managed relational store with tables, relationships, enforced data types, row-level permissions, an audit trail and a built-in API.',
- so:'This is the single most important piece, and the one that costs money. Putting the pursuits and forecasts here &mdash; rather than in a SharePoint list or an Excel file on a share &mdash; is what makes the reporting ceiling enforceable rather than decorative, and what stops a forecast line from drifting away from the total it is supposed to sum to. It is also the exact thing Microsoft 365 does <em>not</em> licence you for.'},
+ so:'The most important piece, and the one that costs money. Keeping pursuits and forecasts here, rather than in a SharePoint list or a spreadsheet on a share, is what makes the reporting limits actually enforceable, and what stops a forecast line from drifting away from the total it should sum to. It is also the thing Microsoft 365 does not licence you for.'},
 
 {t:'Power Apps', tag:'add',
  is:'The tool for building the screens people actually use: forms, grids, buttons. Two flavours &mdash; <b>canvas</b> apps, where you place things freely, and <b>model-driven</b> apps, which generate themselves from the Dataverse tables.',
- so:'The workbench in the prototype would be a model-driven app with a couple of custom controls in it. Model-driven is the right default here because the data model is the hard part and you want the screens to follow it, not the reverse.'},
+ so:'The workbench in the prototype would be a model-driven app with a couple of custom controls in it. Model-driven is the better default here, because the data model is the hard part and the screens should follow it.'},
 
 {t:'Power Automate', alias:'formerly Microsoft Flow', tag:'have',
  is:'Workflow automation. &ldquo;When this record changes, go and do that.&rdquo; Runs on a schedule or on an event.',
@@ -118,35 +118,35 @@ const G = [
 
 {t:'DAX', alias:'Data Analysis Expressions', tag:'have',
  is:'The formula language inside Power BI. Think Excel formulas, but operating over whole tables and aware of whatever filters the reader has clicked.',
- so:'The measures in <span class="key">powerbi/measures.dax</span> are real. They also deliberately duplicate logic that already exists in TypeScript, which is a genuine risk: two implementations of the same rule drift apart. The file carries a warning at the top saying so.'},
+ so:'The measures in <span class="key">powerbi/measures.dax</span> are real. They duplicate logic that already exists in TypeScript, which is a known risk, because two implementations of the same rule tend to drift apart. The file has a warning at the top saying so.'},
 
 {t:'PCF', alias:'Power Apps Component Framework', tag:'have',
  is:'The way to build a custom control when the stock Power Apps ones will not do &mdash; you write it in TypeScript and drop it into a form like any other field.',
- so:'The editable forecast grid needs one. Project &times; cost centre &times; month, with inline editing and a live total, is not something the built-in grid does. This is the single most specialised bit of development in the build.'},
+ so:'The editable forecast grid needs one. The built-in grid cannot do project &times; cost centre &times; month with inline editing and a running total. This is the most specialised development work in the build.'},
 
 {t:'Connectors', alias:'standard vs premium', tag:'add',
  is:'Pre-built links to other systems. Microsoft splits them into <b>standard</b> (Office, SharePoint, Outlook, Teams) and <b>premium</b> (Dataverse, SQL, Salesforce, HTTP, anything custom).',
- so:'The whole licensing argument lives in this distinction. Microsoft 365 gives you standard connectors only. Every connector this design needs is premium or custom.'},
+ so:'The whole licensing argument rests on this distinction. Microsoft 365 gives you standard connectors only, and every connector this design needs is premium or custom.'},
 
 {t:'Environment', tag:'have',
  is:'A self-contained copy of the platform &mdash; its own database, its own apps, its own permissions. You normally run three: development, test, production.',
- so:'Not optional. It is how a change gets tested before it reaches live. Each one holds its own Dataverse capacity, which is why capacity is worth watching across three rather than one.'},
+ so:'Not optional, since it is how a change gets tested before reaching live. Each one holds its own Dataverse capacity, so capacity is worth watching across all three.'},
 
 {t:'Solution', tag:'have',
  is:'The deployment package. Everything you built in development &mdash; tables, apps, flows, security roles &mdash; exported as one file and imported into the next environment.',
- so:'This is what &ldquo;shipping&rdquo; means here. It is also why <span class="key">dataverse/tables.json</span> in the repository is described as a design rather than an export: the real shipping artefact is a solution file, and it comes out of a built system.'},
+ so:'This is what shipping means here. It is also why <span class="key">dataverse/tables.json</span> is described as a design rather than an export: the thing you actually ship is a solution file, and that comes out of a built system.'},
 
 {t:'Row-level security', alias:'security roles', tag:'add',
  is:'Permissions enforced by the database on individual records, not by the screen. A user who should not see a row cannot see it, whatever they type into the API.',
- so:'This is the mechanism behind the reporting ceiling. The greyed-out buttons in the prototype are theatre; <span class="key">dataverse/security-roles.json</span> is the real answer. Anything that enforces visibility in the interface only is one API call away from being bypassed.'},
+ so:'This is the mechanism behind the reporting limits. The greyed-out buttons in the prototype only demonstrate the idea; <span class="key">dataverse/security-roles.json</span> is the real implementation. Permissions enforced only in the interface can be bypassed through the API.'},
 
 {t:'Power Pages', alias:'formerly Power Apps Portals', tag:'term',
  is:'For building public or client-facing websites on the same data.',
- so:'Named here only so it can be ruled out. Nothing in this design faces a client, and it carries its own licence.'},
+ so:'Listed here so it can be ruled out. Nothing in this design faces a client, and it carries its own licence.'},
 
 {t:'Copilot Studio', tag:'term',
  is:'Microsoft&rsquo;s tool for building chat assistants over your own data, billed per credit.',
- so:'Deliberately not used. The forecast logic is deterministic arithmetic with 122 tests behind it. Putting a language model in front of that would add cost and remove the one property that makes the numbers worth trusting.'},
+ so:'Deliberately not used. The forecast logic is fixed arithmetic with 122 tests behind it, and putting a language model in front of it would add cost while making the results harder to verify.'},
 
 /* ---- Azure --------------------------------------------------------------- */
 {g:'Azure, the plumbing',
@@ -154,39 +154,39 @@ const G = [
 
 {t:'Azure', tag:'have',
  is:'Microsoft&rsquo;s cloud. Rent a server, a queue, a vault, a database, by the second.',
- so:'The firm almost certainly has a subscription already. What it costs here is consumption, measured in hundreds or low thousands a year, not seats.'},
+ so:'The firm almost certainly has a subscription already. The cost here is consumption-based, in the hundreds or low thousands a year, not per seat.'},
 
 {t:'Azure Functions', tag:'add',
  is:'Small programs that run when something calls them, with no server to maintain. You write a function, Microsoft runs it.',
- so:'Where the integration code lives &mdash; the five connectors that pull from Workday, HubSpot, Intapp and the rest, and the identity matching that decides two records are the same person. On the <b>Consumption</b> plan this is a rounding error; the <b>Premium (EP1)</b> plan is roughly fifteen times the price and the only reason to pay it is a requirement for private networking. Establish whether that requirement is real before it gets designed in.'},
+ so:'Where the integration code lives: the five connectors that pull from Workday, HubSpot, Intapp and the rest, plus the identity matching that decides two records are the same person. On the <b>Consumption</b> plan the cost is negligible. The <b>Premium (EP1)</b> plan is roughly fifteen times the price, and the only reason to pay for it is a requirement for private networking, so check whether that requirement is real before designing around it.'},
 
 {t:'Key Vault', tag:'add',
  is:'A safe for secrets &mdash; API keys, connection strings, certificates &mdash; so they live somewhere auditable instead of in a config file or a developer&rsquo;s notes.',
- so:'Four external systems means four sets of credentials. Non-negotiable, and costs very little.'},
+ so:'Four external systems means four sets of credentials. It is not optional, and it costs very little.'},
 
 {t:'Blob Storage', tag:'add',
  is:'Cheap bulk file storage.',
- so:'Where documents should go. Dataverse can store files, but Dataverse file capacity is the line that turns into a surprise invoice. Keep the document in Blob or SharePoint and the reference in Dataverse, and that problem never arrives.'},
+ so:'Where documents should go. Dataverse can store files, but its file capacity is the line most likely to produce an unexpected invoice. Keep the document in Blob or SharePoint and the reference in Dataverse.'},
 
 {t:'Application Insights', alias:'App Insights', tag:'add',
  is:'Monitoring. Records what ran, how long it took, and what threw an error.',
- so:'The difference between &ldquo;the Workday sync is broken&rdquo; and &ldquo;the Workday sync has been failing since Tuesday at 02:00 with a 429&rdquo;. Every integration needs it and it is usually the first thing cut.'},
+ so:'The difference between &ldquo;the Workday sync is broken&rdquo; and &ldquo;the Workday sync has been failing since Tuesday at 02:00 with a 429&rdquo;. Every integration needs it, and it is usually the first thing cut.'},
 
 {t:'Entra ID', alias:'formerly Azure Active Directory', tag:'have',
  is:'The firm&rsquo;s directory of people and the thing that signs them in.',
- so:'Already running, already paid for, and the reason nobody needs a new password. It is also the backbone of the permission model: a security role is granted to an Entra group, not to 250 individuals.'},
+ so:'Already running, already paid for, and the reason nobody needs a new password. It also underpins the permission model, since a security role is granted to an Entra group rather than to 250 individuals.'},
 
 {t:'Microsoft Graph', tag:'have',
  is:'One API across all of Microsoft 365 &mdash; mail, calendar, Teams, files, people.',
- so:'How the relationship signals get built: who has actually been meeting and emailing whom. It is also the most sensitive thing in the design, because it means reading mailbox metadata. That needs a works-council conversation, and that conversation is calendar time no amount of engineering shortens.'},
+ so:'How the relationship signals get built: who has been meeting and emailing whom. It is also the most sensitive part of the design, because it means reading mailbox metadata. That needs sign-off from Legal and HR, which takes weeks regardless of how fast the code is written.'},
 
 {t:'Managed identity', tag:'have',
  is:'Letting a running service authenticate as itself, with no password anywhere.',
- so:'The right way for the Functions to reach Dataverse and Key Vault. Mentioned because <span class="key">infra/main.bicep</span> sets it up and it is the detail most often got wrong in a hurry.'},
+ so:'The right way for the Functions to reach Dataverse and Key Vault. Worth mentioning because <span class="key">infra/main.bicep</span> sets it up, and it is a detail often got wrong under time pressure.'},
 
 {t:'Bicep', tag:'have',
  is:'A file that describes the Azure resources you want, so the environment can be created by running it rather than by clicking through a portal and hoping.',
- so:'<span class="key">infra/main.bicep</span> is a skeleton with the right services and the right identity model but placeholder sizing. It exists so that &ldquo;rebuild test from scratch&rdquo; is a command and not a week.'},
+ so:'<span class="key">infra/main.bicep</span> is a skeleton with the right services and identity model but placeholder sizing. It exists so that rebuilding the test environment is a command rather than a week of work.'},
 
 /* ---- licensing ----------------------------------------------------------- */
 {g:'Licensing words',
@@ -194,23 +194,23 @@ const G = [
 
 {t:'Microsoft 365 E3 / E5', tag:'have',
  is:'The firm&rsquo;s per-person Microsoft bundle. E5 is the larger one and includes Power BI Pro.',
- so:'Already paid for, and it covers more than people expect &mdash; but much less than the sales conversation implies on the point that matters here. See the next entry.'},
+ so:'Already paid for, and it covers more than people expect, but much less than the sales conversation implies on the point that matters here. See the next entry.'},
 
 {t:'Power Apps &ldquo;Basic&rdquo;', alias:'the rights bundled into E3/E5', tag:'have',
  is:'A limited Power Apps entitlement included with Microsoft 365: unlimited custom apps, but <b>standard connectors only</b>, no full Dataverse access, and no right to create or use custom tables.',
- so:'This is the crux of the whole cost model. It sounds like &ldquo;Power Apps is included&rdquo;, and it is &mdash; but not the part this system is made of. A Dataverse-backed application is not covered by it, so every person who opens the app needs a premium entitlement however little they do in it.'},
+ so:'This is the crux of the cost model. It sounds like Power Apps is included, and it is, but not the part this system is built on. A Dataverse-backed application is not covered, so everyone who opens the app needs a premium entitlement however little they do in it.'},
 
 {t:'Power Apps Premium', tag:'add',
  is:'The real per-user licence. Unlimited apps, premium and custom connectors, full Dataverse.',
- so:'The one unavoidable per-seat addition in this entire design. Everything else on the cost page is already paid for or not needed.'},
+ so:'The only unavoidable per-seat addition in the design. Everything else on the cost page is already paid for or not needed.'},
 
 {t:'Pay-as-you-go', alias:'the per-app meter', tag:'add',
  is:'An alternative to a licence: billed per <em>active</em> user, per app, per month, through an Azure subscription. Somebody who does not open the app in a given month is not billed for that month.',
- so:'The largest single lever on the cost of this project. One app, metered, is half the price of a Premium licence, and a partner group that touches the forecast at quarter end and ignores it in between barely registers. The trade-offs are real though: a metered environment accrues much less Dataverse capacity, and it bills through Azure rather than the Microsoft agreement, which is a different purchase order and often a different approver.'},
+ so:'The largest available saving on this project. One app, metered, is half the price of a Premium licence, and a partner group that uses the forecast at quarter end and not much in between costs very little. There are trade-offs: a metered environment accrues much less Dataverse capacity, and it bills through Azure rather than the Microsoft agreement, which means a different purchase order and often a different approver.'},
 
 {t:'Multiplexing', tag:'term',
  is:'Microsoft&rsquo;s rule against reducing licence counts by funnelling many people through one account or one intermediate layer.',
- so:'The reason the Power BI question is open rather than obvious. The clause is written broadly &mdash; it covers anyone who &ldquo;queries, views data from or otherwise accesses&rdquo; the apps, directly or indirectly &mdash; but it names Power Apps, Power Automate and Power Pages, not Dataverse, and a Power BI report is not a Power Apps app. Close enough to the line that it needs a written answer from the reseller.'},
+ so:'The reason the Power BI question is open rather than obvious. The clause is written broadly, covering anyone who &ldquo;queries, views data from or otherwise accesses&rdquo; the apps, directly or indirectly. But it names Power Apps, Power Automate and Power Pages, not Dataverse, and a Power BI report is not a Power Apps app. It is close enough to the line to need a written answer from the reseller.'},
 
 /* ---- the other systems --------------------------------------------------- */
 {g:'The systems this talks to',
@@ -218,51 +218,51 @@ const G = [
 
 {t:'Salesforce', tag:'ext',
  is:'The CRM in use today, and the thing this project exists to replace.',
- so:'What it costs the firm is the blank on the cost page labelled <span class="key">S</span>, because that number is the firm&rsquo;s own and nothing here should assume it.'},
+ so:'What it costs the firm is the blank on the cost page labelled <span class="key">S</span>. That number is the firm&rsquo;s own, and nothing here should assume it.'},
 
 {t:'HubSpot', tag:'ext',
  is:'Marketing and top-of-funnel: campaigns, events, web enquiries, early contact records.',
- so:'Owns how a relationship <em>started</em>. It should feed pursuits in and must never be the system of record for a forecast number.'},
+ so:'Owns how a relationship started. It should feed pursuits in, and should never be the system of record for a forecast number.'},
 
 {t:'Intapp', tag:'ext',
  is:'Professional-services software for conflicts checking, engagement intake and risk approval. Standard in law and disputes work.',
- so:'Owns whether work is <em>allowed</em> &mdash; conflicts cleared, engagement letter signed. Realistically a gate on a pursuit rather than a data feed, and a pursuit that has not passed it should not be forecastable.'},
+ so:'Owns whether work is allowed: conflicts cleared, engagement letter signed. In practice it is a gate on a pursuit rather than a data feed, and a pursuit that has not passed it should not be forecastable.'},
 
 {t:'Workday', tag:'ext',
  is:'The HR and finance system: people, grades, cost centres, rates, and the actuals once a month closes.',
- so:'The most authoritative source in the design, and the one that wins every argument. A closed month&rsquo;s number lives in Workday; the prototype refusing to let you type over one is not a nicety, it is the rule. Workday also owns the cost-centre list, which is why agreeing that mapping is one of the open decisions rather than a configuration step.'},
+ so:'The most authoritative source in the design, and the one that settles any disagreement. A closed month&rsquo;s number lives in Workday, and the prototype refuses to let you type over one. Workday also owns the cost-centre list, which is why agreeing that mapping is one of the open decisions rather than a configuration step.'},
 
 {t:'SharePoint', tag:'have',
  is:'Microsoft&rsquo;s document storage, part of Microsoft 365.',
- so:'Where engagement letters and workpapers should live, with Dataverse holding only a link. Also the tempting wrong answer for the whole system: building on SharePoint lists would licence cleanly under E5 and would throw away row-level security, transactions and the audit trail. That is not a saving, it is a worse system.'},
+ so:'Where engagement letters and workpapers should live, with Dataverse holding only a link. It is also the tempting wrong answer for the whole system: building on SharePoint lists would licence cleanly under E5, but would give up row-level security, transactions and the audit trail. Cheaper, and does less of what the firm needs.'},
 
 /* ---- intake -------------------------------------------------------------- */
 {g:'Getting data in',
- lead:'The pieces the intake flow is built from. The whole premise is that most of a record already exists somewhere, so the job is reading it rather than typing it.'},
+ lead:'The pieces the intake flow is built from. The idea is that most of a record already exists somewhere, so the job is reading it rather than typing it.'},
 
 {t:'vCard', alias:'.vcf, RFC 6350', tag:'ext',
  is:'The standard contact-card file format, attached to mails and exported by every phone and mail client. Each value is labelled: <span class="key">TITLE</span>, <span class="key">ORG</span>, <span class="key">TEL;TYPE=CELL</span>.',
- so:'The best intake source there is, because nothing has to be guessed from position &mdash; a vCard says which line is the job title. Its weakness is age: people export a card once and never again, so a vCard is often the best-structured and least current thing you hold. The intake demo turns on exactly that collision.'},
+ so:'The best intake source available, because nothing has to be guessed from position: a vCard says which line is the job title. Its weakness is age. People export a card once and never again, so a vCard is often the best-structured and least current thing you hold. The intake demo is built around that problem.'},
 
 {t:'OCR', alias:'Azure AI Document Intelligence', tag:'add',
  is:'Reading text out of a photograph. Microsoft&rsquo;s service has a prebuilt business-card model that returns <em>labelled</em> fields rather than loose text.',
- so:'The difference between labelled and loose matters more than the accuracy does: labelled fields arrive knowing which one is the company, so they land as stated rather than guessed. Billed per page, not per seat. The demo pages do not fake it &mdash; they have no model in them and say so.'},
+ so:'The difference between labelled and loose matters more than accuracy does, because labelled fields arrive knowing which one is the company, so they count as stated rather than guessed. Billed per page, not per seat. The demo pages have no model in them and say so.'},
 
 {t:'Deduplication', alias:'matching, entity resolution', tag:'term',
  is:'Deciding whether what just arrived is a record you already hold, before creating anything.',
- so:'The expensive CRM failure is not a missing record, it is the same account three times with the forecast split across all of them, found eighteen months later by somebody reconciling to Workday. The intake flow refuses to proceed on a default here: auto-linking on a high score files a pursuit against the opponent, and auto-creating gives you the duplicates.'},
+ so:'The expensive CRM failure is not a missing record. It is the same account three times with the forecast split across all of them, found eighteen months later by somebody reconciling to Workday. The intake flow will not proceed on a default here: auto-linking on a high score can file a pursuit against the opponent, and auto-creating produces the duplicates.'},
 
 {t:'Company number', tag:'term',
  is:'The registrar&rsquo;s identifier for a legal entity &mdash; in the UK, the eight characters Companies House assigns.',
- so:'The only contact detail worth scraping a website for. Names do not join reliably: &ldquo;Harrowgate Mellis&rdquo;, &ldquo;Harrowgate Mellis LLP&rdquo; and &ldquo;Harrowgate Partners Ltd&rdquo; are two entities and three strings. A company number joins exactly, and is the one field that settles a dedupe argument.'},
+ so:'The only contact detail worth reading a website for. Names do not join reliably: &ldquo;Harrowgate Mellis&rdquo;, &ldquo;Harrowgate Mellis LLP&rdquo; and &ldquo;Harrowgate Partners Ltd&rdquo; are two entities and three strings. A company number joins exactly, and usually settles a dedupe question.'},
 
 {t:'Stated, read, inferred', tag:'term',
  is:'The three ways a captured field can have got its value: the source labelled it, a positional rule guessed it, or it was derived from something else.',
- so:'Carried on every field through the whole flow, because they need different amounts of human attention. &ldquo;Company inferred from the email domain&rdquo; is right most of the time and wrong in precisely the cases that matter &mdash; secondees, group domains, and anyone who has just changed firm.'},
+ so:'Carried on every field through the whole flow, because each needs a different amount of checking. &ldquo;Company inferred from the email domain&rdquo; is right most of the time, and wrong in the cases that matter most: secondees, group domains, and anyone who has just changed firm.'},
 
 {t:'Judgement fields', tag:'term',
  is:'The handful of pursuit fields no source can supply: cost centre, estimated value, expected decision date, probability, owner.',
- so:'The honest limit of the whole capture argument. Intake solves the tedium, which is what actually stopped people using Salesforce; it cannot touch the forecast, which is what the firm wants. Anyone selling automatic pipeline generation is filling these five with a guess, and a guess stored in a value field stops looking like one within a week.'},
+ so:'The limit of the capture argument. Intake removes the tedium, which is what stopped people using Salesforce, but it cannot produce the forecast, which is what the firm wants. Any product promising automatic pipeline generation is filling these five with a guess, and a guess stored in a value field soon stops looking like one.'},
 
 /* ---- our terms ----------------------------------------------------------- */
 {g:'Terms this project uses in a particular way',
@@ -270,39 +270,39 @@ const G = [
 
 {t:'Pursuit', tag:'term',
  is:'A piece of work the firm is trying to win, from first conversation to signed engagement.',
- so:'Chosen over &ldquo;opportunity&rdquo; because it matches how the practice actually talks. One pursuit can span several cost centres, which is exactly why the forecast is a grid and not a field.'},
+ so:'Chosen over &ldquo;opportunity&rdquo; because it matches how the practice talks. One pursuit can span several cost centres, which is why the forecast is a grid rather than a single field.'},
 
 {t:'Cost centre', tag:'term',
  is:'The unit Workday reports against &mdash; typically a practice or office.',
- so:'The second axis of the forecast grid. A pursuit is credited across cost centres, and that split is what makes the whole thing contentious enough to need provenance on every figure.'},
+ so:'The second axis of the forecast grid. A pursuit is credited across cost centres, and that split is contentious enough to be the reason every figure needs a source.'},
 
 {t:'Home room', alias:'the reporting ceiling', tag:'term',
  is:'The part of the firm a person belongs to, and the limit of what they are allowed to see.',
- so:'A partner sees their own practice in full and the firm only in aggregate. Enforced in Dataverse security roles, not in the interface.'},
+ so:'A partner sees their own practice in full, and the firm only in aggregate. Enforced in Dataverse security roles rather than in the interface.'},
 
 {t:'Intermediary', tag:'term',
  is:'Someone who is not the client but decides who gets the work &mdash; a barrister&rsquo;s clerk, an instructing solicitor, a broker.',
- so:'Conventional CRMs model companies and contacts and have nowhere to put these people, which in disputes work is most of the relationship graph. Giving them first-class treatment is one of the few places this design is genuinely different rather than just tidier.'},
+ so:'Conventional CRMs model companies and contacts, and have nowhere to put these people, who in disputes work are most of the relationship graph. Treating them as proper records is one of the few places this design differs in substance rather than in tidiness.'},
 
 {t:'Provenance', alias:'field ownership', tag:'term',
  is:'For any number on screen: where it came from, which table it is stored in, who it is credited to, and whether you are allowed to change it.',
- so:'The core idea of the whole prototype. Click any figure in the workbench and a panel answers those questions &mdash; Workday, somebody&rsquo;s typed forecast, or a calculation off other fields. Most disagreements about a forecast turn out to be disagreements about provenance.'},
+ so:'The core idea of the prototype. Click any figure in the workbench and a panel answers those questions: Workday, somebody&rsquo;s typed forecast, or a calculation off other fields. Most disagreements about a forecast turn out to be disagreements about where a number came from.'},
 
 {t:'Closed month', tag:'term',
  is:'A month Workday has finalised.',
- so:'Not editable, by anyone, ever. The prototype refuses the write and says where the number lives instead. A system that lets someone type over a closed actual cannot be reconciled, and a forecast that cannot be reconciled is not evidence.'},
+ so:'Not editable by anyone. The prototype refuses the write and says where the number lives instead. If people can type over a closed actual, the forecast can no longer be reconciled against Workday, which is the main thing it needs to be good for.'},
 
 {t:'Forecast spread', tag:'term',
  is:'Taking an estimate for a pursuit and distributing it across the months it will actually be delivered in.',
- so:'Real and tested logic, in <span class="key">functions/src/domain</span>. The invariant that matters: a line always sums back to its estimate, so editing one month has to move another.'},
+ so:'Real and tested logic, in <span class="key">functions/src/domain</span>. The rule that matters is that a line always sums back to its estimate, so editing one month moves another.'},
 
 {t:'Probability decay', tag:'term',
  is:'Reducing the weight of a pursuit as it sits untouched.',
- so:'An opinionated default. A pursuit nobody has moved in four months is not still 60% likely, whatever the field says, and a pipeline that does not admit this flatters itself.'},
+ so:'An opinionated default. A pursuit nobody has touched in four months is probably not still 60% likely, whatever the field says, and a pipeline that ignores this overstates itself.'},
 
 {t:'Alternate key / upsert', tag:'term',
  is:'A business identifier &mdash; an employee number, a Workday cost-centre code &mdash; used to match records instead of a database id. <b>Upsert</b> means insert-or-update against that key.',
- so:'How every sync avoids creating a second copy of the same person on each run. The two library functions that matter are an upsert on an alternate key and a retry that honours <span class="key">Retry-After</span>; everything else in the integration layer is detail.'}
+ so:'How every sync avoids creating a second copy of the same person on each run. The two library functions that matter are an upsert on an alternate key and a retry that honours <span class="key">Retry-After</span>. The rest of the integration layer is detail.'}
 
 ];
 

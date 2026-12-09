@@ -1,15 +1,14 @@
 /* capture.js — the intake parsers.
  *
- * These are REAL parsers, not a script that reveals a pre-written answer. Paste
- * a different vCard or a different signature block and the pages that use this
- * file will read yours instead. That matters because the whole claim of the
- * intake flow is "most of this arrives rather than being typed", and a demo
- * that fakes the arriving part is arguing for something it hasn't shown.
+ * These are real parsers, not a script that reveals a pre-written answer. Paste
+ * a different vCard or a different signature block and the pages using this file
+ * will read yours instead. That matters because the intake flow's claim is that
+ * most of a record arrives rather than being typed, and a demo that fakes the
+ * arriving part would not be showing that.
  *
- * Every extracted field carries where it came from — which source, which line,
+ * Every extracted field carries where it came from: which source, which line,
  * and how it was obtained (stated outright, read off position, or inferred).
- * That is the same contract as the forecast workbench: a value you cannot
- * question is a value you should not trust.
+ * Same approach as the forecast workbench, so a value can always be checked.
  *
  * Loaded by intake/index.html and mobile/index.html. One copy, so the phone and
  * the desktop cannot disagree about what a vCard says.
@@ -21,7 +20,7 @@
    * stated   the source labelled it: a vCard TITLE line, an <meta> tag
    * read     positional heuristic: "line 2 of a signature is usually the title"
    * inferred derived from something else: company from an email domain
-   * Anything below "stated" needs a human glance, and the UI says so. */
+   * Anything below "stated" needs checking, and the UI says so. */
   var STATED = 'stated', READ = 'read', INFERRED = 'inferred';
 
   function field(key, value, src, where, conf, note) {
@@ -32,7 +31,7 @@
   var RE = {
     email: /[\w.!#$%&'*+/=?^`{|}~-]+@[\w](?:[\w-]{0,61}[\w])?(?:\.[\w](?:[\w-]{0,61}[\w])?)+/g,
     url: /\b(?:https?:\/\/|www\.)[^\s<>"')]+/gi,
-    /* Deliberately conservative. A loose phone regex eats reference numbers,
+    /* Deliberately conservative. A loose phone regex picks up reference numbers,
      * dates and invoice totals, and a wrong phone number is worse than none. */
     phone: /(?:\+\d{1,3}[\s-]?)?(?:\(?\d{2,5}\)?[\s-]?){2,4}\d{2,4}/g,
     company: /\b(?:LLP|Ltd|Limited|PLC|plc|Inc\.?|LLC|GmbH|S\.A\.|Pty|Chambers|Partners|Associates|&\s*Co\.?)\b/,
@@ -137,10 +136,10 @@
   }
 
   /* ======================= email signature =================================
-   * Positional heuristics, and they are honestly labelled as such. Most of what
-   * this gets right it gets right because signature blocks are conventional,
-   * not because the parse is clever — and when the convention breaks, the
-   * fields come back "read" rather than "stated" so a human looks. */
+   * Positional heuristics, labelled as such. Most of what this gets right it
+   * gets right because signature blocks follow convention, not because the parse
+   * is clever. When the convention breaks, the fields come back "read" rather
+   * than "stated" so somebody checks them. */
   function parseSignature(text) {
     var all = lines(text), out = [], warn = [];
 
@@ -238,7 +237,7 @@
       var bare = dom.replace(/\.(example|com|co\.uk|org|net|io|law|uk)$/i, '');
       if (bare && !/^(?:gmail|outlook|hotmail|yahoo|icloud|proton|me)$/i.test(bare)) {
         out.push(field('orgFromDomain', bare, 'email', 'domain of ' + em.value, INFERRED,
-          'Derived from the address, not stated anywhere. Often right, and wrong in exactly the cases that matter: secondees, group domains, and anyone who has changed firm.'));
+          'Derived from the address rather than stated anywhere. Often right, and wrong in the cases that matter most: secondees, group domains, and anyone who has changed firm.'));
       } else if (bare) {
         warn.push('That is a personal email domain, so nothing about the organisation can be inferred from it.');
       }
@@ -279,9 +278,9 @@
   }
 
   /* ======================= pursuit hints ===================================
-   * Suggestions only. These are never written without a human confirming: a
-   * guessed case name on a real matter is the kind of error that survives for
-   * years because nobody notices it is a guess. */
+   * Suggestions only, never written without somebody confirming. A guessed case
+   * name on a real matter is the kind of error that survives for years, because
+   * nothing on screen says it was a guess. */
   function parsePursuit(text) {
     var out = [], t = String(text), ls = lines(t);
     var at = function (re) {
@@ -290,20 +289,20 @@
     };
     var cn = RE.caseName.exec(t);
     if (cn) out.push(field('matter', cn[0], 'email', at(RE.caseName), READ,
-      'Matches the "X v Y" shape. It is a strong signal and still a guess — it could be a case being cited, not the one being instructed.'));
+      'Matches the "X v Y" shape. A strong signal, but still a guess: it could be a case being cited rather than the one being instructed.'));
     var sub = /^Subject\s*:\s*(?:RE|FW|FWD)?\s*:?\s*(.+)$/im.exec(t);
     if (sub) out.push(field('name', sub[1].trim(), 'email', 'Subject header', STATED,
       'Reply and forward prefixes stripped.'));
     var h = RE.hours.exec(t);
     if (h) out.push(field('hoursAsked', h[1], 'email', at(RE.hours), READ,
-      'A number of hours asked for is not a fee estimate, and should not become one by being stored in that field.'));
+      'Hours asked for is not a fee estimate, and should not become one by being stored in that field.'));
     var mo = firstMatch(t, RE.money);
     if (mo) out.push(field('valueMentioned', mo, 'email', at(RE.money), READ,
       'An amount appearing in a thread is not the pursuit value.'));
     RE.months.lastIndex = 0;
     var ms = t.match(RE.months) || [];
     if (ms.length) out.push(field('datesMentioned', ms.slice(0, 4).join(', '), 'email', at(RE.months), READ,
-      'Dates in prose, unresolved to a year. A hearing date and a report deadline are different things and this cannot tell them apart.'));
+      'Dates in prose, with no year attached. A hearing date and a report deadline are different things, and this cannot tell them apart.'));
     var svc = /\b(quantum|delay|forensic accounting|valuation|damages|loss of profit|business interruption|expert (?:witness|instruction)|disclosure|e-?discovery)\b/i.exec(t);
     if (svc) out.push(field('service', svc[1], 'email', at(/\b(quantum|delay|forensic|valuation|damages|expert)\b/i), READ,
       'Matched a service keyword.'));
@@ -311,17 +310,16 @@
   }
 
   /* ======================= merge ===========================================
-   * Where the honesty lives. Two sources that disagree produce a conflict the
-   * interface must make somebody resolve, rather than a last-writer-wins
-   * silently picking one. */
+   * Two sources that disagree produce a conflict the interface makes somebody
+   * resolve, rather than letting last-writer-wins silently pick one. */
   var RANK = {}; RANK[STATED] = 3; RANK[READ] = 2; RANK[INFERRED] = 1;
 
   /* Two values are "the same answer" if one is contained in the other once
    * punctuation, URL scheme and company suffixes are set aside. This matters
-   * more than it sounds: without it every merge flags http://x.example against
-   * www.x.example, and "14 Lowndes Yard" against "14 Lowndes Yard, London",
-   * and a conflict list that is mostly noise is one nobody reads — which is
-   * precisely how the single real conflict gets waved through. */
+   * more than it sounds: without it, every merge flags http://x.example against
+   * www.x.example and "14 Lowndes Yard" against "14 Lowndes Yard, London". A
+   * conflict list that is mostly noise does not get read, which is how the one
+   * real conflict gets waved through. */
   function norm(s) {
     return String(s).toLowerCase()
       .replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '')
@@ -370,9 +368,9 @@
   }
 
   /* ======================= matching ========================================
-   * Dedupe before create. The expensive failure in every CRM is not a missing
-   * record, it is the same account three times with the forecast split across
-   * all of them. */
+   * Dedupe before create. The expensive CRM failure is not a missing record, it
+   * is the same account three times with the forecast split across all of
+   * them. */
   function matchExisting(merged, records) {
     var email = (merged.email && merged.email.value) || '';
     var dom = email.split('@')[1] || '';
@@ -389,7 +387,7 @@
     return (records || []).map(function (r) {
       var score = 0, why = [];
       if (cn && r.companyNumber && cn === r.companyNumber) {
-        score += 100; why.push('Company number is identical — this is the same legal entity, whatever the name says.');
+        score += 100; why.push('Company number is identical, so this is the same legal entity whatever the name says.');
       }
       if (dom && r.domain && dom.toLowerCase() === r.domain.toLowerCase()) {
         score += 55; why.push('Email domain matches ' + r.domain + '.');
