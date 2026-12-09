@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where the revenue came from</title>
+<style>
+:root{
+  --bg:#0c0e11; --card:#14171c; --line:#262b33; --ink:#e9edf2; --dim:#9aa5b4;
+  --accent:#5ec8c0; --warn:#e8b962; --good:#7fc98b; --ext:#9c8fd4;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 22px 90px}
+a{color:var(--accent)}
+.xref{display:inline-block;font:500 12px var(--sans);color:var(--dim);text-decoration:none;
+  border:1px solid var(--line);border-radius:5px;padding:4px 9px;margin:0 6px 6px 0}
+.xref:hover{color:var(--ink);border-color:var(--dim)}
+h1{font:600 26px/1.25 var(--sans);margin:16px 0 6px;letter-spacing:-.2px}
+h2{font:600 16px var(--sans);margin:34px 0 4px}
+h2 .n{font:500 10.5px var(--mono);color:var(--accent);display:block;text-transform:uppercase;
+  letter-spacing:.1em;margin-bottom:5px}
+h3{font:600 13.5px var(--sans);margin:18px 0 5px}
+p{margin:8px 0}.sub{color:var(--dim);font-size:13.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin:12px 0}
+code{font:400 12px var(--mono);background:#1b1f26;padding:1.5px 5px;border-radius:3px;color:#cfe6e4}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:500 12.5px var(--sans);background:none;border:0;color:var(--dim);
+  padding:7px 12px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#07100f}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+.kpi .l{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--dim);display:block}
+.kpi .v{font:600 22px var(--mono);letter-spacing:-.5px;display:block;margin-top:3px}
+.kpi .s{font-size:11.5px;color:var(--dim);display:block;margin-top:2px}
+.kpi.none .v{color:var(--dim);font-size:15px;font-weight:500}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+th{text-align:left;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.07em;
+  color:var(--dim);border-bottom:1px solid var(--line);padding:0 10px 6px 0;white-space:nowrap}
+th.r,td.r{text-align:right}
+td{padding:7px 10px 7px 0;border-bottom:1px solid #1c2027;vertical-align:top}
+td.m{font-family:var(--mono);font-size:12.5px}
+.bar{height:5px;background:#1c2027;border-radius:3px;overflow:hidden;margin-top:4px;min-width:70px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:40px;margin:8px 0}
+.spark i{flex:1;background:var(--accent);border-radius:2px 2px 0 0;min-height:2px;opacity:.85}
+.spark i.z{background:#1c2027}
+.pill{display:inline-block;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em;
+  padding:2px 7px;border-radius:4px;margin-left:6px;vertical-align:1px}
+.pl{background:rgba(94,200,192,.13);color:var(--accent);border:1px solid rgba(94,200,192,.3)}
+.pt{background:rgba(154,143,212,.13);color:var(--ext);border:1px solid rgba(154,143,212,.3)}
+.pd{background:rgba(127,201,139,.11);color:var(--good);border:1px solid rgba(127,201,139,.26)}
+.blank{color:var(--warn);font:500 11.5px var(--mono)}
+.warnbox{border-left:2px solid var(--warn);padding-left:13px;margin:14px 0}
+.warnbox b{color:var(--warn)}
+.foot{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+</style></head><body><div class="wrap">
+
+<a class="xref home" href="../index.html">&larr; All the pieces</a>
+<a class="xref" href="../app/index.html">The workbench</a>
+<a class="xref" href="../glossary/index.html">Glossary</a>
+
+<h1>Where the revenue came from</h1>
+<p class="sub">A layer over the project-level data, not a separate system. Every
+figure here is the same booked time the forecast reads, so a revenue page and a
+forecast page cannot disagree about what was billed. Tested arithmetic lives in
+<code>enterprise/functions/src/domain/revenue.ts</code>.</p>
+
+<div class="card">
+  <p style="margin-top:0"><b>Looking as R. Whitlock</b>, business group leader.
+  The list below is every matter anyone in the reporting line billed to,
+  <b>whoever owns it</b> &mdash; which is the whole point, since this group's
+  people are lent to matters other cost centres run.</p>
+  <p class="sub" style="margin-bottom:0">Billed means <b>posted time at charge
+  value</b>. Not invoiced, not collected, not revenue recognised. Those are four
+  different numbers that all get called revenue, and a page that does not say
+  which one it shows is the reason finance stops trusting it.</p>
+</div>
+
+<div id="pick"></div>
+<div id="body"></div>
+
+<p class="foot">Every person, matter, rate and hour here is invented.
+Data as at 08 December 2026.</p>
+</div>
+
+<script src="../shared/delivery.js"></script>
+<script>
+(function(){
+  'use strict';
+  var D = window.DELIVERY;
+  var ME = 'gl';                                  /* the group leader */
+  var NAMES = {
+    'P-20418':'Meridian Steel, patent damages',
+    'P-20455':'Harborline Health, FCPA investigation',
+    'P-20501':'Atlas Energy, construction claim',
+    'P-20610':'Northwind Logistics, antitrust damages',
+    'P-20622':'Sable Insurance, claims leakage review'
+  };
+  var HOME = {'P-20418':'430','P-20455':'410','P-20501':'510','P-20610':'430','P-20622':'410'};
+  var CCNAME = {'400':'Disputes group','410':'Forensic','420':'Data analytics',
+                '430':'Economic damages','510':'Construction advisory'};
+  var V = {pid:null, dim:'cc'};
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,
+    function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function gbp(n){ return '£' + Math.round(n).toLocaleString('en-GB'); }
+  function pct(n){ return Math.round(n*100) + '%'; }
+
+  var line = D.reportsOf(ME, {includeInactive:true});
+  var scope = D.projectsForPeople(line.map(function(p){ return p.id; }), ME);
+  var pids = Object.keys(scope.projects).sort();
+  V.pid = pids[0];
+
+  function pick(){
+    var h = '<h2><span class="n">Pick a matter</span>' + pids.length
+      + ' matters this group billed to</h2>';
+    h += '<div class="seg" role="group">' + pids.map(function(id){
+      return '<button data-pid="' + id + '" aria-pressed="' + (id===V.pid) + '">'
+        + esc(NAMES[id] || id) + '</button>';
+    }).join('') + '</div>';
+    /* Admitting the gap. A leader whose totals quietly fail to reconcile stops
+       believing the page; a leader told one matter is withheld, and why, can
+       work with it. */
+    if(scope.withheldCount){
+      h += '<div class="warnbox"><p style="margin:6px 0"><b>'
+        + scope.withheldCount + ' further matter withheld.</b> '
+        + esc(scope.withheldReasons.join('; '))
+        + '. Somebody in this reporting line is on it and the figures below do '
+        + 'not include it, so they will not tie to the ledger. Seniority does '
+        + 'not open a screen: the screen names who is inside it, and a group '
+        + 'leader is outside unless named.</p>'
+        + '<p style="margin:6px 0" class="sub"><b>And a prototype admission, '
+        + 'because it matters more than the rest of this page.</b> Everything '
+        + 'here runs in your browser, so the withheld matter\u2019s name is sitting '
+        + 'in this page\u2019s source whatever the screen says. Client-side '
+        + 'screening is decoration. In a real build the screen has to be a '
+        + 'Dataverse row filter and an Intapp lookup that fails CLOSED \u2014 if '
+        + 'the screen service cannot be reached, the matter disappears rather '
+        + 'than appears. The tested version in '
+        + '<code>orgscope.ts</code> takes the screen list as a required '
+        + 'argument for exactly this reason: an optional one defaults to no '
+        + 'screening, which is the wrong way to fail.</p></div>';
+    }
+    document.getElementById('pick').innerHTML = h;
+  }
+
+  function kpi(l, v, s, none){
+    return '<div class="kpi' + (none?' none':'') + '"><span class="l">' + l
+      + '</span><span class="v">' + v + '</span>'
+      + (s ? '<span class="s">' + s + '</span>' : '') + '</div>';
+  }
+
+  function body(){
+    var pid = V.pid, entries = D.timeFor(pid), t = D.totals(entries);
+    var h = '';
+
+    h += '<h2><span class="n">' + esc(pid) + '</span>' + esc(NAMES[pid]) + '</h2>';
+    h += '<p class="sub">Home room ' + esc(HOME[pid]) + ' '
+      + esc(CCNAME[HOME[pid]] || '') + '. '
+      + (HOME[pid] === '430'
+          ? '<b>Owned by another group.</b> This group’s people are doing the work, which is exactly the case a cost-centre-based view cannot show.'
+          : 'Owned inside this group.')
+      + ' <a href="../app/index.html#pursuit-' + esc(pid.toLowerCase())
+      + '">Open it in the workbench &rarr;</a></p>';
+
+    h += '<div class="kpis">'
+      + kpi('Billed to date', gbp(t.amt), 'posted time at charge value')
+      + kpi('Hours', t.hrs.toLocaleString('en-GB'), 'all grades')
+      + kpi('Realised rate', t.rate ? gbp(t.rate) + '/hr' : '—', 'billed amount over hours')
+      + kpi('People on it', String(D.populations(pid).team.length + D.populations(pid).crew.length),
+            D.populations(pid).team.length + ' accountable, ' + D.populations(pid).crew.length + ' delivering')
+      + '</div>';
+
+    /* month shape */
+    var byM = D.revenueByMonth(entries), max = Math.max.apply(null, byM.concat([1]));
+    h += '<h3>Billed by month</h3><div class="spark">'
+      + byM.map(function(v){
+          return '<i class="' + (v?'':'z') + '" style="height:' + Math.max(2, Math.round(v/max*100)) + '%"'
+            + ' title="' + esc(D.MONTHS[byM.indexOf(v)] || '') + '"></i>';
+        }).join('')
+      + '</div><p class="sub">' + D.MONTHS.map(function(m,i){
+          return m + ' ' + (byM[i] ? gbp(byM[i]) : '—');
+        }).join(' · ') + '</p>';
+
+    /* the breakdown, three ways */
+    h += '<h2><span class="n">Where it came from</span>Billed revenue, broken down</h2>';
+    h += '<div class="seg" role="group">'
+      + [['cc','By cost centre'],['person','By person'],['grade','By grade']].map(function(o){
+          return '<button data-dim="' + o[0] + '" aria-pressed="' + (o[0]===V.dim) + '">' + o[1] + '</button>';
+        }).join('') + '</div>';
+    var rows = D.revenueBy(entries, V.dim), top = rows.length ? rows[0].amt : 1;
+    h += '<table><tr><th>' + (V.dim==='cc'?'Cost centre':V.dim==='person'?'Person':'Grade')
+      + '</th><th class="r">Hours</th><th class="r">Billed</th><th class="r">Realised rate</th>'
+      + '<th style="width:26%">Share</th></tr>';
+    rows.forEach(function(r){
+      var lab = V.dim==='cc' ? (r.label + ' ' + (CCNAME[r.label]||'')) : r.label;
+      h += '<tr><td>' + esc(lab) + '</td><td class="m r">' + r.hrs + '</td>'
+        + '<td class="m r">' + gbp(r.amt) + '</td>'
+        + '<td class="m r">' + (r.rate ? gbp(r.rate) : '—') + '</td>'
+        + '<td><span class="m">' + pct(r.share) + '</span>'
+        + '<div class="bar"><i style="width:' + Math.round(r.amt/top*100) + '%"></i></div></td></tr>';
+    });
+    h += '</table>';
+
+    /* the two populations */
+    var pop = D.populations(pid);
+    h += '<h2><span class="n">Who is on it</span>The pursuit team and the delivery crew are different people</h2>';
+    h += '<p class="sub">Worth separating. The pursuit team answers for the matter '
+      + 'and owns the forecast; the crew bills the hours. Asking "who is '
+      + 'accountable" and "who is doing it" of the same list gets you the wrong '
+      + 'answer to one of them.</p>';
+    h += '<h3>Pursuit team <span class="sub" style="font-weight:400">'
+      + '&mdash; accountable, senior, bills a few oversight hours</span></h3>';
+    h += '<table><tr><th>Person</th><th>Grade</th><th>Stream</th><th class="r">Hours</th><th class="r">Billed</th></tr>';
+    pop.team.forEach(function(x){
+      var e = entries.filter(function(y){ return y.id===x.p.id; }), tt = D.totals(e);
+      h += '<tr><td>' + esc(x.p.nm)
+        + '<span class="pill ' + (x.k==='liaison'?'pl':'pt') + '">'
+        + (x.k==='liaison'?'liaison':'pursuit team') + '</span>'
+        + '<div class="sub">' + esc(x.p.title) + '</div></td>'
+        + '<td class="m">' + esc(x.p.gr) + '</td><td class="m">' + esc(x.cc) + '</td>'
+        + '<td class="m r">' + tt.hrs + '</td><td class="m r">' + gbp(tt.amt) + '</td></tr>';
+    });
+    h += '</table>';
+    h += '<h3>Delivery crew <span class="sub" style="font-weight:400">'
+      + '&mdash; bills the bulk of the hours, needs no licence for any of this</span></h3>';
+    h += '<table><tr><th>Person</th><th>Grade</th><th>Stream</th><th class="r">Hours</th><th class="r">Billed</th></tr>';
+    pop.crew.forEach(function(x){
+      var e = entries.filter(function(y){ return y.id===x.p.id; }), tt = D.totals(e);
+      h += '<tr><td>' + esc(x.p.nm) + '<span class="pill pd">delivery</span>'
+        + '<div class="sub">' + esc(x.p.title) + '</div></td>'
+        + '<td class="m">' + esc(x.p.gr) + '</td><td class="m">' + esc(x.cc) + '</td>'
+        + '<td class="m r">' + tt.hrs + '</td><td class="m r">' + gbp(tt.amt) + '</td></tr>';
+    });
+    h += '</table>';
+
+    /* rates: standard and realised kept apart */
+    h += '<h2><span class="n">Rates</span>What they came out at, against the card</h2>';
+    h += '<p class="sub">Standard and realised are shown side by side and the gap '
+      + 'is reported as a gap, never netted into one effective rate. A matter can '
+      + 'be fully billed at a discount or partly written off at full rate; those '
+      + 'are different conversations with different people, and averaging them '
+      + 'destroys the only signal that tells them apart.</p>';
+    var gaps = D.rateGaps(entries);
+    h += '<table><tr><th>Person</th><th class="r">Hours</th><th class="r">Card</th>'
+      + '<th class="r">Realised</th><th class="r">Gap</th><th class="r">Value forgone</th></tr>';
+    gaps.forEach(function(g){
+      h += '<tr><td>' + esc(g.nm) + ' <span class="sub">' + esc(g.gr) + '</span></td>'
+        + '<td class="m r">' + g.hrs + '</td>'
+        + '<td class="m r">' + (g.std===null ? '<span class="blank">no card</span>' : gbp(g.std)) + '</td>'
+        + '<td class="m r">' + (g.real===null ? '—' : gbp(g.real)) + '</td>'
+        + '<td class="m r">' + (g.gap===null ? '—'
+            : (g.gap>0 ? '<span style="color:var(--warn)">−' + gbp(g.gap) + '</span>'
+                       : g.gap<0 ? '<span style="color:var(--good)">+' + gbp(-g.gap) + '</span>' : '0')) + '</td>'
+        + '<td class="m r">' + (g.forgone===null ? '—' : gbp(g.forgone)) + '</td></tr>';
+    });
+    h += '</table>';
+    var noCard = gaps.filter(function(g){ return g.std===null; });
+    if(noCard.length){
+      h += '<p class="sub">' + noCard.map(function(g){ return esc(g.nm); }).join(', ')
+        + ' ' + (noCard.length===1?'has':'have') + ' no rate card entry — usually a '
+        + 'secondee, a contractor, or somebody whose promotion has not reached the '
+        + 'card. They are kept in the table with blanks rather than dropped, '
+        + 'because dropping them is how a page stops adding up.</p>';
+    }
+
+    /* utilisation, with the refusal */
+    h += '<h2><span class="n">Utilisation</span>Where the denominator is known</h2>';
+    var u = D.utilisation(entries);
+    var unknown = u.filter(function(x){ return x.pct===null; });
+    h += '<table><tr><th>Person</th><th class="r">Billed hrs</th><th class="r">Available</th>'
+      + '<th class="r">Utilisation</th><th>On this matter</th></tr>';
+    u.forEach(function(x){
+      h += '<tr><td>' + esc(x.nm) + ' <span class="sub">' + esc(x.gr||'') + '</span></td>'
+        + '<td class="m r">' + x.hrs + '</td>'
+        + '<td class="m r">' + (x.avail===null ? '<span class="blank">unknown</span>' : x.avail) + '</td>'
+        + '<td class="m r">' + (x.pct===null ? '<span class="blank">cannot say</span>' : pct(x.pct)) + '</td>'
+        + '<td class="sub">' + esc(x.note) + '</td></tr>';
+    });
+    h += '</table>';
+    h += '<div class="warnbox"><p style="margin:6px 0"><b>This page will not '
+      + 'invent a denominator.</b> Utilisation is the most misused number in '
+      + 'professional services precisely because availability is soft: part-time '
+      + 'arrangements, approved leave, statutory holidays, secondments, people '
+      + 'who joined mid-month. Assume a standard 160-hour month and every '
+      + 'part-timer looks idle while every leaver looks heroic.</p>'
+      + '<p style="margin:6px 0">'
+      + (unknown.length
+          ? esc(unknown.map(function(x){ return x.nm; }).join(', ')) + ' '
+            + (unknown.length===1?'is':'are') + ' blank above for exactly that reason. '
+          : 'Every person here has capacity on record for every month they billed. ')
+      + 'A blank that sends somebody to find the real capacity is more useful '
+      + 'than a plausible number nobody can reproduce, and much cheaper than the '
+      + 'meeting the plausible number eventually causes.</p>'
+      + '<p style="margin:6px 0" class="sub">Note also that utilisation on <em>one '
+      + 'matter</em> is not a person’s utilisation. Somebody at 9% here may be '
+      + 'at 85% across everything they touch. Only the firm-wide view answers '
+      + 'that question, and this page does not pretend to.</p></div>';
+
+    document.getElementById('body').innerHTML = h;
+  }
+
+  function render(){ pick(); body(); }
+
+  document.addEventListener('click', function(e){
+    var p = e.target.closest('[data-pid]');
+    if(p){ V.pid = p.dataset.pid; render(); return; }
+    var dm = e.target.closest('[data-dim]');
+    if(dm){ V.dim = dm.dataset.dim; render(); return; }
+  });
+  render();
+})();
+</script>
+</body></html>

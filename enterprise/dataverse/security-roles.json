@@ -115,6 +115,32 @@
     }
   },
 
+  "peopleScopeRead": {
+    "_comment": "The scope correction, as a rule. A leader's visible set is their PEOPLE, not their cost centre's matters: every project anyone in their reporting line is attached to, whoever owns it. The first design scoped by home room, which hid exactly the work a group leader needs -- their people are lent to matters other cost centres run. Reporting lines come from Workday and change monthly, so keep them effective-dated: a leader's view of last quarter should use last quarter's hierarchy.",
+    "grantsRead": [
+      "cr_project where EXISTS(cr_projectteam: cr_projectid = this AND cr_userid IN reportingLineOf(currentUser))",
+      "cr_project where EXISTS(cr_timeentry: cr_projectid = this AND cr_userid IN reportingLineOf(currentUser))",
+      "cr_timeentry where cr_userid IN reportingLineOf(currentUser)",
+      "cr_forecastcell where cr_forecastline.cr_costcentreid IN costCentresMyPeopleAreOn(currentUser)"
+    ],
+    "neverGrants": [
+      "Read of a stream on a shared matter that none of the leader's people are on and that is outside their remit. Leading somebody on a different stream of the same matter grants nothing on this one.",
+      "Any read of a screened matter -- see screenEnforcement. The screen is checked where the data is read, not once at the top.",
+      "Write. This rule is read-only; writing a forecast cell goes through teamStreamWrite."
+    ]
+  },
+
+  "screenEnforcement": {
+    "_comment": "Ethical screens, and the only rule in this file where getting it wrong is a compliance incident rather than a bug. This is a disputes and forensics firm: a conflict, an internal investigation or work adverse to another client is screened, and people outside the named insider list must not see it. SENIORITY GRANTS NOTHING. A group leader is outside a screen unless named inside it, even when their own direct report is inside.",
+    "rules": [
+      "Enforce as a Dataverse row-level filter on cr_project and every table that reaches it, NOT as a check in the app. An app check is one API call from being bypassed and a client-side check is decoration -- the browser already has the data.",
+      "FAIL CLOSED. If Intapp cannot be reached, treat every matter whose screen status is unknown as screened. Cache the screen list; never cache its absence.",
+      "Check the screen at the point of READ, on every path. A single check at the top of a page leaks through any other query -- a filter count, a search index, an export, an autocomplete. Each of those has leaked in a real system.",
+      "Under the Count policy, the reason text is shown to outsiders, so it must not name parties. Under Hide, nothing is shown at all.",
+      "A withheld matter makes a leader's totals disagree with the ledger. Say so on the page. A leader whose numbers quietly fail to reconcile stops trusting the system; one who is told a matter is withheld, and why, can work with it."
+    ]
+  },
+
   "teamStreamWrite": {
     "_comment": "The rule behind per-stream editing, and the one most likely to be got wrong. A liaison may write any forecast cell on their pursuit. Anybody else may write a cell only where a cr_projectteam row ties them to that pursuit AND that cost centre. Everything else about the reporting ceiling still applies on top: team membership grants a WRITE on one stream, it never grants a READ on anything the role could not already see. Implemented as a Dataverse row-level filter, not as a check in the app, because a check in the app is one API call from being bypassed.",
     "grantsWrite": [

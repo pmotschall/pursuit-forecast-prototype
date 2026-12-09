@@ -152,6 +152,67 @@
     "alternateKeys": [["cr_projectid", "cr_accountid", "cr_role"]]
   },
 
+  "cr_timeentry": {
+    "description": "Posted time against a matter. The table that makes the revenue layer and the backlog run rate possible without anybody typing a forecast, because it arrives from Workday nightly whether or not the app is opened. NOT the ledger: this is posted time at charge value, which is neither invoiced nor collected nor revenue recognised. Four different numbers get called revenue and every screen must say which one it shows.",
+    "columns": {
+      "cr_projectid": "Lookup(cr_project), required.",
+      "cr_userid": "Lookup(systemuser), required. Keep even after someone leaves: they own history, and excluding leavers makes last quarter irreproducible.",
+      "cr_costcentreid": "Lookup(cr_costcentre), required. The stream the time is booked to, NOT where the person sits. A secondee books to the stream they are lent to.",
+      "cr_fiscalperiodid": "Lookup(cr_fiscalperiod), required.",
+      "cr_grade": "Choice(SMD, MD, Director, Manager, Associate, Analyst). Held ON THE ENTRY, not joined to the person: people are promoted mid-matter and a secondee bills at the grade of the work.",
+      "cr_hours": "Decimal(2dp), required.",
+      "cr_amount": "Money. Hours at the rate actually billed, which is not necessarily the card rate.",
+      "cr_iswrittenoff": "Boolean. Write-offs arrive weeks after the time, so any page over this table must be stamped with its data date or a number will appear to drop later for no visible reason."
+    },
+    "alternateKeys": [["cr_projectid", "cr_userid", "cr_costcentreid", "cr_fiscalperiodid"]],
+    "_note": "A candidate for aggregation on ingest -- twelve months of line-level time on a large matter is tens of thousands of rows and no screen needs them individually. Keep the PERSON though: 'who is actually on this' is a question a leader asks constantly and today cannot answer."
+  },
+
+  "cr_ratecard": {
+    "description": "Standard charge rate per person. Effective-dated, because rates change at least annually and people get promoted mid-matter: join a rate to the ENTRY'S period, never to today.",
+    "columns": {
+      "cr_userid": "Lookup(systemuser), required.",
+      "cr_standardrate": "Money per hour.",
+      "cr_effectivefrom": "DateOnly, required.",
+      "cr_effectiveto": "DateOnly, nullable for the current rate."
+    },
+    "alternateKeys": [["cr_userid", "cr_effectivefrom"]],
+    "_note": "Expect gaps. A secondee, a contractor, or somebody whose promotion has not reached the card will have no row, and the calculation must keep them with nulls rather than drop them -- dropping them is how a page stops adding up."
+  },
+
+  "cr_capacity": {
+    "description": "Hours a person was actually available in a period: contracted, less approved leave. The denominator for utilisation, and the reason utilisation is so often wrong.",
+    "columns": {
+      "cr_userid": "Lookup(systemuser), required.",
+      "cr_fiscalperiodid": "Lookup(cr_fiscalperiod), required.",
+      "cr_availablehours": "Decimal(2dp), required.",
+      "cr_source": "Choice(Workday contract, Manual override). An override needs a reason and a reviewer; this is exactly where a soft denominator creeps back in."
+    },
+    "alternateKeys": [["cr_userid", "cr_fiscalperiodid"]],
+    "_note": "MUST NOT BE DEFAULTED. A missing row means utilisation is unknown for that person and period, and the calculation returns null rather than assuming a standard month. Assuming one overstates utilisation, which is the direction that gets somebody praised for being overworked. Owned by Workday alongside the contract, never hand-maintained in a spreadsheet."
+  },
+
+  "cr_screen": {
+    "description": "An ethical screen: a matter that people outside a named list must not see. A conflict, an internal investigation, work adverse to another client. Authoritative source is Intapp, not Dataverse.",
+    "columns": {
+      "cr_projectid": "Lookup(cr_project), required.",
+      "cr_reason": "Text(200). Shown to an outsider only under the 'count' policy, so it must not name parties.",
+      "cr_policy": "Choice(Hide, Count). Hide: an outsider sees nothing at all, for where acknowledging the matter exists would itself breach the screen. Count: an outsider is told a number is withheld, with no detail, for where a leader's totals would otherwise silently fail to reconcile.",
+      "cr_intappref": "Text(64). READ ONLY from Intapp."
+    },
+    "alternateKeys": [["cr_projectid"]],
+    "_note": "FAIL CLOSED. If the screen service cannot be reached, a screened matter must disappear, never appear; cache the screen list and never cache its absence. Seniority grants nothing: a group leader is outside unless named in cr_screeninsider, even when their own direct report is inside. Enforce as a Dataverse row filter, not as a check in the app -- an app check is one API call from being bypassed, and a client-side check is decoration."
+  },
+
+  "cr_screeninsider": {
+    "description": "Who is inside a screen. Exhaustive: managing somebody inside grants nothing, and neither does seniority.",
+    "columns": {
+      "cr_screenid": "Lookup(cr_screen), required, cascade delete.",
+      "cr_userid": "Lookup(systemuser), required."
+    },
+    "alternateKeys": [["cr_screenid", "cr_userid"]]
+  },
+
   "cr_projectteam": {
     "description": "Who is on a pursuit and which cost centre they are there for. This table is what makes per-stream editing possible: without it, the only way to let somebody update another cost centre's months is to give them the whole pursuit, which is how a reporting ceiling gets quietly widened. One row per person per cost centre; somebody on two streams gets two rows.",
     "columns": {
@@ -159,6 +220,7 @@
       "cr_userid": "Lookup(systemuser), required.",
       "cr_costcentreid": "Lookup(cr_costcentre), required. The stream they answer for, NOT the cost centre they sit in. A secondee answers for the stream they are lent to.",
       "cr_role": "Text(80). Free text on purpose: a choice column here becomes a change request every time a practice invents a role.",
+      "cr_population": "Choice(Pursuit team, Delivery). THE DISTINCTION THAT MATTERS: a pursuit team is senior and accountable and owns the forecast; the delivery crew bills the hours, never opens a forecasting app and needs no licence. Collapsing the two loses what a group leader is actually asking about, and inflates the seat count badly.",
       "cr_sharepct": "Integer 0..100, nullable. Credit share where the practices have agreed one. Null means not agreed, which is commoner than anyone admits."
     },
     "alternateKeys": [["cr_projectid", "cr_userid", "cr_costcentreid"]],

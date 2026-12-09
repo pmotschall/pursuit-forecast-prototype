@@ -245,6 +245,8 @@ button:focus-visible,select:focus-visible,.sw:focus-within,svg.map .nd:focus-vis
        title="Back to the start, with every part of the prototype listed">&larr; All the options</a>
     <a class="xref" href="../alt/index.html"
        title="The Ask: the alternative front end, a decision queue instead of a ledger">The alternative front end</a>
+    <a class="xref" href="../delivery/index.html"
+       title="Where the billed revenue came from: cost centre, person, rate and utilisation">Where the revenue came from</a>
     <a class="xref" href="../build/code/index.html"
        title="The enterprise build: domain logic, connectors and what it takes to run this">The code behind it</a>
   </header>
@@ -253,6 +255,7 @@ button:focus-visible,select:focus-visible,.sw:focus-within,svg.map .nd:focus-vis
     <aside class="side"><div class="insp" id="insp" aria-live="polite"></div></aside>
   </div>
 </div>
+<script src="../shared/delivery.js"></script>
 <script>
 /* ======================= reference data (all invented) ======================= */
 const SRC = {
@@ -1700,6 +1703,45 @@ let level='prac', scope='Forensic Accounting', home=false, mapMode='orgs';
    remit, it never widens it. 'any' is the useful default, because the common
    complaint is that a liaison cannot find the pursuits they are merely on. */
 let person='', involve='any';
+/* WHO AM I LOOKING AS, and THROUGH WHICH LENS.
+   The first cut had neither, and that was the bug. It scoped a leader to the
+   pursuits HOME-ROOMED to their cost centre, which is the wrong set twice over:
+   it hides the matters their people are lent to, and it shows matters their
+   people have nothing to do with. A group leader's scope is their PEOPLE.
+
+   lens 'remit'  the reporting ceiling: pursuits belonging to cost centres in
+                 my remit. Right for a finance or portfolio question.
+   lens 'people' every pursuit anyone in my reporting line is attached to,
+                 whoever owns it. Right for "what is my group actually doing".  */
+/* NOT called `viewer`: that name is already the role selector (a level, like
+   'prac'), and passing a role key where a person id belongs is exactly the kind
+   of collision that compiles and then quietly returns nothing. */
+let asPerson = 'gl', lens = 'people';
+function DV(){ return (typeof DELIVERY !== 'undefined') ? DELIVERY : null; }
+function asPersonRec(){ const d=DV(); return d ? d.byId(asPerson) : null; }
+function myLine(){
+  const d=DV(); if(!d) return [];
+  return d.reportsOf(asPerson, {includeInactive:true});
+}
+/* The scope, screens applied. Recomputed per render: cheap at this size, and a
+   cached scope that outlives a screen change is a compliance problem. */
+function peopleScope(){
+  const d=DV(); if(!d) return {projects:{}, withheldCount:0, withheldReasons:[]};
+  return d.projectsForPeople(myLine().map(x=>x.id), asPerson);
+}
+/* Attachment kinds for the filter. 'pursuitTeam' and 'delivery' are separate
+   because they answer different questions: who is accountable, and who is
+   doing it. Collapsing them loses what a leader is asking about. */
+function invKindsFor(pid, nm){
+  const d=DV(); if(!d) return [];
+  /* THE SCREEN IS CHECKED HERE, not only in peopleScope().
+     Reading the involvement table directly was a real leak: the filter banner
+     counted a screened matter, which told an outsider both that it exists and
+     who is on it. Every path to the involvement table has to go through the
+     screen, so the check lives next to the read. */
+  if(!d.maySee(pid, asPerson)) return [];
+  return d.INV.filter(v => v.p===pid && (d.byId(v.id)||{}).nm===nm).map(v => v.k);
+}
 /* the map has three states, not one. 'strong' draws the handful of organisations
    where the relationship is actually worth something; 'all' draws the entire web
    small, because the shape of it is the point rather than the detail; and a focus
@@ -1904,9 +1946,21 @@ function teamCCs(p,nm){
 }
 function allWork(){ return PROJECTS.concat(typeof PIPE !== 'undefined' ? PIPE : []); }
 function ourPeople(){
+  /* Under the people lens the list is my reporting line, including leavers, who
+     own history: drop them and last quarter stops reproducing. Under the remit
+     lens it stays whoever is named on the pursuits in scope. */
+  if(lens==='people'){
+    const d=DV();
+    if(d) return myLine().map(x=>x.nm).sort();
+  }
   const set = {};
   allWork().forEach(p => { if(p.liaison) set[p.liaison]=1; teamNames(p).forEach(n => set[n]=1); });
   return Object.keys(set).sort();
+}
+/* Is this pursuit in my group's work at all? Independent of who owns it. */
+function inPeopleScope(p){
+  const sc = peopleScope();
+  return !!sc.projects[p.id];
 }
 /* The two ways of being attached to a pursuit, kept separate because they carry
    different rights: a liaison answers for the whole pursuit, a team member
@@ -1915,8 +1969,22 @@ function isLiaison(p,nm){ return p.liaison === nm; }
 function onTeam(p,nm){ return teamNames(p).indexOf(nm) > -1; }
 function matchesPerson(p){
   if(!person) return true;
+  const d=DV();
+  if(lens==='people' && d){
+    /* Attachment comes from the involvement table, which knows about the
+       delivery crew. The pursuit record only knows its own team, which is why
+       the old version could not answer "who billed to this". */
+    const ks = invKindsFor(p.id, person);
+    if(!ks.length) return false;
+    if(involve==='any') return true;
+    if(involve==='liaison')     return ks.indexOf('liaison') > -1;
+    if(involve==='pursuitTeam') return ks.indexOf('pursuitTeam') > -1;
+    if(involve==='delivery')    return ks.indexOf('delivery') > -1;
+    return true;
+  }
   if(involve==='liaison') return isLiaison(p,person);
-  if(involve==='team')    return onTeam(p,person) && !isLiaison(p,person);
+  if(involve==='pursuitTeam' || involve==='team') return onTeam(p,person) && !isLiaison(p,person);
+  if(involve==='delivery') return false;   /* the remit lens has no crew data */
   return isLiaison(p,person) || onTeam(p,person);
 }
 /* Editability, which is the point of the whole feature. A team member from
@@ -1928,8 +1996,25 @@ function mayEdit(p,cc){
   return teamCCs(p,ME.name).indexOf(cc) > -1 || cc === ME.cc;
 }
 
+/* Is one of my people attached to THIS stream of this pursuit? Used so a leader
+   can total the streams their people actually work on, without inheriting
+   sight of a cost centre they have no claim on. */
+function myPeopleOnStream(pid, cc){
+  const d=DV(); if(!d) return false;
+  const mine = {}; myLine().forEach(x => mine[x.id]=1);
+  return d.INV.some(v => v.p===pid && v.cc===cc && mine[v.id]);
+}
 function inScope(p,cc){
   const a = attrCC(p,cc);
+  if(lens==='people'){
+    /* The whole correction, in three lines. The gate is my PEOPLE, not my cost
+       centre. A stream still has to be one I have a claim on: either inside my
+       remit, or one of my people is on it. Being a leader of somebody on a
+       different stream of the same pursuit grants nothing on this one. */
+    if(!inPeopleScope(p)) return false;
+    if(!matchesPerson(p)) return false;
+    return inRemit(a) || myPeopleOnStream(p.id, a);
+  }
   if(!inRemit(a)) return false;
   if(!matchesPerson(p)) return false;
   if(level==='firm') return true;
@@ -3035,9 +3120,16 @@ function screenPortfolio(){
         '<select id="person"><option value="">Anyone</option>' +
         ourPeople().map(n=>'<option value="'+esc(n)+'"'+(n===person?' selected':'')+'>'+esc(n)+
           (n===ME.name?' (you)':'')+'</option>').join('') + '</select></div>' +
+      '<div class="ctl"><label id="lens-l">Scope by'+tipBtn('A leader\'s people are lent out constantly: they bill to matters other cost centres own, run by liaisons who do not report to them. Scoping by cost centre hides exactly that work. \u201cMy people\u201d follows the reporting line instead, whoever owns the matter.',true)+'</label>' +
+        '<div class="seg" role="group" aria-labelledby="lens-l">' +
+        [['people','My people'],['remit','My cost centres']].map(o=>
+          '<button data-lens="'+o[0]+'" aria-pressed="'+(o[0]===lens)+'">'+o[1]+'</button>').join('') +
+        '</div></div>' +
       '<div class="ctl"><label id="inv-l">Attached as</label>' +
         '<div class="seg" role="group" aria-labelledby="inv-l">' +
-        [['any','Either'],['liaison','Liaison'],['team','On a team']].map(o=>
+        (lens==='people'
+          ? [['any','Any'],['liaison','Liaison'],['pursuitTeam','Pursuit team'],['delivery','Billed time']]
+          : [['any','Either'],['liaison','Liaison'],['pursuitTeam','On a team']]).map(o=>
           '<button data-inv="'+o[0]+'" aria-pressed="'+(o[0]===involve)+'"'+
           (person?'':' disabled title="Pick a person first"')+'>'+o[1]+'</button>').join('') +
         '</div>'+codeLink('dataverse/tables.json')+'</div>' +
@@ -3050,9 +3142,20 @@ function screenPortfolio(){
       ' cost centers. Counting work for '+who+', '+FYSPAN+'. ' +
       'On the other basis the same scope totals '+money(alt)+', a difference of '+money(Math.abs(alt-t.all))+'.' +
       (t.all===0 && home ? ' Nothing is credited here: no project in this sample was initiated by '+who+'.' : '') +
+      (lens==='people' ? ' <b>Scoped to '+esc((asPersonRec()||{}).nm||asPerson)+'\u2019s people: '+
+        myLine().length+' in the reporting line, on '+Object.keys(peopleScope().projects).length+
+        ' pursuits</b> \u2014 including matters other cost centres own, which is the point.' +
+        (peopleScope().withheldCount
+          ? ' <b style="color:var(--warn)">'+peopleScope().withheldCount+' further matter'+
+            (peopleScope().withheldCount===1?' is':'s are')+' withheld by an ethical screen</b> ('+
+            esc(peopleScope().withheldReasons.join('; '))+'), so these totals do not reconcile to the ledger. ' +
+            'Seniority grants nothing here: the screen names who is inside it.'
+          : '') : '') +
       (person ? ' <b>Filtered to '+esc(person)+(person===ME.name?' (you)':'')+
-        (involve==='liaison' ? ' as liaison' : involve==='team' ? ' as a team member, excluding pursuits they run'
-         : ' as liaison or team member')+': '+
+        (involve==='liaison' ? ' as liaison'
+         : involve==='pursuitTeam' || involve==='team' ? ' on the pursuit team'
+         : involve==='delivery' ? ' by time billed'
+         : ' however attached')+': '+
         allWork().filter(matchesPerson).length+' of '+allWork().length+' pursuits.</b>' +
         (allWork().filter(matchesPerson).length===0
           ? ' Nothing matches, which for a team-member filter usually means they run their pursuits rather than contribute to others.' : '')
@@ -3563,6 +3666,12 @@ document.addEventListener('click', e=>{
   if(mp){ mapMode=mp.dataset.map; mapFocus=null; pin=null; render(); return; }
   const iv = e.target.closest('[data-inv]');
   if(iv){ involve = iv.dataset.inv; render(); return; }
+  const ln = e.target.closest('[data-lens]');
+  if(ln){ lens = ln.dataset.lens;
+    /* 'Billed time' has no meaning under the remit lens, which has no crew data,
+       so do not leave a filter selected that silently matches nothing. */
+    if(lens!=='people' && involve==='delivery') involve='any';
+    pin=null; render(); return; }
   const sc = e.target.closest('[data-scope]');
   if(sc){ mapScope=sc.dataset.scope; mapFocus=null; pin=null; render(); return; }
   const zm = e.target.closest('[data-zoom]');

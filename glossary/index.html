@@ -276,6 +276,30 @@ const G = [
  is:'The unit Workday reports against &mdash; typically a practice or office.',
  so:'The second axis of the forecast grid. A pursuit is credited across cost centres, and that split is contentious enough to be the reason every figure needs a source.'},
 
+{t:'Pursuit team', tag:'term',
+ is:'The senior people accountable for a matter: a Senior Managing Director as liaison, another SMD or an MD alongside. They own the forecast and bill a few oversight hours.',
+ so:'Deliberately not the same list as the [[Delivery crew]]. &ldquo;Who is accountable&rdquo; and &ldquo;who is doing it&rdquo; are different questions, and asking both of one list gets the wrong answer to one of them.'},
+
+{t:'Delivery crew', alias:'the people who bill the hours', tag:'term',
+ is:'Managers, associates and analysts who do the work and book the time. Not on the pursuit team, and they never open a forecasting app.',
+ so:'Two consequences. Their time, arriving in Workday nightly, is what makes [[Backlog run rate]] possible without anybody typing. And they need no Power Apps licence, which is the biggest single lever on the seat count.'},
+
+{t:'Scope by people', alias:'as against scope by cost centre', tag:'term',
+ is:'Showing a leader every matter anyone in their reporting line is attached to, whoever owns it &mdash; rather than the matters home-roomed to their cost centre.',
+ so:'A group leader&rsquo;s people are lent out constantly: they bill to matters other cost centres own, run by liaisons who do not report to them. Scoping by cost centre is wrong twice over, hiding exactly that work and showing matters the group has nothing to do with. The first cut of this prototype got it wrong in precisely that way.'},
+
+{t:'Ethical screen', alias:'conflict screen, Chinese wall', tag:'term',
+ is:'A matter that people outside a named list must not see &mdash; a conflict, an internal investigation, work adverse to another client.',
+ so:'Seniority grants nothing. A group leader is outside a screen unless named inside it, even when their own report is inside. Any &ldquo;show me everything my people touch&rdquo; view that ignores this is a compliance incident waiting to happen, so screening is enforced where the data is read, not left to each caller. It must also fail closed: if the screen service cannot be reached, a screened matter disappears rather than appears.'},
+
+{t:'Realised rate', alias:'as against the rate card', tag:'term',
+ is:'Billed amount divided by hours. Shown beside the standard card rate, with the gap reported as a gap.',
+ so:'Never netted into one &ldquo;effective rate&rdquo;. A matter can be fully billed at a heavy discount or partly written off at full rate; those are different conversations with different people, and averaging them destroys the only signal that distinguishes them.'},
+
+{t:'Utilisation', tag:'term',
+ is:'Billed hours over available hours. Left blank whenever availability is not known for every month a person billed in.',
+ so:'The most misused number in professional services, because the denominator is soft: part-time arrangements, approved leave, statutory holidays, secondments, mid-month joiners. Assume a standard 160-hour month and every part-timer looks idle while every leaver looks heroic. A blank that sends somebody to find the real capacity beats a plausible number nobody can reproduce. Note too that utilisation on one matter is not a person&rsquo;s utilisation.'},
+
 {t:'Search-to-create', tag:'term',
  is:'Finding nothing in search offers to create what you typed, with the text you typed as the new record&rsquo;s name.',
  so:'An empty result is the commonest moment at which somebody needs to create the thing. Sending them to a separate Add screen to retype the name they just typed is how records end up misspelled, duplicated, or never created at all.'},
