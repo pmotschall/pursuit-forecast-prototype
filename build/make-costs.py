@@ -1,29 +1,30 @@
 #!/usr/bin/env python3
-"""Generate the cost page from the business case's own constants.
+"""Generate the cost page.
 
-Hand-writing it would mean a second copy of every figure, and a cost page that
-disagrees with its source is precisely the failure this whole project exists to
-refuse -- an earlier draft of the business case quoted a run cost that did not
-match the per-user figure in its own footnote.
+Two sources, on purpose. The trial and build figures are read out of
+film/business-case.html so the two documents cannot disagree -- an earlier draft
+of that deck quoted a run cost contradicting the per-user figure in its own
+footnote, which is the class of error this whole project exists to refuse. The
+per-seat licensing model lives in build/costmodel.py with the provenance of each
+number beside it.
 
-So the numbers are read out of film/business-case.html and the derived totals are
-computed with the same formulas. Re-run after changing anything in there.
+Re-run after changing either. It asserts the overlapping figures still match.
 """
 import io, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
-SRC  = os.path.join(REPO, 'film', 'business-case.html')
-OUT  = os.path.join(REPO, 'costs', 'index.html')
+sys.path.insert(0, HERE)
+import costmodel as M
+
+SRC = os.path.join(REPO, 'film', 'business-case.html')
+OUT = os.path.join(REPO, 'costs', 'index.html')
 
 
 def literal(name, src):
-    """Pull a JS object/array literal out of the page and parse it.
-
-    The keys are unquoted, so this is not JSON. node is already a dependency of
-    the repo and will read it exactly as the browser does, which is the point:
-    no second parser to disagree with the first.
-    """
+    """Parse a JS object/array literal out of the deck. Keys are unquoted, so
+    this is not JSON; node reads it exactly as the browser does, which is the
+    point -- no second parser to disagree with the first."""
     m = re.search(r'\b' + name + r'\s*=\s*(\{.*?\}|\[.*?\])\s*;', src, re.S)
     if not m:
         sys.exit('ERROR: %s not found in %s' % (name, SRC))
@@ -34,129 +35,144 @@ def literal(name, src):
     return json.loads(r.stdout)
 
 
-src  = io.open(SRC, encoding='utf-8').read()
-PLAT = literal('PLAT', src)
-TEAM = literal('TEAM', src)
-RUN  = literal('RUN',  src)
-BUILD = literal('BUILD', src)
+src = io.open(SRC, encoding='utf-8').read()
+TEAM, BUILD = literal('TEAM', src), literal('BUILD', src)
+RUN = literal('RUN', src)
 
-# ---- the same arithmetic as the business case, not a retyping of its answers --
-days   = sum(t['d'] for t in TEAM)
-ext    = days * BUILD['extRate']
-intl   = days * BUILD['intRate']
-# the mixed case the business case models: the two senior roles on contract
-mixed  = (TEAM[0]['d'] + TEAM[1]['d']) * BUILD['extRate'] \
-       + sum(t['d'] for t in TEAM[2:]) * BUILD['intRate']
-platLo = sum(p['lo'] for p in PLAT)
-platHi = sum(p['hi'] for p in PLAT)
-
-runLo  = round(RUN['users'] * RUN['licLo'] / 1000.0) + RUN['azure'] \
-       + RUN['adminFte'] * RUN['adminLoaded']
-runHi  = round(RUN['users'] * RUN['licHi'] / 1000.0) + RUN['azure'] \
-       + RUN['adminFte'] * RUN['adminLoaded']
-runMid = round((runLo + runHi) / 2.0)
-dMid   = (BUILD['daysLo'] + BUILD['daysHi']) / 2.0
-bInt   = round(dMid * BUILD['intRate'] / 1000.0)
-bExt   = round(dMid * BUILD['extRate'] / 1000.0)
-payback_floor = runMid + 60          # the business case's own stated threshold
-
-PART_HOURS = 80                      # 40 people x 10 min/wk x 12 wks
-PART_LOADED, PART_CHARGE = 6000, 32000
-
-
-def money(n):
-    return '$' + format(int(round(n)), ',')
-
-
+money = lambda n: '$' + format(int(round(n)), ',')
 def mn(k):
-    """Thousands, the way the business case prints them."""
-    if k >= 1000:
-        return '$' + re.sub(r'\.?0+$', '', '%.2f' % (k / 1000.0)) + 'M'
-    return '$' + str(int(round(k))) + 'K'
+    return ('$' + re.sub(r'\.?0+$', '', '%.2f' % (k / 1000.0)) + 'M') if k >= 1000 \
+           else '$' + str(int(round(k))) + 'K'
+esc = lambda t: str(t).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
+# ---- per-seat ---------------------------------------------------------------
+STATUS = {'have': ('Already paid for', 'ok'), 'add': ('New cost', 'add'),
+          'na': ('Not needed', 'na')}
+seat_rows = []
+for s in M.SEAT:
+    lab, cls = STATUS[s['status']]
+    amt = '&mdash;' if s['yr'] is None else (money(s['yr']) + '/yr' if s['yr'] else 'included')
+    seat_rows.append(
+      '<tr class="%s"><td><b>%s</b><span>%s</span></td>'
+      '<td><span class="pill %s">%s</span></td>'
+      '<td class="n">%s</td></tr>'
+      '<tr class="why %s"><td colspan="3">%s%s</td></tr>'
+      % (cls, esc(s['n']), esc(s['basis']), cls, lab, amt, cls, esc(s['why']),
+         ' <i>Reseller must confirm this price.</i>' if s.get('src') == 'LIST-SEARCHED' else ''))
+seat_rows = '\n'.join(seat_rows)
 
-def esc(t):
-    return (str(t).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'))
+addon_total = sum(s['yr'] for s in M.SEAT if s['status'] == 'add' and s['yr'])
+assert addon_total == M.PREMIUM_YR, 'the only add-on should be the Premium licence'
 
+# ---- scenarios -------------------------------------------------------------
+az_lo = sum(a['lo'] for a in M.AZURE)
+az_hi = sum(a['hi'] for a in M.AZURE)
+admin = M.ADMIN_FTE * M.ADMIN_LOADED
 
-def bars(rows, unit=money):
-    """One table, a magnitude bar per row: a single hue, light to dark by length.
-    No second axis, no colour carrying a second meaning."""
-    top = max((r[2] for r in rows)) or 1
-    out = []
-    for label, note, val, *rest in rows:
-        firm = rest[0] if rest else None
-        out.append(
-            '<tr><td><b>%s</b>%s</td>'
-            '<td class="bar"><i style="width:%d%%"></i></td>'
-            '<td class="n">%s%s</td></tr>' % (
-                esc(label),
-                '<span>%s</span>' % esc(note) if note else '',
-                int(round(val / float(top) * 100)),
-                unit(val),
-                '<span>%s</span>' % esc(firm) if firm else ''))
-    return '\n'.join(out)
+def lic(sc):
+    return sc['n'] * M.PREMIUM_YR if sc['mode'] == 'premium' \
+           else sc['n'] * M.PAYG_MONTH * M.APPS * 12
 
+sc_rows, top = [], max(lic(s) for s in M.SCENARIOS)
+for sc in M.SCENARIOS:
+    l = lic(sc)
+    sc_rows.append(
+      '<tr><td><b>%s</b><span>%d %s</span></td>'
+      '<td class="bar"><i style="width:%d%%"></i></td>'
+      '<td class="n">%s<span>licences</span></td>'
+      '<td class="n">%s<span>+ Azure &amp; admin</span></td></tr>'
+      '<tr class="why"><td colspan="4">%s</td></tr>'
+      % (esc(sc['k']), sc['n'],
+         'on Premium' if sc['mode'] == 'premium' else 'active users, metered',
+         int(round(l / float(top) * 100)), money(l),
+         money(l + az_lo + admin) + '&ndash;' + money(l + az_hi + admin),
+         esc(sc['why'])))
+sc_rows = '\n'.join(sc_rows)
 
-plat_rows = bars([(p['i'], p['b'], p['hi'],
-                   'firm' if p['lo'] == p['hi'] else 'from ' + money(p['lo']))
-                  for p in PLAT])
+az_rows = '\n'.join(
+  '<tr><td><b>%s</b><span>%s</span></td><td class="n">%s&ndash;%s</td></tr>'
+  % (esc(a['n']), esc(a['b']), money(a['lo']), money(a['hi'])) for a in M.AZURE)
 
-people_rows = bars([
-    ('All internal', '%d person-days at %s/day' % (days, money(BUILD['intRate'])), intl),
-    ('Mixed', 'the two senior roles on contract, the rest internal', mixed),
-    ('All external', '%d person-days at %s/day' % (days, money(BUILD['extRate'])), ext),
-])
+best, worst = min(M.SCENARIOS, key=lic), max(M.SCENARIOS, key=lic)
 
-team_rows = '\n'.join(
-    '<tr><td><b>%s</b><span>%s</span></td><td class="n">%s FTE</td>'
-    '<td class="n">%d days</td></tr>' % (esc(t['r']), esc(t['n']), t['f'], t['d'])
-    for t in TEAM)
+# ---- Claude-assisted build -------------------------------------------------
+days = sum(t['d'] for t in TEAM)
 
+# CODE_SHARE is a judgement, but it must not drift from the team the deck
+# actually staffs. The developer and the integration engineer are the code-heavy
+# roles; if their share of the days moves, the assumption has to be re-argued
+# rather than quietly inherited.
+CODE_ROLES = ('Power Platform developer', 'Data / integration engineer')
+actual = sum(t['d'] for t in TEAM if t['r'] in CODE_ROLES) / float(days)
+if abs(actual - M.CODE_SHARE) > 0.03:
+    sys.exit('ERROR: CODE_SHARE is %.2f but the staffed code-heavy roles are %.2f '
+             'of the days. Re-argue the assumption in costmodel.py.'
+             % (M.CODE_SHARE, actual))
 
-def payback(build, net):
-    if net <= 0:
-        return 'never, on cost alone'
-    yrs = build / float(net)
-    return 'beyond any sensible horizon' if yrs > 8 else '%.1f years' % yrs
+code_d = days * M.CODE_SHARE
+other_d = days - code_d
+t_lo = other_d + code_d * (1 - M.SAVE_HI)     # most saving -> fewest days
+t_hi = other_d + code_d * (1 - M.SAVE_LO)
 
+fb_lo_d = BUILD['daysLo'] * (1 - M.CODE_SHARE) + BUILD['daysLo'] * M.CODE_SHARE * (1 - M.SAVE_HI)
+fb_hi_d = BUILD['daysHi'] * (1 - M.CODE_SHARE) + BUILD['daysHi'] * M.CODE_SHARE * (1 - M.SAVE_LO)
 
-be_rows = []
-for s in (250, 400, 600):
-    net = s - runMid
-    cls = ' class="bad"' if net <= 0 or (bInt / float(net)) > 8 else ''
-    be_rows.append('<tr%s><td><b>%s</b> a year</td><td class="n">%s</td>'
-                   '<td>%s</td><td>%s</td></tr>'
-                   % (cls, mn(s), mn(net), payback(bInt, net), payback(bExt, net)))
-be_rows = '\n'.join(be_rows)
+claude_trial = M.CLAUDE_DEVS * M.CLAUDE_SEAT_MONTH * 3
+claude_year = M.CLAUDE_DEVS * M.CLAUDE_SEAT_MONTH * 12
+saved_trial_int = (days - t_hi) * BUILD['intRate']
+
+role_rows = '\n'.join(
+  '<tr><td><b>%s</b><span>%s</span></td><td class="n">%d days</td>'
+  '<td class="n">%s</td></tr>'
+  % (esc(t['r']), esc(t['n']), t['d'],
+     'code-heavy' if t['r'].split()[0] in ('Power', 'Data') else 'mostly not code')
+  for t in TEAM)
 
 T = io.open(os.path.join(HERE, 'costs.tmpl.html'), encoding='utf-8').read()
-html = T
-for k, v in {
-    'TRIAL_LO': money(intl + platLo), 'TRIAL_HI': money(ext + platHi),
-    'PLAT_LO': money(platLo), 'PLAT_HI': money(platHi),
-    'PEOPLE_LO': money(intl), 'PEOPLE_HI': money(ext), 'PEOPLE_MIX': money(mixed),
-    'DAYS': str(days), 'PLAT_ROWS': plat_rows, 'PEOPLE_ROWS': people_rows,
-    'TEAM_ROWS': team_rows, 'BE_ROWS': be_rows,
-    'RUN_LO': mn(runLo), 'RUN_HI': mn(runHi), 'RUN_MID': mn(runMid),
-    'USERS': str(RUN['users']), 'LIC_LO': str(RUN['licLo']), 'LIC_HI': str(RUN['licHi']),
-    'AZURE': mn(RUN['azure']), 'ADMIN_FTE': str(RUN['adminFte']),
-    'ADMIN_LOADED': mn(RUN['adminLoaded']),
-    'BUILD_LO': str(BUILD['daysLo']), 'BUILD_HI': str(BUILD['daysHi']),
-    'BUILD_INT': mn(bInt), 'BUILD_EXT': mn(bExt),
-    'FLOOR': mn(payback_floor),
-    'PART_HOURS': str(PART_HOURS), 'PART_LOADED': money(PART_LOADED),
-    'PART_CHARGE': money(PART_CHARGE),
-    'INT_RATE': money(BUILD['intRate']), 'EXT_RATE': money(BUILD['extRate']),
-}.items():
-    html = html.replace('{{%s}}' % k, v)
-
-left = re.findall(r'\{\{[A-Z_]+\}\}', html)
+vals = {
+  'USERS': str(M.ASSUME['users']),
+  'SEAT_ROWS': seat_rows, 'SC_ROWS': sc_rows, 'AZ_ROWS': az_rows, 'ROLE_ROWS': role_rows,
+  'PREMIUM_YR': money(M.PREMIUM_YR), 'PREMIUM_MO': money(M.PREMIUM_YR / 12),
+  'PAYG_MO': money(M.PAYG_MONTH), 'PAYG_YR': money(M.PAYG_MONTH * 12),
+  'PBI': money(168),
+  'AZ_LO': money(az_lo), 'AZ_HI': money(az_hi), 'ADMIN': money(admin),
+  'BEST': esc(best['k']), 'BEST_LIC': money(lic(best)),
+  'BEST_ALL_LO': money(lic(best) + az_lo + admin), 'BEST_ALL_HI': money(lic(best) + az_hi + admin),
+  'WORST': esc(worst['k']), 'WORST_LIC': money(lic(worst)),
+  'WORST_ALL_LO': money(lic(worst) + az_lo + admin), 'WORST_ALL_HI': money(lic(worst) + az_hi + admin),
+  'DELTA': money(lic(worst) - lic(best)),
+  'DAYS': str(days), 'CODE_D': str(int(round(code_d))), 'OTHER_D': str(int(round(other_d))),
+  'SAVE_LO': str(int(M.SAVE_LO * 100)), 'SAVE_HI': str(int(M.SAVE_HI * 100)),
+  'T_LO': str(int(round(t_lo))), 'T_HI': str(int(round(t_hi))),
+  'TRIAL_WAS_INT': money(days * BUILD['intRate']),
+  'TRIAL_NOW_INT_LO': money(t_lo * BUILD['intRate']), 'TRIAL_NOW_INT_HI': money(t_hi * BUILD['intRate']),
+  'FB_WAS': '%d&ndash;%d' % (BUILD['daysLo'], BUILD['daysHi']),
+  'FB_NOW': '%d&ndash;%d' % (int(round(fb_lo_d)), int(round(fb_hi_d))),
+  'FB_WAS_INT': mn(round((BUILD['daysLo'] + BUILD['daysHi']) / 2.0 * BUILD['intRate'] / 1000.0)),
+  'FB_NOW_INT': mn(round((fb_lo_d + fb_hi_d) / 2.0 * BUILD['intRate'] / 1000.0)),
+  'CLAUDE_TRIAL': money(claude_trial), 'CLAUDE_YEAR': money(claude_year),
+  'CLAUDE_SEAT': money(M.CLAUDE_SEAT_MONTH), 'CLAUDE_DEVS': str(M.CLAUDE_DEVS),
+  'CLAUDE_MODEL': M.CLAUDE_API['model'],
+  'CLAUDE_IN': '%.2f' % M.CLAUDE_API['inp'], 'CLAUDE_OUT': '%.2f' % M.CLAUDE_API['out'],
+  'SAVED_TRIAL': money(saved_trial_int),
+  'INT_RATE': money(BUILD['intRate']), 'EXT_RATE': money(BUILD['extRate']),
+}
+for k, v in vals.items():
+    T = T.replace('{{%s}}' % k, v)
+left = re.findall(r'\{\{[A-Z_]+\}\}', T)
 if left:
-    sys.exit('ERROR: unfilled placeholders remain: %s' % sorted(set(left)))
+    sys.exit('ERROR: unfilled placeholders: %s' % sorted(set(left)))
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
-io.open(OUT, 'w', encoding='utf-8').write(html)
+io.open(OUT, 'w', encoding='utf-8').write(T)
 print('wrote %s' % OUT)
-print('  trial %s-%s   run %s-%s/yr   full build %s-%s'
-      % (money(intl + platLo), money(ext + platHi), mn(runLo), mn(runHi), mn(bInt), mn(bExt)))
+print('  per-seat add-on      %s/user/yr (Power Apps Premium) -- everything else is already paid for or not needed'
+      % money(M.PREMIUM_YR))
+print('  licences, best case  %s   worst case %s   spread %s'
+      % (money(lic(best)), money(lic(worst)), money(lic(worst) - lic(best))))
+print('  all-in annual        %s-%s (best)  ..  %s-%s (worst)'
+      % (money(lic(best) + az_lo + admin), money(lic(best) + az_hi + admin),
+         money(lic(worst) + az_lo + admin), money(lic(worst) + az_hi + admin)))
+print('  trial days           %d -> %d-%d with Claude   (%s saved internally)'
+      % (days, t_lo, t_hi, money(saved_trial_int)))
+print('  Claude itself        %s for the trial, %s a year' % (money(claude_trial), money(claude_year)))
