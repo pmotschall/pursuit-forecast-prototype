@@ -236,6 +236,34 @@ const G = [
  is:'Microsoft&rsquo;s document storage, part of Microsoft 365.',
  so:'Where engagement letters and workpapers should live, with Dataverse holding only a link. Also the tempting wrong answer for the whole system: building on SharePoint lists would licence cleanly under E5 and would throw away row-level security, transactions and the audit trail. That is not a saving, it is a worse system.'},
 
+/* ---- intake -------------------------------------------------------------- */
+{g:'Getting data in',
+ lead:'The pieces the intake flow is built from. The whole premise is that most of a record already exists somewhere, so the job is reading it rather than typing it.'},
+
+{t:'vCard', alias:'.vcf, RFC 6350', tag:'ext',
+ is:'The standard contact-card file format, attached to mails and exported by every phone and mail client. Each value is labelled: <span class="key">TITLE</span>, <span class="key">ORG</span>, <span class="key">TEL;TYPE=CELL</span>.',
+ so:'The best intake source there is, because nothing has to be guessed from position &mdash; a vCard says which line is the job title. Its weakness is age: people export a card once and never again, so a vCard is often the best-structured and least current thing you hold. The intake demo turns on exactly that collision.'},
+
+{t:'OCR', alias:'Azure AI Document Intelligence', tag:'add',
+ is:'Reading text out of a photograph. Microsoft&rsquo;s service has a prebuilt business-card model that returns <em>labelled</em> fields rather than loose text.',
+ so:'The difference between labelled and loose matters more than the accuracy does: labelled fields arrive knowing which one is the company, so they land as stated rather than guessed. Billed per page, not per seat. The demo pages do not fake it &mdash; they have no model in them and say so.'},
+
+{t:'Deduplication', alias:'matching, entity resolution', tag:'term',
+ is:'Deciding whether what just arrived is a record you already hold, before creating anything.',
+ so:'The expensive CRM failure is not a missing record, it is the same account three times with the forecast split across all of them, found eighteen months later by somebody reconciling to Workday. The intake flow refuses to proceed on a default here: auto-linking on a high score files a pursuit against the opponent, and auto-creating gives you the duplicates.'},
+
+{t:'Company number', tag:'term',
+ is:'The registrar&rsquo;s identifier for a legal entity &mdash; in the UK, the eight characters Companies House assigns.',
+ so:'The only contact detail worth scraping a website for. Names do not join reliably: &ldquo;Harrowgate Mellis&rdquo;, &ldquo;Harrowgate Mellis LLP&rdquo; and &ldquo;Harrowgate Partners Ltd&rdquo; are two entities and three strings. A company number joins exactly, and is the one field that settles a dedupe argument.'},
+
+{t:'Stated, read, inferred', tag:'term',
+ is:'The three ways a captured field can have got its value: the source labelled it, a positional rule guessed it, or it was derived from something else.',
+ so:'Carried on every field through the whole flow, because they need different amounts of human attention. &ldquo;Company inferred from the email domain&rdquo; is right most of the time and wrong in precisely the cases that matter &mdash; secondees, group domains, and anyone who has just changed firm.'},
+
+{t:'Judgement fields', tag:'term',
+ is:'The handful of pursuit fields no source can supply: cost centre, estimated value, expected decision date, probability, owner.',
+ so:'The honest limit of the whole capture argument. Intake solves the tedium, which is what actually stopped people using Salesforce; it cannot touch the forecast, which is what the firm wants. Anyone selling automatic pipeline generation is filling these five with a guess, and a guess stored in a value field stops looking like one within a week.'},
+
 /* ---- our terms ----------------------------------------------------------- */
 {g:'Terms this project uses in a particular way',
  lead:'Ordinary words with a specific meaning here. Worth agreeing before anyone argues about a number.'},

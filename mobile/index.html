@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>On a phone</title>
+<meta name="description" content="The phone view of the pursuit and forecast system: a short decision queue, the forecast with provenance on every figure, and capture from a vCard or a forwarded email.">
+<meta name="theme-color" content="#0c0e11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0e11; --card:#14171c; --card2:#191d23; --line:#262b33; --ink:#e9edf2; --dim:#9aa5b4;
+  --accent:#5ec8c0; --warn:#e8b962; --crit:#e8847c; --good:#7fc98b; --you:#8fb6e8;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#07080a;color:var(--ink);
+  font:400 16px/1.55 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+/* ===== the page around the phone (desktop only) ===== */
+.stage{max-width:1080px;margin:0 auto;padding:44px 24px 80px;display:grid;gap:40px;
+  grid-template-columns:minmax(0,1fr) 390px;align-items:start}
+.notes .back{font:500 12px/1 var(--mono);text-decoration:none;letter-spacing:.04em}
+.notes h1{font-size:28px;line-height:1.2;margin:19px 0 8px;letter-spacing:-.02em}
+.notes .sub{color:var(--dim);margin:0;font-size:16.5px}
+.notes h2{font:500 11.5px/1 var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.09em;
+  margin:34px 0 11px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.notes p{font-size:14.5px;color:var(--dim);max-width:62ch}
+.notes p b{color:var(--ink);font-weight:500}
+.notes ul{font-size:14.5px;color:var(--dim);padding-left:19px;max-width:62ch}
+.notes li{margin:0 0 9px}
+.notes li b{color:var(--ink);font-weight:500}
+.flag{display:inline-block;font:500 11px/1 var(--mono);color:var(--warn);border:1px solid #54452a;
+  border-radius:999px;padding:7px 11px;margin:14px 0 0}
+.qr{margin:14px 0 0;display:flex;gap:13px;align-items:center;background:var(--card);
+  border:1px solid var(--line);border-radius:11px;padding:13px 15px}
+.qr img{width:92px;height:92px;border-radius:7px;background:#fff;flex:0 0 auto}
+.qr p{margin:0;font-size:12.5px}
+/* ===== the phone ===== */
+.phone{position:sticky;top:34px;width:390px;height:812px;background:var(--bg);
+  border:11px solid #1b1f26;border-radius:46px;overflow:hidden;
+  box-shadow:0 26px 70px rgba(0,0,0,.6);display:flex;flex-direction:column}
+.notch{height:30px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;font:500 11.5px var(--mono);color:var(--dim)}
+.notch .pill{width:62px;height:17px;background:#1b1f26;border-radius:99px}
+.screen{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:0 0 10px}
+.screen::-webkit-scrollbar{width:0}
+.tabs{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:#0e1115}
+.tabs button{flex:1 1 0;background:none;border:0;color:var(--dim);cursor:pointer;
+  font:500 10px/1 var(--mono);padding:11px 2px 14px;letter-spacing:.03em;text-transform:uppercase}
+.tabs button i{display:block;font-style:normal;font-size:17px;margin-bottom:5px;line-height:1}
+.tabs button[aria-selected=true]{color:var(--accent)}
+.tabs .badge{display:inline-block;min-width:16px;background:var(--crit);color:#1a0f0e;border-radius:99px;
+  font:700 9.5px/16px var(--mono);margin-left:4px;padding:0 4px;vertical-align:1px}
+/* --- in-screen chrome --- */
+.hd{padding:12px 18px 10px;position:sticky;top:0;background:linear-gradient(#0c0e11 70%,rgba(12,14,17,0));z-index:4}
+.hd h2{margin:0;font-size:21px;letter-spacing:-.02em}
+.hd p{margin:3px 0 0;color:var(--dim);font-size:12.5px}
+.hd .bk{background:none;border:0;color:var(--accent);font:500 12.5px var(--mono);padding:0 0 7px;cursor:pointer}
+.sec{font:500 10px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.09em;
+  padding:16px 18px 7px}
+/* --- cards --- */
+.c{background:var(--card);border:1px solid var(--line);border-radius:13px;margin:0 14px 10px;padding:13px 14px}
+.c.tap{cursor:pointer}
+.c.tap:active{background:var(--card2)}
+.c .ttl{font-weight:600;font-size:14.5px;line-height:1.4}
+.c .mt{color:var(--dim);font-size:12px;margin:5px 0 0;line-height:1.5}
+.c .why{color:var(--dim);font-size:11.5px;margin:7px 0 0;line-height:1.5;font-style:italic}
+.btns{display:flex;gap:7px;margin:11px 0 0}
+.btns button{flex:1 1 0;background:#0e1115;border:1px solid var(--line);color:var(--ink);
+  border-radius:9px;font:500 12.5px Inter,sans-serif;padding:10px 4px;cursor:pointer}
+.btns button.pri{background:var(--accent);color:#07211f;border-color:var(--accent);font-weight:600}
+.btns button:active{opacity:.75}
+.tag{display:inline-block;font:500 9.5px/1 var(--mono);padding:4px 7px;border-radius:99px;
+  border:1px solid var(--line);color:var(--dim);margin:0 0 7px}
+.tag.hot{color:var(--crit);border-color:#5e3a37}
+.tag.new{color:var(--accent);border-color:#2c4f4c}
+.empty{text-align:center;color:var(--dim);padding:46px 30px;font-size:13.5px;line-height:1.6}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:7px}
+/* --- rows --- */
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline;
+  padding:11px 0;border-bottom:1px solid #1c2127}
+.row:last-child{border-bottom:0}
+.row .l{font-size:13.5px}
+.row .l span{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+.row .r{font:600 14px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .r.closed{color:var(--dim)}
+.fig{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:3px 5px;margin:-3px -5px;
+  border-radius:6px;border-bottom:1px dotted var(--dim)}
+.fig:active{background:var(--card2)}
+.fig.closed{border-bottom-style:solid;border-color:#3a3f48}
+/* --- bottom sheet --- */
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card2);
+  border-top:1px solid var(--line);border-radius:17px 17px 0 0;padding:9px 18px 20px;
+  transform:translateY(102%);transition:transform .22s ease;z-index:9;max-height:72%;overflow-y:auto}
+.sheet.up{transform:translateY(0)}
+.sheet .grip{width:38px;height:4px;background:var(--line);border-radius:9px;margin:0 auto 12px}
+.sheet h3{margin:0;font-size:15px}
+.sheet .k{font:500 10px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.07em;margin:13px 0 4px}
+.sheet .v{font-size:13.5px}
+.sheet .v code{font:500 12px var(--mono);color:var(--accent)}
+.sheet .no{color:var(--crit);font-size:13px;margin:12px 0 0;line-height:1.5}
+.pill2{display:inline-block;font:500 10px/1 var(--mono);padding:4px 7px;border-radius:99px;
+  border:1px solid var(--line);color:var(--dim)}
+.pill2.stated{color:var(--good);border-color:#2d5236}
+.pill2.read{color:var(--warn);border-color:#54452a}
+.pill2.inferred{color:var(--crit);border-color:#5e3a37}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;
+  transition:opacity .22s;z-index:8}
+.scrim.up{opacity:1;pointer-events:auto}
+/* --- capture --- */
+.cap{display:grid;gap:9px;grid-template-columns:1fr 1fr;padding:4px 14px 0}
+.cap button{background:var(--card);border:1px solid var(--line);border-radius:13px;color:var(--ink);
+  padding:15px 12px;cursor:pointer;text-align:left;font:inherit}
+.cap button:active{background:var(--card2)}
+.cap button i{display:block;font-style:normal;font-size:21px;margin-bottom:8px}
+.cap button b{display:block;font-size:13.5px;font-weight:600}
+.cap button span{display:block;color:var(--dim);font-size:11px;margin-top:3px;line-height:1.45}
+textarea{width:calc(100% - 28px);margin:0 14px;background:#0e1115;border:1px solid var(--line);
+  border-radius:11px;color:var(--ink);font:400 11.5px/1.6 var(--mono);padding:11px 12px;
+  resize:vertical;min-height:132px}
+textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
+.wide{margin:11px 14px 0}
+.wide button{width:100%;background:var(--accent);color:#07211f;border:0;border-radius:11px;
+  font:600 14.5px Inter,sans-serif;padding:13px;cursor:pointer}
+.wide button:disabled{opacity:.4}
+.fld{margin:0 14px 9px;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+.fld.ed{border-color:var(--you)}
+.fld label{display:block;font:500 9.5px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.fld input{width:100%;background:#0e1115;border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  font:400 13.5px Inter,sans-serif;padding:9px 10px;margin:6px 0 0}
+.fld input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.fld .pr{color:var(--dim);font-size:11px;margin:6px 0 0;line-height:1.5}
+.fld .pr b{color:var(--ink);font-weight:500}
+.note{color:var(--warn);font-size:11.5px;margin:0 16px 10px;line-height:1.5}
+.ok{color:var(--good)}
+@media (max-width:900px){
+  .stage{display:block;padding:0}
+  .notes{display:none}
+  .phone{position:static;width:100%;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}
+  .notch{display:none}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="notes">
+    <a class="back" href="../index.html">&larr; back to the prototype</a>
+    <h1>On a phone</h1>
+    <p class="sub">The same engine, on the device where most of this work actually happens.</p>
+    <p class="flag">Working demo &middot; all data invented</p>
+
+    <h2>Why a phone at all</h2>
+    <p>The desktop workbench assumes somebody sitting down to interrogate numbers.
+    That happens, monthly, and the people who do it are not the problem. The
+    problem is the other twenty-nine days, when a pursuit is mentioned in a taxi
+    and nobody writes it down, and when a forecast nudge sits unread because
+    opening a CRM is a decision you have to make.</p>
+    <p>So the phone build is not the desktop one shrunk. It does three things:
+    <b>a short queue of small decisions</b>, <b>any figure explains itself</b>,
+    and <b>capture in the moment</b> &mdash; and deliberately does not try to be
+    a forecasting grid, because a nine-column editable grid on a phone is a thing
+    people demo and nobody uses.</p>
+
+    <h2>Try these</h2>
+    <ul>
+      <li><b>Today</b> &mdash; answer or dismiss a decision and watch the queue
+      shorten. If it is ever long, the system is failing, not the person.</li>
+      <li><b>Pursuits</b> &rarr; a pursuit &rarr; <b>tap any figure.</b> Same
+      contract as the workbench: it says where the number came from. Tap a closed
+      month and it refuses and tells you the number lives in Workday.</li>
+      <li><b>Capture</b> &mdash; paste a vCard or a forwarded email. It really
+      parses; the fields it extracts carry where each one came from, and you can
+      correct them before anything is written.</li>
+      <li><b>Me</b> &mdash; what this account is allowed to see, which is
+      enforced in the database rather than by hiding buttons.</li>
+    </ul>
+
+    <h2>What the phone makes worse</h2>
+    <p>Two things, and they are design constraints rather than bugs. <b>Signal</b>:
+    a capture taken in a basement meeting room has to queue and sync later, which
+    means conflict handling on a record somebody else edited meanwhile. And
+    <b>consent</b>: a phone that reads mailbox metadata to build the relationship
+    graph is the most sensitive thing in this design, and that is a
+    works&#8209;council conversation before it is an engineering one.</p>
+    <p>There is no mobile licence tier either. A phone user is a Power Apps user
+    at the <a href="../costs/index.html">same per&#8209;seat cost</a>.</p>
+    <div class="qr">
+      <img src="open-on-phone.png" width="92" height="92"
+           alt="QR code for https://pmotschall.github.io/pursuit-forecast-prototype/mobile/">
+      <p>Open it on an actual phone &mdash; the frame drops away and it goes
+      full&#8209;screen.</p>
+    </div>
+    <p style="margin-top:26px"><a href="../intake/index.html">The full intake flow</a>
+    &middot; <a href="../app/index.html">the desktop workbench</a>
+    &middot; <a href="../glossary/index.html">glossary</a></p>
+  </div>
+
+  <!-- ===================== the phone ===================== -->
+  <div class="phone">
+    <div class="notch"><span id="clock">9:41</span><span class="pill"></span><span>&#9679;&#9679;&#9679;&#9679;</span></div>
+    <div class="screen" id="screen"></div>
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="sheet"></div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="today" aria-selected="true"><i>&#9679;</i>Today<span class="badge" id="qn"></span></button>
+      <button data-tab="pursuits" aria-selected="false"><i>&#9632;</i>Pursuits</button>
+      <button data-tab="capture" aria-selected="false"><i>&#43;</i>Capture</button>
+      <button data-tab="me" aria-selected="false"><i>&#9678;</i>Me</button>
+    </nav>
+  </div>
+</div>
+
+<script src="../shared/capture.js"></script>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+var money = function(n){ return '£' + Number(n).toLocaleString('en-GB'); };
+
+/* ===================== invented data ===================== */
+var QUEUE = [
+  {id:'q1', tag:'Needs a reply', hot:true,
+   ttl:'Rosalind Achebe asked for a fee estimate — 120 hours, quantum.',
+   mt:'Thackeray v Brinmoor · Harrowgate Mellis LLP · 4 days ago',
+   why:'Surfaced because the thread has a question mark in it and no reply from our side.',
+   acts:['Draft a reply','Reassign','Snooze']},
+  {id:'q2', tag:'Forecast disagrees with itself',
+   ttl:'Your September figure for Forensic — London is ' + money(40000) + ' above the pursuits under it.',
+   mt:'Someone typed a total that its own lines do not sum to.',
+   why:'This is the check that matters most. A total nobody can trace to lines is the number that gets quoted to the board.',
+   acts:['Show me','Accept anyway']},
+  {id:'q3', tag:'Going quiet',
+   ttl:'Pemberton Row Chambers — no contact in 94 days.',
+   mt:'Worth ' + money(310000) + ' in 2025. Marcus Okorie is the clerk.',
+   why:'From calendar and mail metadata, not from anyone remembering to log a call.',
+   acts:['Log a call','Not my account']},
+  {id:'q4', tag:'A card arrived', nw:true,
+   ttl:'A vCard came in with a thread: Marcus Okorie, Senior Clerk.',
+   mt:'Nothing has been created. It is waiting on you.',
+   why:'The whole point of capture: the data is already here, so the only work left is confirming it.',
+   acts:['Open in Capture','Discard']}
+];
+
+var CLOSED = ['Jun','Jul','Aug'];
+var PURSUITS = [
+  {id:'P-2041', nm:'Thackeray v Brinmoor', cl:'Harrowgate Mellis LLP',
+   svc:'Quantum · expert instruction', cc:'Forensic — London', pr:60, est:185000,
+   st:'Estimate requested',
+   months:[['Jun',22000,'a'],['Jul',31000,'a'],['Aug',28000,'a'],
+           ['Sep',34000,'f'],['Oct',30000,'f'],['Nov',24000,'f'],['Dec',16000,'c']]},
+  {id:'P-2088', nm:'Caldermere arbitration', cl:'Veritas Mutual',
+   svc:'Delay analysis', cc:'Construction — Manchester', pr:35, est:240000,
+   st:'Proposal out',
+   months:[['Jun',0,'a'],['Jul',12000,'a'],['Aug',19000,'a'],
+           ['Sep',40000,'f'],['Oct',45000,'f'],['Nov',45000,'f'],['Dec',38000,'f']]},
+  {id:'P-2104', nm:'Okafor Holdings valuation', cl:'Pemberton Row Chambers',
+   svc:'Business valuation', cc:'Forensic — London', pr:80, est:96000,
+   st:'Instructed',
+   months:[['Jun',14000,'a'],['Jul',16000,'a'],['Aug',15000,'a'],
+           ['Sep',18000,'f'],['Oct',12000,'f'],['Nov',0,'f'],['Dec',0,'f']]}
+];
+
+var PROV = {
+  a:{src:'Workday', tbl:'wd_actuals', how:'stated', closed:true,
+     txt:'A closed month. This is what was billed, imported from Workday overnight.'},
+  f:{src:'A person', tbl:'cr_forecast_line', how:'stated', closed:false,
+     txt:'Somebody typed this. The audit trail says who and when.'},
+  c:{src:'Calculated', tbl:'not stored', how:'read', closed:false,
+     txt:'Not stored anywhere. It is the estimate less the months already spread, so editing another month moves this one.'}
+};
+
+var CAP_SAMPLES = {
+  vcard:['BEGIN:VCARD','VERSION:3.0','N:Okorie;Marcus;;;','FN:Marcus Okorie',
+         'ORG:Pemberton Row Chambers;Clerks Room','TITLE:Senior Clerk',
+         'EMAIL;TYPE=WORK:m.okorie@pembertonrow.example',
+         'TEL;TYPE=WORK,VOICE:+44 20 7936 1180','TEL;TYPE=CELL:+44 7700 900188',
+         'ADR;TYPE=WORK:;;3 Pemberton Row;London;;EC4A 3BG;United Kingdom',
+         'URL:https://www.pembertonrow.example','END:VCARD'].join('\n'),
+  email:['From: Marcus Okorie <m.okorie@pembertonrow.example>',
+         'Sent: 08 December 2026 08:14',
+         'To: Marion Okonjo',
+         'Subject: Okafor Holdings — valuation, further instruction',
+         '',
+         'Marion,',
+         '',
+         'Counsel has asked whether you can take a second valuation point. Roughly',
+         '60 hours, needed before the February CMC.',
+         '',
+         'Marcus',
+         '',
+         '--',
+         'Marcus Okorie',
+         'Senior Clerk',
+         'Pemberton Row Chambers',
+         '3 Pemberton Row, London EC4A 3BG',
+         'T +44 20 7936 1180   M +44 7700 900188',
+         'm.okorie@pembertonrow.example'].join('\n'),
+  card:['Marcus Okorie','Senior Clerk','Pemberton Row Chambers',
+        '3 Pemberton Row, London EC4A 3BG','T +44 20 7936 1180',
+        'm.okorie@pembertonrow.example'].join('\n')
+};
+
+/* ===================== state ===================== */
+var V = {tab:'today', done:{}, pursuit:null, cap:null, capText:'', capFields:null,
+         capEdits:{}, saved:[], toast:''};
+
+/* ===================== screens ===================== */
+function today(){
+  var open = QUEUE.filter(function(q){ return !V.done[q.id]; });
+  var h = '<div class="hd"><h2>Today</h2><p>Marion Okonjo · Forensic — London</p></div>';
+  if(!open.length){
+    return h + '<div class="empty"><b>Nothing waiting.</b>'
+      + 'Which is the target state, not an error. A queue that is always full means the '
+      + 'system is generating work rather than removing it.'
+      + '</div><p class="note ok" style="text-align:center">'
+      + Object.keys(V.done).length + ' answered this session.</p>';
+  }
+  h += '<div class="sec">' + open.length + ' thing' + (open.length===1?'':'s') + ' to decide</div>';
+  h += open.map(function(q){
+    return '<div class="c"><span class="tag' + (q.hot?' hot':'') + (q.nw?' new':'') + '">'
+      + esc(q.tag) + '</span>'
+      + '<div class="ttl">' + esc(q.ttl) + '</div>'
+      + '<p class="mt">' + esc(q.mt) + '</p>'
+      + '<p class="why">' + esc(q.why) + '</p>'
+      + '<div class="btns">' + q.acts.map(function(a,i){
+          return '<button data-q="' + q.id + '|' + esc(a) + '"' + (i===0?' class="pri"':'') + '>'
+                 + esc(a) + '</button>'; }).join('') + '</div></div>';
+  }).join('');
+  h += '<p class="note">Everything here is a decision somebody must make. Nothing in this '
+     + 'queue is a notification, because a notification you cannot act on is just noise with a badge.</p>';
+  return h;
+}
+
+function pursuits(){
+  if(V.pursuit) return detail(V.pursuit);
+  var h = '<div class="hd"><h2>Pursuits</h2><p>3 open · your practice</p></div>';
+  h += PURSUITS.map(function(p){
+    var w = Math.round(p.est * p.pr / 100);
+    return '<div class="c tap" data-p="' + p.id + '">'
+      + '<div class="ttl">' + esc(p.nm) + '</div>'
+      + '<p class="mt">' + esc(p.cl) + ' · ' + esc(p.svc) + '</p>'
+      + '<div class="row" style="margin-top:9px;border-top:1px solid #1c2127;padding-top:10px">'
+      + '<span class="l">' + esc(p.st) + '<span>' + esc(p.cc) + '</span></span>'
+      + '<span class="r">' + money(w) + '<span style="display:block;color:var(--dim);'
+      + 'font:400 10.5px var(--mono);text-align:right;margin-top:2px">' + p.pr + '% of ' + money(p.est)
+      + '</span></span></div></div>';
+  }).join('');
+  h += '<p class="note">Weighted figures, so they do not add up to anything you can bill. '
+     + 'That is deliberate — the unweighted total is the one people quote by accident.</p>';
+  return h;
+}
+
+function detail(id){
+  var p = PURSUITS.filter(function(x){ return x.id===id; })[0];
+  var spread = p.months.reduce(function(a,m){ return a + m[1]; }, 0);
+  var h = '<div class="hd"><button class="bk" data-back="1">&larr; Pursuits</button>'
+    + '<h2>' + esc(p.nm) + '</h2><p>' + esc(p.cl) + ' · ' + esc(p.cc) + '</p></div>';
+  h += '<div class="c"><div class="row"><span class="l">Estimate<span>typed by the owner</span></span>'
+    + '<span class="r">' + money(p.est) + '</span></div>'
+    + '<div class="row"><span class="l">Probability<span>judgement, decays if untouched</span></span>'
+    + '<span class="r">' + p.pr + '%</span></div>'
+    + '<div class="row"><span class="l">Spread across months<span>'
+    + (spread===p.est ? 'matches the estimate' : 'does not match — ' + money(Math.abs(p.est-spread)) + ' out')
+    + '</span></span><span class="r' + (spread===p.est?'':' closed') + '">' + money(spread) + '</span></div></div>';
+  h += '<div class="sec">By month · tap any figure</div><div class="c">'
+    + p.months.map(function(m){
+        var cl = m[2]==='a';
+        return '<div class="row"><span class="l">' + esc(m[0])
+          + '<span>' + (cl ? 'closed · Workday' : m[2]==='c' ? 'calculated' : 'forecast') + '</span></span>'
+          + '<span class="r' + (cl?' closed':'') + '">'
+          + '<button class="fig' + (cl?' closed':'') + '" data-f="' + p.id + '|' + m[0] + '|' + m[2] + '|' + m[1] + '">'
+          + money(m[1]) + '</button></span></div>';
+      }).join('') + '</div>';
+  h += '<p class="note">No editable grid here. Nine columns of inline editing on a phone is '
+     + 'something people demo and nobody uses — editing months is a desk job, and this view '
+     + 'links out to it rather than pretending.</p>';
+  return h;
+}
+
+function capture(){
+  var h = '<div class="hd"><h2>Capture</h2><p>Most of a record already exists somewhere</p></div>';
+  if(!V.cap){
+    h += '<div class="cap">'
+      + '<button data-cap="card"><i>&#9633;</i><b>Scan a card</b><span>Paste what OCR would return</span></button>'
+      + '<button data-cap="vcard"><i>&#9671;</i><b>A vCard</b><span>Labelled, so nothing is guessed</span></button>'
+      + '<button data-cap="email"><i>&#9679;</i><b>Forward an email</b><span>Headers and a signature block</span></button>'
+      + '<button data-cap="blank"><i>&#9653;</i><b>Type it</b><span>The fallback, not the default</span></button>'
+      + '</div>';
+    h += '<p class="note" style="margin-top:14px">Scanning does not run OCR here — this page has '
+       + 'no model in it. In the build that is Azure AI Document Intelligence, which returns labelled '
+       + 'fields rather than loose text. Faking it would be the one thing this prototype is for not doing.</p>';
+    if(V.saved.length){
+      h += '<div class="sec">Saved this session</div>'
+        + V.saved.map(function(s){ return '<div class="c"><div class="ttl">' + esc(s.nm)
+          + '</div><p class="mt">' + esc(s.sub) + '</p></div>'; }).join('');
+    }
+    return h;
+  }
+  if(!V.capFields){
+    h += '<div class="hd" style="padding-top:0"><button class="bk" data-capback="1">&larr; Capture</button></div>';
+    h += '<textarea id="capta" spellcheck="false" aria-label="Pasted source">' + esc(V.capText) + '</textarea>';
+    h += '<p class="note">' + (V.cap==='vcard'
+        ? 'Every value is labelled, so all of it lands as "stated".'
+        : V.cap==='card'
+        ? 'Loose text, so name and title have to be read off position — which is a guess, and labelled as one.'
+        : V.cap==='email'
+        ? 'Headers are reliable. The signature block is conventional rather than structured.'
+        : 'Typing is the fallback. Everything here will be owned by you, with no source to check it against.')
+      + '</p>';
+    h += '<div class="wide"><button data-doparse="1"' + (V.capText.trim()?'':' disabled') + '>Read it</button></div>';
+    return h;
+  }
+  /* parsed */
+  var f = V.capFields;
+  var keys = ['fullName','jobTitle','org','department','email','phone','mobile','street','city','postcode','website'];
+  var got = keys.filter(function(k){ return f[k] || (k in V.capEdits); });
+  h += '<div class="hd" style="padding-top:0"><button class="bk" data-capback="1">&larr; Start again</button></div>';
+  h += '<div class="sec">' + got.length + ' fields read · correct anything wrong</div>';
+  h += got.map(function(k){
+    var ed = k in V.capEdits, val = ed ? V.capEdits[k] : f[k].value, ch = f[k] && f[k].chosen;
+    return '<div class="fld' + (ed?' ed':'') + '"><label for="c-' + k + '">' + esc(k) + '</label>'
+      + '<input id="c-' + k + '" data-ce="' + k + '" value="' + esc(val) + '">'
+      + '<p class="pr">' + (ed
+          ? '<span class="pill2" style="color:var(--you);border-color:#2f4566">you</span> was <b>'
+            + esc(f[k]?f[k].chosen.value:'—') + '</b>'
+          : '<span class="pill2 ' + ch.conf + '">' + ch.conf + '</span> ' + esc(ch.src)
+            + ' · <b>' + esc(ch.where) + '</b>')
+      + '</p>'
+      + (f[k] && f[k].conflict && !ed
+          ? '<p class="pr" style="color:var(--crit)">Two sources disagree — resolve this on the desktop.</p>' : '')
+      + '</div>';
+  }).join('');
+  h += '<p class="note">Nothing is written yet. Saving creates a contact and queues it; if you '
+     + 'have no signal it waits, which is why a basement meeting room is a design constraint and '
+     + 'not a bug.</p>';
+  h += '<div class="wide"><button data-save="1">Save contact</button></div>';
+  return h;
+}
+
+function me(){
+  return '<div class="hd"><h2>Marion Okonjo</h2><p>Partner · Forensic — London</p></div>'
+   + '<div class="sec">What this account can see</div>'
+   + '<div class="c"><div class="row"><span class="l">Forensic — London'
+   + '<span>your home room</span></span><span class="r ok" style="color:var(--good)">in full</span></div>'
+   + '<div class="row"><span class="l">Construction — Manchester<span>another practice</span></span>'
+   + '<span class="r closed">aggregate only</span></div>'
+   + '<div class="row"><span class="l">The firm<span>all practices</span></span>'
+   + '<span class="r closed">aggregate only</span></div>'
+   + '<div class="row"><span class="l">Individual salaries<span>anywhere</span></span>'
+   + '<span class="r closed">never</span></div></div>'
+   + '<p class="note">This is enforced in Dataverse security roles, so it holds against the API '
+   + 'and not only against this screen. A ceiling implemented by hiding buttons is one API call '
+   + 'from being bypassed.</p>'
+   + '<div class="sec">This build</div>'
+   + '<div class="c"><p class="mt">Invented data throughout. No firm data has touched any of it. '
+   + 'A phone user is a Power Apps user at the same per-seat cost as a desktop one — there is '
+   + 'no mobile tier.</p></div>';
+}
+
+/* ===================== render ===================== */
+var SCREENS = {today:today, pursuits:pursuits, capture:capture, me:me};
+function render(){
+  $('screen').innerHTML = SCREENS[V.tab]();
+  var open = QUEUE.filter(function(q){ return !V.done[q.id]; }).length;
+  $('qn').textContent = open || '';
+  $('qn').hidden = !open;
+  [].slice.call($('tabs').querySelectorAll('[data-tab]')).forEach(function(b){
+    b.setAttribute('aria-selected', String(b.dataset.tab===V.tab));
+  });
+}
+function sheet(html){
+  $('sheet').innerHTML = '<div class="grip"></div>' + html;
+  $('sheet').classList.add('up'); $('scrim').classList.add('up');
+}
+function shut(){ $('sheet').classList.remove('up'); $('scrim').classList.remove('up'); }
+$('scrim').addEventListener('click', shut);
+
+document.addEventListener('click', function(e){
+  var t;
+  if((t = e.target.closest('[data-tab]'))){ V.tab=t.dataset.tab; V.pursuit=null; shut(); render(); return; }
+  if((t = e.target.closest('[data-p]'))){ V.pursuit=t.dataset.p; render(); $('screen').scrollTop=0; return; }
+  if(e.target.closest('[data-back]')){ V.pursuit=null; render(); return; }
+
+  /* a figure explains itself — the same contract as the workbench */
+  if((t = e.target.closest('[data-f]'))){
+    var a = t.dataset.f.split('|'), pid=a[0], mo=a[1], kind=a[2], val=+a[3];
+    var p = PURSUITS.filter(function(x){ return x.id===pid; })[0], pv = PROV[kind];
+    sheet('<h3>' + esc(mo) + ' · ' + money(val) + '</h3>'
+      + '<p class="k">Where it came from</p><p class="v"><span class="pill2 ' + pv.how + '">'
+      + pv.how + '</span> ' + esc(pv.src) + '</p>'
+      + '<p class="k">Stored in</p><p class="v"><code>' + esc(pv.tbl) + '</code></p>'
+      + '<p class="k">Credited to</p><p class="v">' + esc(p.cc) + ' · ' + esc(p.nm) + '</p>'
+      + '<p class="k">What that means</p><p class="v">' + esc(pv.txt) + '</p>'
+      + (pv.closed
+          ? '<p class="no">Not editable. The month is closed in Workday, and a system that lets '
+            + 'somebody type over a closed actual cannot be reconciled — a forecast that cannot '
+            + 'be reconciled is not evidence.</p>'
+          : '<p class="k">Editing</p><p class="v" style="color:var(--dim)">Possible, at a desk. '
+            + 'The line has to keep summing to its estimate, so changing this moves another month '
+            + '— which is a two-handed job.</p>'));
+    return;
+  }
+
+  /* queue */
+  if((t = e.target.closest('[data-q]'))){
+    var qa = t.dataset.q.split('|'), qid=qa[0], act=qa[1];
+    if(act==='Open in Capture'){ V.done[qid]=act; V.tab='capture'; V.cap='vcard';
+      V.capText=CAP_SAMPLES.vcard; V.capFields=null; V.capEdits={}; render(); return; }
+    if(act==='Show me'){ V.done[qid]=act; V.tab='pursuits'; V.pursuit='P-2041'; render(); return; }
+    V.done[qid]=act; render();
+    sheet('<h3>' + esc(act) + '</h3><p class="v" style="margin-top:10px">Recorded against the '
+      + 'record with who did it and when. Dismissing is an answer too, and it is stored as one '
+      + '— otherwise the same prompt comes back tomorrow and people learn to ignore the queue.</p>');
+    return;
+  }
+
+  /* capture */
+  if((t = e.target.closest('[data-cap]'))){
+    V.cap=t.dataset.cap; V.capFields=null; V.capEdits={};
+    V.capText = CAP_SAMPLES[V.cap] || '';
+    render(); return;
+  }
+  if(e.target.closest('[data-capback]')){ V.cap=null; V.capFields=null; V.capEdits={}; render(); return; }
+  if(e.target.closest('[data-doparse]')){
+    var r = V.cap==='vcard' ? Capture.parseVCard(V.capText) : Capture.parseSignature(V.capText);
+    V.capFields = Capture.merge([r]);
+    render(); $('screen').scrollTop=0; return;
+  }
+  if(e.target.closest('[data-save]')){
+    var f=V.capFields, nm=(V.capEdits.fullName || (f.fullName&&f.fullName.value) || 'Unnamed');
+    var org=(V.capEdits.org || (f.org&&f.org.value) || '');
+    var n=Object.keys(V.capEdits).length;
+    V.saved.push({nm:nm, sub:org + ' · queued · ' + n + ' field' + (n===1?'':'s') + ' corrected by you'});
+    V.cap=null; V.capFields=null; V.capEdits={}; render();
+    sheet('<h3>Queued</h3><p class="v" style="margin-top:10px">' + esc(nm) + ' will be written as a '
+      + 'contact, with every field keeping a note of where it came from and which ones you changed. '
+      + 'It syncs when there is signal.</p><p class="v" style="margin-top:10px;color:var(--dim)">'
+      + 'No pursuit was created. Capture can get you the person and the firm; it cannot get you a '
+      + 'value, a cost centre or a close date, and inventing those is how a pipeline fills up with '
+      + 'numbers nobody stands behind.</p>');
+    return;
+  }
+});
+document.addEventListener('input', function(e){
+  var t;
+  if((t = e.target.closest('#capta'))){ V.capText=t.value;
+    var b=document.querySelector('[data-doparse]'); if(b) b.disabled=!t.value.trim(); return; }
+  if((t = e.target.closest('[data-ce]'))){
+    var k=t.dataset.ce, f=V.capFields[k];
+    if(f && t.value.trim()===f.chosen.value.trim()) delete V.capEdits[k];
+    else V.capEdits[k]=t.value;
+    var w=t.closest('.fld'); if(w) w.classList.toggle('ed', k in V.capEdits);
+  }
+});
+
+/* clock, so the frame does not look like a screenshot */
+(function tick(){
+  var d=new Date();
+  $('clock').textContent = d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+  setTimeout(tick, 20000);
+})();
+
+render();
+</script>
+</body>
+</html>

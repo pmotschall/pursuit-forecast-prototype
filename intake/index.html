@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intake &mdash; where the data comes from</title>
+<meta name="description" content="Creating a pursuit, an account and a contact from a forwarded email, a vCard and a website — with every field showing which source it came from, and editable where the source is wrong.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0e11; --card:#14171c; --card2:#191d23; --line:#262b33; --ink:#e9edf2; --dim:#9aa5b4;
+  --accent:#5ec8c0; --warn:#e8b962; --crit:#e8847c; --good:#7fc98b; --you:#8fb6e8;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:400 16px/1.6 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:46px 24px 110px}
+a{color:var(--accent)}
+.back{font:500 12px/1 var(--mono);text-decoration:none;letter-spacing:.04em}
+h1{font-size:29px;line-height:1.2;margin:20px 0 8px;letter-spacing:-.02em}
+.sub{color:var(--dim);margin:0;font-size:16.5px;max-width:74ch}
+.flag{display:inline-block;font:500 11px/1 var(--mono);color:var(--warn);border:1px solid #54452a;
+  border-radius:999px;padding:7px 11px;margin:16px 0 0}
+/* ---- steps ---- */
+.step{margin:40px 0 0;border-top:1px solid var(--line);padding-top:22px}
+.step.off{opacity:.42;pointer-events:none}
+.step > h2{font-size:19px;margin:0;display:flex;gap:11px;align-items:baseline}
+.step > h2 b{font:500 12px/1.5 var(--mono);color:var(--accent);flex:0 0 auto}
+.step > .lead{color:var(--dim);font-size:14.5px;margin:9px 0 0;max-width:76ch}
+/* ---- sources ---- */
+.srcs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));margin:20px 0 0}
+.src{background:var(--card);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.src.on{border-color:var(--accent)}
+.src > button{width:100%;text-align:left;background:none;border:0;color:var(--ink);cursor:pointer;
+  padding:14px 15px;display:flex;gap:10px;align-items:flex-start;font:inherit}
+.src .tick{flex:0 0 17px;height:17px;margin-top:3px;border:1px solid var(--line);border-radius:5px;
+  font:700 11px/16px var(--mono);text-align:center;color:var(--bg)}
+.src.on .tick{background:var(--accent);border-color:var(--accent)}
+.src .nm{font-weight:600;font-size:14.5px;display:block}
+.src .ds{color:var(--dim);font-size:12.5px;display:block;margin-top:3px;line-height:1.5}
+.src textarea{width:100%;border:0;border-top:1px solid var(--line);background:#0e1115;color:var(--ink);
+  font:400 11.5px/1.65 var(--mono);padding:11px 13px;resize:vertical;min-height:122px;display:block}
+.src textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
+.src .cav{color:var(--warn);font-size:12px;padding:10px 14px;border-top:1px solid var(--line);margin:0;line-height:1.55}
+.act{display:flex;gap:11px;flex-wrap:wrap;align-items:center;margin:20px 0 0}
+button.go{background:var(--accent);color:#07211f;border:0;border-radius:9px;cursor:pointer;
+  font:600 14px Inter,sans-serif;padding:12px 19px}
+button.go:disabled{opacity:.4;cursor:not-allowed}
+button.ghost{background:none;border:1px solid var(--line);color:var(--dim);border-radius:9px;
+  cursor:pointer;font:500 13px Inter,sans-serif;padding:11px 15px}
+button.ghost:hover{color:var(--ink);border-color:var(--dim)}
+/* ---- read-out tables ---- */
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font:500 10.5px/1 var(--mono);color:var(--dim);text-transform:uppercase;
+  letter-spacing:.07em;padding:0 9px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:9px 9px 9px 0;border-bottom:1px solid #1c2127;vertical-align:top}
+td.k{font:500 12px var(--mono);color:var(--dim);white-space:nowrap}
+td.v{font-weight:500}
+.pill{display:inline-block;font:500 10px/1 var(--mono);padding:4px 7px;border-radius:999px;
+  border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.pill.stated{color:var(--good);border-color:#2d5236}
+.pill.read{color:var(--warn);border-color:#54452a}
+.pill.inferred{color:var(--crit);border-color:#5e3a37}
+.pill.you{color:var(--you);border-color:#2f4566}
+.where{color:var(--dim);font:400 11.5px var(--mono)}
+.cols{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin:20px 0 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:16px 17px}
+.panel > h3{font-size:14px;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.panel > h3 span{font:500 10.5px var(--mono);color:var(--dim)}
+.warnline{color:var(--warn);font-size:12.5px;margin:9px 0 0;line-height:1.55}
+/* ---- dedupe ---- */
+.cand{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px 16px;margin:11px 0 0;
+  display:flex;gap:13px;align-items:flex-start;cursor:pointer}
+.cand.sel{border-color:var(--accent);background:var(--card2)}
+.cand input{margin:5px 0 0;accent-color:var(--accent);flex:0 0 auto}
+.cand .t{font-weight:600;font-size:14.5px}
+.cand .t code{font:500 11.5px var(--mono);color:var(--dim);margin-left:7px}
+.cand ul{margin:7px 0 0;padding-left:17px;color:var(--dim);font-size:12.5px;line-height:1.6}
+.scorebar{height:6px;background:#1c2127;border-radius:4px;margin:8px 0 0;overflow:hidden;max-width:230px}
+.scorebar i{display:block;height:100%;background:var(--accent);opacity:.6;border-radius:4px}
+/* ---- review ---- */
+.recs{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));margin:18px 0 0}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:17px 18px}
+.rec > h3{margin:0;font-size:15.5px}
+.rec > h3 code{font:500 11px var(--mono);color:var(--dim);display:block;margin-top:4px;font-weight:400}
+.f{margin:14px 0 0;padding-top:13px;border-top:1px solid #1c2127}
+.f:first-of-type{border-top:0;margin-top:13px}
+.f label{display:block;font:500 11px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.f .row{display:flex;gap:8px;align-items:center;margin:6px 0 0}
+.f input{flex:1 1 auto;min-width:0;background:#0e1115;border:1px solid var(--line);border-radius:7px;
+  color:var(--ink);font:400 13.5px Inter,sans-serif;padding:9px 11px}
+.f input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+.f.edited input{border-color:var(--you)}
+.f.needed input{border-color:var(--warn)}
+.f .prov{margin:6px 0 0;font-size:11.5px;color:var(--dim);line-height:1.55}
+.f .prov b{color:var(--ink);font-weight:500}
+.f .note{color:var(--dim);font-size:11.5px;margin:5px 0 0;line-height:1.55;font-style:italic}
+.f .was{color:var(--dim);font:400 11.5px var(--mono);margin:5px 0 0}
+.conf{border:1px solid var(--crit);border-radius:9px;padding:11px 12px;margin:7px 0 0;background:#191516}
+.conf p{margin:0 0 8px;font-size:12.5px;color:var(--crit)}
+.conf button{display:block;width:100%;text-align:left;background:#0e1115;border:1px solid var(--line);
+  border-radius:7px;color:var(--ink);cursor:pointer;font:inherit;font-size:13px;padding:9px 11px;margin:6px 0 0}
+.conf button:hover{border-color:var(--accent)}
+.conf button .mt{display:block;color:var(--dim);font:400 11px var(--mono);margin-top:3px}
+.hint{color:var(--warn);font-size:12px;margin:6px 0 0;line-height:1.55}
+/* ---- outcome ---- */
+.audit{font:400 12px/1.75 var(--mono);background:#0e1115;border:1px solid var(--line);border-radius:10px;
+  padding:14px 15px;margin:14px 0 0;color:var(--dim);overflow-x:auto}
+.audit b{color:var(--ink);font-weight:500}
+.audit .s{color:var(--good)}
+.audit .y{color:var(--you)}
+.tiles{display:grid;gap:11px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:16px 0 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+.tile .lb{font:500 10.5px/1 var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.tile .fg{font-size:23px;font-weight:700;margin:8px 0 0;font-variant-numeric:tabular-nums}
+.tile .fg small{display:block;font:400 12px Inter,sans-serif;color:var(--dim);margin-top:5px;line-height:1.5}
+.callout{border:1px solid var(--warn);border-left-width:3px;border-radius:9px;padding:15px 17px;margin:22px 0 0;background:#17171a}
+.callout b{color:var(--warn)}
+.callout p{margin:0;font-size:14px;max-width:78ch}
+footer{margin-top:50px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+@media (max-width:640px){ .wrap{padding:34px 16px 70px} h1{font-size:23px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../index.html">&larr; back to the prototype</a>
+  <h1>Intake</h1>
+  <p class="sub">Salesforce did not fail here because it lacked fields. It failed
+  because filling them in was somebody's unpaid evening job, so they didn't, and
+  a pipeline nobody maintains is worse than no pipeline because people quote from
+  it. So this flow starts from a different premise: <b>most of a new record
+  already exists somewhere</b> &mdash; in a forwarded email, an attached vCard, a
+  website &mdash; and the work is reading it in, showing where each field came
+  from, and making it quick to correct what arrived wrong.</p>
+  <p class="flag">The parsers below are real &mdash; edit any source and it re-reads yours &middot; all data invented</p>
+
+  <!-- ============ 1 ============ -->
+  <section class="step" id="s1">
+    <h2><b>01</b> What have you got?</h2>
+    <p class="lead">Pick everything you have. More sources means better coverage
+    and also disagreement, which is the point &mdash; two sources that differ is
+    information, and a system that hides it by picking one has thrown that
+    information away.</p>
+    <div class="srcs" id="srcs"></div>
+    <div class="act">
+      <button class="go" id="read">Read these sources</button>
+      <button class="ghost" id="reset">Reset</button>
+      <span class="where" id="picked"></span>
+    </div>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section class="step off" id="s2">
+    <h2><b>02</b> What it actually read</h2>
+    <p class="lead">Per source, before anything is merged. Every field says where
+    it came from and how it was obtained &mdash; <span class="pill stated">stated</span>
+    the source labelled it, <span class="pill read">read</span> a positional
+    guess, <span class="pill inferred">inferred</span> derived from something
+    else. Only the first needs no human glance.</p>
+    <div class="cols" id="reads"></div>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section class="step off" id="s3">
+    <h2><b>03</b> Does any of this already exist?</h2>
+    <p class="lead">Asked before anything is created, because the expensive
+    failure is not a missing record. It is the same account three times with the
+    forecast split across all of them, found eighteen months later by somebody
+    reconciling to Workday.</p>
+    <div id="dedupe"></div>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section class="step off" id="s4">
+    <h2><b>04</b> Correct it</h2>
+    <p class="lead">Everything is editable. Type over a field and it stops
+    belonging to the source and starts belonging to you &mdash; which is
+    recorded, with what it used to say, because a correction is a fact about the
+    data too. Amber fields are the ones no source can supply.</p>
+    <div class="recs" id="recs"></div>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section class="step off" id="s5">
+    <h2><b>05</b> What this creates</h2>
+    <p class="lead">Three records and an audit trail, from one forward.</p>
+    <div class="tiles" id="tiles"></div>
+    <div class="audit" id="audit"></div>
+    <div class="callout" id="verdict"></div>
+  </section>
+
+  <footer>
+    <p>The parsers are in <code style="font:500 12px var(--mono)">shared/capture.js</code>,
+    loaded by this page and by <a href="../mobile/index.html">the phone demo</a>, so
+    the two cannot disagree about what a vCard says. Unfamiliar product names are
+    in <a href="../glossary/index.html">the glossary</a>.</p>
+    <p><a href="../app/index.html">The workbench</a> &middot;
+    <a href="../index.html">the prototype</a></p>
+  </footer>
+</div>
+
+<script src="../shared/capture.js"></script>
+<script>
+/* ===================== the material ======================================= */
+var SOURCES = [
+  {id:'email', nm:'A forwarded email', on:true,
+   ds:'The commonest way a pursuit actually arrives: somebody forwards a thread. Headers are reliable; the signature block is conventional rather than structured.',
+   cav:'Reading mailboxes needs a works-council conversation before a line of code. That is calendar time, and no amount of engineering shortens it.',
+   text:['From: Rosalind Achebe <r.achebe@harrowgatemellis.example>',
+         'Sent: 04 December 2026 16:22',
+         'To: Marion Okonjo',
+         'Subject: RE: Thackeray v Brinmoor — quantum expert instruction',
+         '',
+         'Marion,',
+         '',
+         'Thanks for the call. We would like to instruct on quantum. The hearing is',
+         'listed for late September, so we would need a report by mid-July. Budget is',
+         'the usual question — can you send a fee estimate for 120 hours?',
+         '',
+         'Rosalind',
+         '',
+         '--',
+         'Rosalind Achebe',
+         'Partner, Dispute Resolution',
+         'Harrowgate Mellis LLP',
+         '14 Lowndes Yard, London EC4A 2QR',
+         'DD +44 20 7946 0318   M +44 7700 900412',
+         'r.achebe@harrowgatemellis.example',
+         'www.harrowgatemellis.example'].join('\n')},
+
+  {id:'vcard', nm:'An attached vCard', on:true,
+   ds:'Structured and unambiguous — every value is labelled, so nothing has to be guessed from position. Also frequently out of date, because people export a card once and never again.',
+   text:['BEGIN:VCARD','VERSION:3.0','N:Achebe;Rosalind;;;','FN:Rosalind Achebe',
+         'ORG:Harrowgate Mellis LLP;Dispute Resolution','TITLE:Senior Associate',
+         'EMAIL;TYPE=WORK:r.achebe@harrowgatemellis.example',
+         'TEL;TYPE=WORK,VOICE:+44 20 7946 0318','TEL;TYPE=CELL:+44 7700 900412',
+         'ADR;TYPE=WORK:;;14 Lowndes Yard;London;;EC4A 2QR;United Kingdom',
+         'URL:https://www.harrowgatemellis.example','END:VCARD'].join('\n')},
+
+  {id:'site', nm:'Their website', on:true,
+   ds:'Good for the organisation and useless for the person. The prize is a company number, which joins cleanly to a registry where a name never does.',
+   cav:'A site that renders entirely in JavaScript returns almost no HTML to a fetch, which is most professional-services sites built after about 2020.',
+   text:['<!DOCTYPE html><html><head>',
+         '<title>Harrowgate Mellis LLP | Dispute Resolution</title>',
+         '<meta name="description" content="A London disputes practice acting for',
+         'insurers and corporates in commercial litigation and arbitration.">',
+         '<meta property="og:site_name" content="Harrowgate Mellis LLP">',
+         '</head><body>',
+         '<p>Registered number 07734812. 14 Lowndes Yard, London EC4A 2QR.</p>',
+         '<p>General enquiries: enquiries@harrowgatemellis.example</p>',
+         '</body></html>'].join('\n')},
+
+  {id:'card', nm:'A photographed business card', on:false,
+   ds:'Paste the text an OCR pass would return and it runs through the same signature reader.',
+   cav:'This page does not do OCR — it has no model in it. In the build this is Azure AI Document Intelligence, whose prebuilt business-card model returns labelled fields rather than loose text, so it would land as "stated" rather than "read". Pretending to OCR here would be the one thing this prototype is meant not to do.',
+   text:['Marcus Okorie','Senior Clerk','Pemberton Row Chambers','3 Pemberton Row, London EC4A 3BG',
+         'T +44 20 7936 1180','clerks@pembertonrow.example'].join('\n')}
+];
+
+/* Existing records, invented. Three near-misses, because a dedupe check that
+   only ever has to reject obvious non-matches has not been tested. */
+var EXISTING = [
+  {id:'ACC-1042', name:'Harrowgate Mellis', domain:'harrowgatemellis.example',
+   companyNumber:'07734812', contactNames:['Peter Vane','Ifeoma Achebe'],
+   note:'Instructed us twice in 2025. Name stored without the LLP.'},
+  {id:'ACC-2277', name:'Harrowgate Partners Ltd', domain:'harrowgatepartners.example',
+   contactNames:['Dylan Mercer'], note:'Unrelated firm. Shares a word and nothing else.'},
+  {id:'ACC-3301', name:'Brinmoor Holdings PLC', domain:'brinmoor.example',
+   contactNames:[], note:'The opponent in this matter. Must not be the client.'}
+];
+
+/* Fields a pursuit needs that no source on earth can supply. The honest core of
+   the whole page: capture gets you the parties for free and cannot get you the
+   judgement. */
+var JUDGEMENT = [
+  {key:'costCentre', lb:'Cost centre', hint:'Who gets credited. Workday owns the list; which one applies is an argument between practices, and the reason the forecast is a grid.'},
+  {key:'estimate', lb:'Estimated value', hint:'The email said 120 hours. Hours are not a fee, and letting a parsed number become one is how a guess acquires authority.'},
+  {key:'closeDate', lb:'Expected decision', hint:'"Late September" is a hearing, not a decision on instructing us. Only a person knows which.'},
+  {key:'probability', lb:'Probability', hint:'Nothing in a polite email tells you this.'},
+  {key:'owner', lb:'Owner', hint:'Must be a person, not a team, or nobody chases it.'}
+];
+
+/* ===================== state ============================================== */
+var S = {read:false, fields:{}, reads:[], link:null, edits:{}, judge:{}, picks:{}};
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+
+/* ---- step 1 ---- */
+function drawSources(){
+  $('srcs').innerHTML = SOURCES.map(function(s,i){
+    return '<div class="src'+(s.on?' on':'')+'" data-i="'+i+'">'
+      + '<button type="button" data-tog="'+i+'" aria-pressed="'+s.on+'">'
+      + '<span class="tick">'+(s.on?'✓':'')+'</span>'
+      + '<span><span class="nm">'+esc(s.nm)+'</span><span class="ds">'+esc(s.ds)+'</span></span></button>'
+      + (s.on ? '<textarea data-ta="'+i+'" spellcheck="false" aria-label="Raw '+esc(s.nm)+'">'+esc(s.text)+'</textarea>'
+                + (s.cav?'<p class="cav">'+esc(s.cav)+'</p>':'') : '')
+      + '</div>';
+  }).join('');
+  var n = SOURCES.filter(function(s){return s.on;}).length;
+  $('picked').textContent = n+' source'+(n===1?'':'s')+' selected';
+  $('read').disabled = !n;
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest('[data-tog]');
+  if(t){ var i=+t.dataset.tog; SOURCES[i].on=!SOURCES[i].on; drawSources(); return; }
+});
+document.addEventListener('input', function(e){
+  var ta = e.target.closest('[data-ta]');
+  if(ta){ SOURCES[+ta.dataset.ta].text = ta.value; }
+});
+
+/* ---- parse ---- */
+function readAll(){
+  var picked = SOURCES.filter(function(s){ return s.on; });
+  S.reads = picked.map(function(s){
+    var r = s.id==='vcard' ? Capture.parseVCard(s.text)
+          : s.id==='site'  ? Capture.parseWebsite(s.text)
+          : Capture.parseSignature(s.text);
+    r.label = s.nm; r.sid = s.id;
+    if(s.id==='email'){
+      var p = Capture.parsePursuit(s.text);
+      r.pursuit = p.fields;
+    }
+    return r;
+  });
+  var all = S.reads.slice();
+  S.reads.forEach(function(r){ if(r.pursuit) all.push({fields:r.pursuit.map(function(f){
+    return {key:'p_'+f.key, value:f.value, src:f.src, where:f.where, conf:f.conf, note:f.note}; })}); });
+  S.fields = Capture.merge(all);
+  S.read = true; S.edits = {}; S.picks = {}; S.link = null;
+  ['s2','s3','s4','s5'].forEach(function(id){ $(id).classList.remove('off'); });
+  drawReads(); drawDedupe(); drawRecs(); drawOutcome();
+  $('s2').scrollIntoView({behavior:'smooth', block:'start'});
+}
+$('read').addEventListener('click', readAll);
+$('reset').addEventListener('click', function(){
+  S = {read:false, fields:{}, reads:[], link:null, edits:{}, judge:{}, picks:{}};
+  SOURCES.forEach(function(s,i){ s.on = i<3; });
+  ['s2','s3','s4','s5'].forEach(function(id){ $(id).classList.add('off'); });
+  drawSources(); window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* ---- step 2 ---- */
+function drawReads(){
+  $('reads').innerHTML = S.reads.map(function(r){
+    var rows = r.fields.map(function(f){
+      return '<tr><td class="k">'+esc(f.key)+'</td><td class="v">'+esc(f.value)
+        + '<div class="where">'+esc(f.where)+'</div>'
+        + (f.note?'<div class="note" style="font-style:italic;color:var(--dim);font-size:11.5px">'+esc(f.note)+'</div>':'')
+        + '</td><td style="text-align:right"><span class="pill '+f.conf+'">'+f.conf+'</span></td></tr>';
+    }).join('');
+    var ph = (r.pursuit||[]).map(function(f){
+      return '<tr><td class="k">'+esc(f.key)+'</td><td class="v">'+esc(f.value)
+        + '<div class="where">'+esc(f.where)+'</div>'
+        + (f.note?'<div style="font-style:italic;color:var(--dim);font-size:11.5px;margin-top:4px">'+esc(f.note)+'</div>':'')
+        + '</td><td style="text-align:right"><span class="pill '+f.conf+'">'+f.conf+'</span></td></tr>';
+    }).join('');
+    return '<div class="panel"><h3>'+esc(r.label)+'<span>'+r.fields.length+' fields</span></h3>'
+      + (r.fields.length?'<table><tr><th>Field</th><th>Value and where</th><th></th></tr>'+rows+'</table>'
+                        :'<p class="warnline">Nothing readable.</p>')
+      + (ph?'<h3 style="margin-top:16px">Pursuit hints<span>suggestions only</span></h3>'
+            +'<table><tr><th>Field</th><th>Value and where</th><th></th></tr>'+ph+'</table>':'')
+      + r.warnings.map(function(w){ return '<p class="warnline">'+esc(w)+'</p>'; }).join('')
+      + '</div>';
+  }).join('');
+}
+
+/* ---- step 3 ---- */
+function drawDedupe(){
+  var ms = Capture.matchExisting(S.fields, EXISTING);
+  var top = ms.length ? ms[0].score : 1;
+  var html = ms.map(function(m){
+    var sel = S.link===m.record.id;
+    return '<label class="cand'+(sel?' sel':'')+'">'
+      + '<input type="radio" name="dd" value="'+m.record.id+'"'+(sel?' checked':'')+'>'
+      + '<span style="flex:1 1 auto;min-width:0"><span class="t">'+esc(m.record.name)
+      + '<code>'+esc(m.record.id)+'</code></span>'
+      + '<div class="scorebar"><i style="width:'+Math.round(m.score/top*100)+'%"></i></div>'
+      + '<ul>'+m.why.map(function(w){return '<li>'+esc(w)+'</li>';}).join('')
+      + '<li style="color:var(--dim);font-style:italic">'+esc(m.record.note)+'</li></ul></span></label>';
+  }).join('');
+  html += '<label class="cand'+(S.link==='new'?' sel':'')+'">'
+    + '<input type="radio" name="dd" value="new"'+(S.link==='new'?' checked':'')+'>'
+    + '<span><span class="t">Create a new account</span>'
+    + '<ul><li>Correct only if none of the above is the same legal entity.</li></ul></span></label>';
+  if(!S.link) html += '<p class="hint">Nothing chosen yet. The flow deliberately will not proceed on a '
+    + 'default: auto-linking on a high score is how a pursuit ends up filed against the opponent, '
+    + 'and auto-creating is how you get the same firm three times.</p>';
+  $('dedupe').innerHTML = html;
+}
+document.addEventListener('change', function(e){
+  if(e.target.name==='dd'){ S.link=e.target.value; drawDedupe(); drawRecs(); drawOutcome(); }
+});
+
+/* ---- step 4 ---- */
+var LAYOUT = [
+  {t:'Account', code:'cr_account', keys:[
+    ['org','Name'],['companyNumber','Company number'],['website','Website'],
+    ['orgEmail','General enquiries'],['street','Street'],['city','City'],
+    ['postcode','Postcode'],['country','Country']]},
+  {t:'Contact', code:'cr_contact', keys:[
+    ['fullName','Full name'],['jobTitle','Job title'],['department','Department'],
+    ['email','Email'],['phone','Direct line'],['mobile','Mobile']]},
+  {t:'Pursuit', code:'cr_pursuit', keys:[
+    ['p_name','Name'],['p_matter','Matter'],['p_service','Service'],
+    ['p_hoursAsked','Hours asked for'],['p_datesMentioned','Dates mentioned']]}
+];
+
+function valueOf(k){
+  if(k in S.edits) return S.edits[k];
+  if(k in S.picks) return S.picks[k];
+  var f = S.fields[k];
+  return f ? f.value : '';
+}
+function drawRecs(){
+  $('recs').innerHTML = LAYOUT.map(function(rec){
+    var fs = rec.keys.map(function(kv){
+      var k=kv[0], lb=kv[1], f=S.fields[k];
+      if(!f && !(k in S.edits)) return '';
+      var edited = k in S.edits, val = valueOf(k);
+      var chosen = (k in S.picks) ? f.candidates.filter(function(c){return c.value===S.picks[k];})[0] : (f&&f.chosen);
+      var prov = edited
+        ? '<span class="pill you">you, just now</span> replacing <b>'+esc(f?f.chosen.value:'')+'</b>'
+        : (chosen ? '<span class="pill '+chosen.conf+'">'+chosen.conf+'</span> '+esc(chosen.src)
+            +' &mdash; <b>'+esc(chosen.where)+'</b>' : '');
+      var conf = (f && f.conflict && !edited && !(k in S.picks))
+        ? '<div class="conf"><p>Two sources disagree. Pick one &mdash; this will not be '
+          + 'decided for you.</p>'
+          + f.candidates.map(function(c,ci){
+              return '<button type="button" data-pick="'+k+'|'+ci+'">'+esc(c.value)
+                + '<span class="mt">'+esc(c.src)+', '+esc(c.where)+' · '+c.conf+'</span></button>';
+            }).join('')
+          + '<p style="margin:9px 0 0;color:var(--dim);font-size:11.5px">The vCard is the better'
+          + ' structured source and the email is four days old. Stronger extraction is not the same'
+          + ' as newer truth, which is why this is a question and not a rule.</p></div>'
+        : '';
+      return '<div class="f'+(edited?' edited':'')+'"><label for="fi-'+k+'">'+esc(lb)+'</label>'
+        + '<div class="row"><input id="fi-'+k+'" data-fi="'+k+'" value="'+esc(val)+'"></div>'
+        + '<div class="prov">'+prov+'</div>'
+        + (edited?'<div class="was">was: '+esc(f?f.chosen.value:'—')+'</div>':'')
+        + ((chosen&&chosen.note&&!edited)?'<div class="note">'+esc(chosen.note)+'</div>':'')
+        + conf + '</div>';
+    }).join('');
+
+    var extra = '';
+    if(rec.t==='Account'){
+      extra = S.link && S.link!=='new'
+        ? '<p class="hint" style="color:var(--good)">Linking to '+esc(S.link)
+          +'. These values update that record rather than making a second one; each change is a '
+          +'separate audit entry against it.</p>'
+        : S.link==='new' ? '<p class="hint">A new account will be created.</p>'
+        : '<p class="hint">Waiting on step 03.</p>';
+    }
+    if(rec.t==='Contact'){
+      extra = '<div class="f"><label>Relationship</label><div class="row">'
+        + '<input value="Intermediary — instructs on behalf of a client" readonly '
+        + 'style="color:var(--dim)"></div><div class="note">Set from the source: she is at a law firm '
+        + 'that instructs, not at the company in dispute. Conventional CRMs have nowhere to put this '
+        + 'person, which in disputes work is most of the relationship graph.</div></div>';
+    }
+    if(rec.t==='Pursuit'){
+      extra = JUDGEMENT.map(function(j){
+        return '<div class="f needed"><label for="jf-'+j.key+'">'+esc(j.lb)+' · required</label>'
+          + '<div class="row"><input id="jf-'+j.key+'" data-jf="'+j.key+'" value="'
+          + esc(S.judge[j.key]||'') + '" placeholder="nothing can fill this in for you"></div>'
+          + '<div class="note">'+esc(j.hint)+'</div></div>';
+      }).join('');
+    }
+    return '<div class="rec"><h3>'+esc(rec.t)+'<code>'+esc(rec.code)+'</code></h3>'+fs+extra+'</div>';
+  }).join('');
+}
+document.addEventListener('input', function(e){
+  var fi = e.target.closest('[data-fi]');
+  if(fi){ var k=fi.dataset.fi, f=S.fields[k];
+    if(f && String(fi.value).trim()===String(f.chosen.value).trim()) delete S.edits[k];
+    else S.edits[k]=fi.value;
+    var w = fi.closest('.f'); if(w) w.classList.toggle('edited', k in S.edits);
+    drawOutcome(); return; }
+  var jf = e.target.closest('[data-jf]');
+  if(jf){ S.judge[jf.dataset.jf]=jf.value; drawOutcome(); }
+});
+document.addEventListener('click', function(e){
+  var p = e.target.closest('[data-pick]');
+  if(p){ var a=p.dataset.pick.split('|'), k=a[0], ci=+a[1];
+    S.picks[k]=S.fields[k].candidates[ci].value; delete S.edits[k];
+    drawRecs(); drawOutcome(); }
+});
+
+/* ---- step 5 ---- */
+function drawOutcome(){
+  var keys = LAYOUT.reduce(function(a,r){ return a.concat(r.keys.map(function(k){return k[0];})); },[]);
+  var present = keys.filter(function(k){ return S.fields[k] || (k in S.edits); });
+  var fromSrc = present.filter(function(k){ return !(k in S.edits); }).length;
+  var byHand  = present.filter(function(k){ return k in S.edits; }).length;
+  var judged  = JUDGEMENT.filter(function(j){ return (S.judge[j.key]||'').trim(); }).length;
+  var unresolved = present.filter(function(k){
+    var f=S.fields[k]; return f && f.conflict && !(k in S.picks) && !(k in S.edits); }).length;
+
+  $('tiles').innerHTML =
+     tile('Arrived', fromSrc, 'fields read out of the sources, unedited')
+   + tile('Corrected', byHand, 'fields you typed over, each one recorded with its previous value')
+   + tile('Still needed', (JUDGEMENT.length-judged)+' of '+JUDGEMENT.length,
+          'judgement fields no source can supply')
+   + tile('Unresolved', unresolved, unresolved? 'conflicts still waiting on a decision'
+          : 'conflicts — nothing is waiting on you');
+
+  var when = new Date().toISOString().replace('T',' ').slice(0,19);
+  var L = [];
+  L.push('<b>'+when+'</b>  intake run  sources: '+S.reads.map(function(r){return r.sid;}).join(', '));
+  if(S.link && S.link!=='new') L.push('<b>'+when+'</b>  <span class="s">LINK</span>  cr_account '+esc(S.link)+'  (not created — matched on company number)');
+  else if(S.link==='new')      L.push('<b>'+when+'</b>  <span class="s">CREATE</span>  cr_account  new');
+  Object.keys(S.picks).forEach(function(k){
+    L.push('<b>'+when+'</b>  <span class="y">RESOLVE</span>  '+esc(k)+'  → '+esc(S.picks[k])+'  (conflict, chosen by user)'); });
+  Object.keys(S.edits).forEach(function(k){
+    L.push('<b>'+when+'</b>  <span class="y">EDIT</span>  '+esc(k)+'  '+esc(S.fields[k]?S.fields[k].chosen.value:'—')
+      +'  →  '+esc(S.edits[k])+'  owner now: user'); });
+  JUDGEMENT.forEach(function(j){ if((S.judge[j.key]||'').trim())
+    L.push('<b>'+when+'</b>  <span class="y">SET</span>  cr_pursuit.'+j.key+'  '+esc(S.judge[j.key])+'  (no source)'); });
+  if(!S.link) L.push('<span style="color:var(--warn)">blocked — step 03 not answered</span>');
+  if(unresolved) L.push('<span style="color:var(--warn)">blocked — '+unresolved+' unresolved conflict'+(unresolved===1?'':'s')+'</span>');
+  if(judged<JUDGEMENT.length) L.push('<span style="color:var(--warn)">saveable as a draft — '
+    +(JUDGEMENT.length-judged)+' judgement field'+(JUDGEMENT.length-judged===1?'':'s')+' empty, so it cannot be forecast yet</span>');
+  $('audit').innerHTML = L.join('<br>');
+
+  var ratio = present.length ? Math.round(fromSrc/present.length*100) : 0;
+  $('verdict').innerHTML = '<p><b>The honest summary.</b> '+ratio+'% of the party fields arrived '
+    + 'without being typed, and <b>none of the five judgement fields did</b>. That is the real shape '
+    + 'of this problem: capture solves the tedium, which is what stopped people using Salesforce, and '
+    + 'it does not and cannot solve the forecast, which is what the firm actually wants. Anyone '
+    + 'selling you automatic pipeline generation is quietly filling those five fields with a '
+    + 'guess.</p>';
+}
+function tile(lb,fg,sm){
+  return '<div class="tile"><p class="lb">'+lb+'</p><p class="fg">'+fg+'<small>'+sm+'</small></p></div>';
+}
+
+drawSources();
+</script>
+</body>
+</html>
