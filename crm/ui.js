@@ -47,7 +47,12 @@ function initials(nm) {
 var IRREG = {person:'people', matter:'matters', analysis:'analyses'};
 function plural(n, one, many) {
   if (n === 1) return n + ' ' + one;
-  return n + ' ' + (many || IRREG[one] || one + 's');
+  if (many) return n + ' ' + many;
+  if (IRREG[one]) return n + ' ' + IRREG[one];
+  /* party -> parties, but day -> days: a consonant before the y. */
+  if (/[^aeiou]y$/.test(one)) return n + ' ' + one.slice(0, -1) + 'ies';
+  if (/(s|x|z|ch|sh)$/.test(one)) return n + ' ' + one + 'es';
+  return n + ' ' + one + 's';
 }
 
 /* ---- chips ---------------------------------------------------------- */

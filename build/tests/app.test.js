@@ -415,6 +415,19 @@ console.log('\ncreating records');
   has(go(w, '#/pipeline'), '#/pursuit/' + pur.id, 'and in the pipeline');
 })();
 
+/* ---- small words -------------------------------------------------- */
+console.log('\nplurals');
+(function () {
+  const w = boot(); const U = w.UI;
+  const cases = [[1,'party','1 party'], [4,'party','4 parties'], [2,'day','2 days'],
+                 [3,'person','3 people'], [2,'analysis','2 analyses'],
+                 [2,'branch','2 branches'], [0,'matter','0 matters'],
+                 [5,'cost centre','5 cost centres']];
+  cases.forEach(function (c) {
+    ok(U.plural(c[0], c[1]) === c[2], c[2] + ' (not "' + c[0] + ' ' + c[1] + 's")');
+  });
+})();
+
 /* ---- who owns which line ------------------------------------------- *
  * A person on the team may change the line their own work is charged to
  * and no other, so a matter split across two practices has rows that are
