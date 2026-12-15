@@ -144,7 +144,7 @@ function attainChart(rows, opt) {
     '<line x1="0" y1="0" x2="0" y2="7" stroke="#14171c" stroke-opacity="0.45" stroke-width="3"/>' +
     '</pattern></defs>' + grid + cols + '</svg></div>';
 }
-function bandLegend(basis) {
+function bandLegend(basis, hasGoals) {
   /* background-color, not background: the shorthand would wipe out the
      hatch the stylesheet puts on background-image, and the swatch for
      the one band that is not banked yet would come out plain. */
@@ -155,7 +155,9 @@ function bandLegend(basis) {
     '<span><i class="hatched" style="background-color:' + BAND.pipeline.col +
       '"></i>Not won yet' +
       (basis === 'w' ? ', at its status probability' : ', at full value') + '</span>' +
-    '<span><i class="gtick"></i>Goal</span></div>';
+    /* no legend entry for a mark that is not on the chart: a person has
+       no goal, so there is no tick to explain */
+    (hasGoals === false ? '' : '<span><i class="gtick"></i>Goal</span>') + '</div>';
 }
 
 /* ---- chips ---------------------------------------------------------- */

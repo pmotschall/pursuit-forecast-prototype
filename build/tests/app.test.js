@@ -432,6 +432,7 @@ console.log('\ngoals and attainment');
   has(v, 'Against goal', 'read against the goal');
   has(v, 'Gap to goal', 'and the gap to it');
   ok(v.indexOf('goaltick') > -1, 'the goal is a tick on the chart, not a fourth band');
+  ok(v.indexOf('gtick') > -1, 'and the legend explains it, here where it is drawn');
   ok(v.indexOf('url(#hatch)') > -1, 'and the unsold band is hatched as well as coloured');
 
   /* period: the chart and the table both change shape */
@@ -554,6 +555,8 @@ console.log('\na person’s numbers on their own page');
   ok(v.indexOf('data-act="prole"') > -1, 'and the liaison/team control');
   ok(v.indexOf('Against goal') < 0, 'and no goal, because a person has none');
   has(v, 'goals by cost centre and not by person', 'which the page explains');
+  ok(v.indexOf('gtick') < 0, 'and the legend does not explain a tick that is not drawn');
+  ok(v.indexOf('goaltick') < 0, 'because the chart draws none');
 
   const cols = () => (d.getElementById('view').innerHTML.match(/class="acol"/g) || []).length;
   d.querySelector('[data-act="pperiod"][data-v="month"]').click();

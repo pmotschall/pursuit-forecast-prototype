@@ -504,7 +504,7 @@ function attainBlock(list, opt) {
 
   var h = U.attainChart(rows, {alt:'Invoiced, signed and unsold revenue against goal, by ' +
     (opt.period || 'month')});
-  h += U.bandLegend(basis);
+  h += U.bandLegend(basis, opt.goals !== false);
 
   /* the numbers, because a bar is for the shape and a table is for the
      figure somebody has to repeat in a meeting */
