@@ -722,6 +722,13 @@ function forecastGrid(list, opt) {
   });
   if (!rows.length) return '<div class="card"><div class="empty">Nothing to forecast.</div></div>';
 
+  /* does this grid actually contain a matter broken across practices? */
+  var byPid = {}, split = false;
+  rows.forEach(function (r) {
+    if (byPid[r.pid]) split = true;
+    byPid[r.pid] = 1;
+  });
+
   /* brk marks the last closed column, so the boundary between what was
      invoiced and what is still a forecast is a line on the page and not
      a shade of grey somebody has to notice. */
@@ -732,6 +739,10 @@ function forecastGrid(list, opt) {
     if (extra) c.push(extra);
     return c.join(' ');
   };
+  /* One row per cost centre charged, not per matter: a matter split
+     across two practices has two rows, each carrying that practice's
+     share. Saying so beats leaving the reader to infer it from a
+     repeated matter name. */
   var head = '<tr><th class="lbl">' + (list.length > 1 ? 'Matter and cost centre' : 'Cost centre') +
     '</th>' + C.MONTHS.map(function (m, j) {
       return '<th class="' + col(j) + '">' + esc(m.l) + '</th>';
@@ -805,9 +816,15 @@ function forecastGrid(list, opt) {
     '<span><i style="background:#0a0d11;box-shadow:inset 0 0 0 1px var(--line2)"></i>Left of the ' +
     'line: closed, the invoiced actual, changed in Workday</span>' +
     (anyMine ? '<span><i style="background:var(--accent)"></i>A row you can change &mdash; ' +
-      'click any open month in it</span>' : '') +
+      'click any open month, or drag its corner along the row</span>' : '') +
     '<span><i style="background:var(--accent)"></i>Typed by hand</span>' +
     '<span style="color:var(--dim2)">Everything else is spread from the estimate and the dates</span>' +
+    /* Only where it is actually on screen: on a grid with no split
+       matter in it, explaining splits is noise. */
+    (split
+      ? '<span style="color:var(--dim2)">A matter charged to two practices has a row each, ' +
+        'carrying that practice\u2019s share of it</span>'
+      : '') +
     '</div>';
 }
 

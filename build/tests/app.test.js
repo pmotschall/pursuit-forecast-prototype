@@ -1116,5 +1116,40 @@ console.log('the fill preview reads as one range');
 })();
 
 
+
+console.log('saying whose share a figure is');
+(function () {
+  const w = boot('?as=r-iyer');
+  const C = w.CRM;
+
+  /* "410 lines only" assumed the reader knew a matter has lines and
+     that a line belongs to a cost centre. Neither is obvious. */
+  const pr = go(w, '#/practice/410');
+  ok(pr.indexOf('lines only') < 0, 'the practice page no longer says "lines only"');
+  ok(pr.indexOf('share of each matter, not the whole matter') > -1,
+     'it says which of the two numbers this is');
+
+  /* and the figures really are the share, not the whole */
+  const list = C.pursuitsFor({cc:'410'});
+  const whole = list.reduce(function (a, b) { return a + b.value; }, 0);
+  const share = C.book(list, '410').total.value;
+  ok(share < whole, 'the two differ, so the distinction is load-bearing');
+
+  /* the split legend appears only where a split matter is on screen */
+  const splitGrid = go(w, '#/forecast/410');
+  const onePursuit = C.PURSUITS.filter(function (p) { return p.split.length === 1; })[0];
+  const single = go(w, '#/pursuit/' + onePursuit.id);
+  ok(splitGrid.indexOf('has a row each') > -1,
+     'a grid with a split matter explains the extra row');
+  ok(single.indexOf('has a row each') < 0,
+     'a matter charged to one practice is not told about splits it does not have');
+
+  const grp = boot('?as=r-whitlock');
+  const gh = go(grp, '#/home');
+  ok(gh.indexOf('share of each matter, not the whole matter') > -1,
+     'the group home says the same thing the same way');
+})();
+
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }

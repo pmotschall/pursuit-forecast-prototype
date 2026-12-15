@@ -367,7 +367,8 @@ function homeGroup() {
     ' &middot; ' + esc(C.TODAY_LABEL) + '</p>';
 
   h += '<div class="grid g4">' +
-    U.tile('Backlog', money(bk.total.backlog), 'unbilled on won work, this group’s share only') +
+    U.tile('Backlog', money(bk.total.backlog),
+      'unbilled on won work \u2014 this group\u2019s share of it, not the whole matter') +
     U.tile('Pipeline', money(bk.total.pipeline), money(bk.total.weighted) + ' weighted') +
     (filterOn()
       ? U.tile('Committed', money(com.total),
@@ -385,7 +386,7 @@ function homeGroup() {
     '</div>';
 
   h += '<div style="margin-top:14px">' + R.bookPanel('The group by status', all, ccs,
-    {sub:'this group’s share of every matter its cost centres carry'}) + '</div>';
+    {sub:'this group\u2019s share of each matter, not the whole matter'}) + '</div>';
 
   h += U.sectionHead('The practices', U.plural(prs.length, 'sub-practice'),
     '<span style="color:var(--dim);font-size:12.5px">Open one to see its people</span>');
@@ -588,7 +589,8 @@ function practiceBody(cc, opt) {
   h += '<p class="pgsub">' + opt.sub + '</p>';
 
   h += '<div class="grid g4">' +
-    U.tile('Backlog', money(bk.total.backlog), 'this practice’s share only') +
+    U.tile('Backlog', money(bk.total.backlog),
+      'unbilled on won work \u2014 ' + cc + '\u2019s share of it, not the whole matter') +
     U.tile('Pipeline', money(bk.total.pipeline), money(bk.total.weighted) + ' weighted') +
     /* A goal belongs to a cost centre. Filtered to one person there is
        nothing legitimate to divide, so the comparison comes off rather
@@ -608,12 +610,14 @@ function practiceBody(cc, opt) {
     '</div>';
 
   h += '<div style="margin-top:14px">' + R.bookPanel('By status', list, cc,
-    {barOnly:true, sub:'the ' + cc + ' share of every matter, including work lent to other practices'}) + '</div>';
+    {barOnly:true, sub:cc + '\u2019s share of each matter, including matters another ' +
+     'practice runs and this one supplies people to'}) + '</div>';
 
   h += '<div class="grid g2" style="margin-top:14px">' +
     '<div class="card"><h2 class="s">Month by month</h2>' +
       '<p style="color:var(--dim);font-size:12.5px;margin:4px 0 14px">' + cc +
-      ' lines only, ' + C.ACT_N + ' closed months then the estimate.</p>' +
+      '\u2019s share of each matter, not the whole matter. ' + C.ACT_N +
+      ' closed months, then the estimate.</p>' +
       U.monthBars(C.monthly(list, cc)) + '</div>' +
     '<div class="card"><h2 class="s">Where the work comes from</h2>' +
       '<p style="color:var(--dim);font-size:12.5px;margin:4px 0 14px">' +
@@ -654,7 +658,8 @@ function practiceBody(cc, opt) {
   h += R.pursuitTable(list, {});
 
   h += U.sectionHead('Forecast by matter and month', U.plural(list.length, 'matter'),
-    '<span style="color:var(--dim);font-size:12.5px">' + cc + ' lines only</span>');
+    '<span style="color:var(--dim);font-size:12.5px">' + cc +
+    '\u2019s share of each matter</span>');
   h += R.forecastGrid(list.filter(function (p) {
     return p.split.some(function (l) { return l.cc === cc; });
   }).map(function (p) {
