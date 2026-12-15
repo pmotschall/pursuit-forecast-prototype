@@ -496,5 +496,72 @@ console.log('carrying one figure across a row');
 })();
 
 
+
+console.log('a whole matter, with its cost centres underneath');
+(function () {
+  const cross = C.PURSUITS.filter(function (p) {
+    const gs = {};
+    p.split.forEach(function (l) { gs[C.practiceOf(l.cc).group] = 1; });
+    return Object.keys(gs).length > 1;
+  });
+  ok(cross.length > 0, 'the data has matters shared across business groups');
+
+  const p = cross[0];
+  const dni = {};
+  C.ccsOfGroup('dni').forEach(function (c) { dni[c] = 1; });
+  const m = C.matterMonths(p, function (cc) { return dni[cc]; });
+
+  ok(m.lines.length === p.split.length, 'one line per cost centre charged');
+  ok(m.crossGroup, 'and it knows the matter crosses a group boundary');
+  ok(m.groups.length > 1, 'naming both groups');
+  ok(m.mine > 0 && m.mine < m.lines.length,
+     'some lines are the asker’s and some are not');
+
+  /* the total really is every line, including the ones that are not ours */
+  for (let i = 0; i < C.MONTHS.length; i++) {
+    const sum = m.lines.reduce(function (a, L) { return a + L.vals[i].v; }, 0);
+    ok(m.total[i] === sum, 'month ' + i + ' totals every line');
+  }
+  const mineOnly = m.lines.filter(function (L) { return L.mine; })
+    .reduce(function (a, L) { return a + L.vals.reduce(function (x, c) { return x + c.v; }, 0); }, 0);
+  const whole = m.total.reduce(function (a, b) { return a + b; }, 0);
+  ok(whole > mineOnly, 'the whole matter is more than our share of it');
+
+  /* resolveLine applies the rules in the right order */
+  const L0 = C.pursuitSeries(p).lines[0];
+  const base = C.resolveLine(p, L0);
+  const open = C.ACT_N;
+  ok(base[0].typed === false, 'nothing is typed to begin with');
+  ok(C.isActual(0) && base[0].v === (L0.act[0] !== null ? L0.act[0] : L0.plan[0]),
+     'a closed month reads the invoiced actual');
+  C.setTyped(p.id, L0.cc, open, 123, 'r-iyer');
+  const after = C.resolveLine(p, L0);
+  ok(after[open].v === 123 && after[open].typed === true, 'a typed figure wins');
+  ok(C.matterMonths(p, null).total[open] >= 123,
+     'and the roll-up sees it, rather than recomputing from the curve');
+
+  /* with no ours() every line is the asker's */
+  ok(C.matterMonths(p, null).lines.every(function (L) { return L.mine; }),
+     'asked without a scope, every line counts as yours');
+})();
+
+
+
+console.log('homeCC takes several cost centres too');
+(function () {
+  const a = C.pursuitsFor({homeCC:'410'}).length;
+  const b = C.pursuitsFor({homeCC:'420'}).length;
+  ok(a > 0 && b > 0, 'both cost centres run matters of their own');
+  const both = C.pursuitsFor({homeCC:['410', '420']});
+  ok(both.length === a + b, 'an array finds the union, not nothing');
+  ok(C.pursuitsFor({homeCC:'410'}).every(function (p) { return p.cc === '410'; }),
+     'and a single string still means just the one');
+  /* the bug this guards: an array compared with !== matches nothing,
+     which reads on screen as a practice that runs no matters */
+  ok(C.pursuitsFor({homeCC:C.ccsOfGroup('dni')}).length > 0,
+     'a whole group’s cost centres find their matters');
+})();
+
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }

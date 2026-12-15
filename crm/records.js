@@ -707,24 +707,53 @@ function dateSpan(p) {
  * invoiced actual and it is changed in Workday. */
 function forecastGrid(list, opt) {
   opt = opt || {};
+  /* Two shapes of row.
+
+     Flat (the default): one row per cost centre charged, which is the
+     unit a forecast is actually owned in.
+
+     Rolled up (opt.rollUp): one row per matter carrying the whole
+     thing, with its cost centres as children you can open. This is
+     how you see what the firm earns on a matter rather than what your
+     own practice does -- and on the eight matters here that span both
+     business groups, those are very different numbers. */
   var rows = [], i;
-  list.forEach(function (p) {
-    C.pursuitSeries(p).lines.forEach(function (L) {
-      var vals = [];
-      for (i = 0; i < C.MONTHS.length; i++) {
-        var t = C.typed(p.id, L.cc, i);
-        vals.push({v: t !== null ? t : (C.isActual(i) && L.act[i] !== null ? L.act[i] : L.plan[i]),
-                   typed: t !== null});
-      }
-      rows.push({pid:p.id, nm:list.length > 1 ? p.nm : null, cc:L.cc, est:L.est,
-                 vals:vals, before:L.before, after:L.after, status:p.status});
+  var ours = opt.mine || function () { return true; };
+  if (opt.rollUp) {
+    list.forEach(function (p) {
+      var m = C.matterMonths(p, ours);
+      var kids = m.lines.map(function (L) {
+        return {pid:p.id, nm:null, cc:L.cc, est:L.est, vals:L.vals,
+                before:L.before, after:L.after, status:p.status,
+                kid:true, mine:L.mine, group:L.group};
+      });
+      rows.push({pid:p.id, nm:p.nm, cc:null, est:m.est,
+                 vals:m.total.map(function (v) { return {v:v, typed:false}; }),
+                 before:m.before, after:m.after, status:p.status,
+                 parent:true, kids:kids, crossGroup:m.crossGroup,
+                 groups:m.groups, nMine:m.mine, nLines:m.lines.length});
     });
-  });
+  } else {
+    list.forEach(function (p) {
+      C.pursuitSeries(p).lines.forEach(function (L) {
+        rows.push({pid:p.id, nm:list.length > 1 ? p.nm : null, cc:L.cc, est:L.est,
+                   vals:C.resolveLine(p, L), before:L.before, after:L.after,
+                   status:p.status});
+      });
+    });
+  }
   if (!rows.length) return '<div class="card"><div class="empty">Nothing to forecast.</div></div>';
 
-  /* does this grid actually contain a matter broken across practices? */
-  var byPid = {}, split = false;
+  /* does this grid actually contain a matter broken across practices?
+     and does any of it belong to another business group? */
+  var byPid = {}, split = false, crossGroup = false, outside = false;
   rows.forEach(function (r) {
+    if (r.parent) {
+      if (r.nLines > 1) split = true;
+      if (r.crossGroup) crossGroup = true;
+      if (r.nMine < r.nLines) outside = true;
+      return;
+    }
     if (byPid[r.pid]) split = true;
     byPid[r.pid] = 1;
   });
@@ -754,9 +783,14 @@ function forecastGrid(list, opt) {
            : function () { return !!opt.editable; };
   var anyMine = false;
 
-  var body = rows.map(function (r) {
+  var openRows = opt.open || {};
+
+  function rowHtml(r) {
     var tot = r.vals.reduce(function (a, b) { return a + b.v; }, 0);
-    var own = mine(r.pid, r.cc);
+    /* A parent row is a sum across cost centres, several of which may
+       not be yours. There is no single figure to type there, so it is
+       never editable -- you open it and change your own line. */
+    var own = !r.parent && mine(r.pid, r.cc);
     if (own) anyMine = true;
     var cells = r.vals.map(function (c, j) {
       var closed = C.isActual(j);
@@ -779,14 +813,52 @@ function forecastGrid(list, opt) {
                     'Double-click to fill to December."></span>' : '') +
         '</td>';
     }).join('');
-    return '<tr class="' + (own ? 'owned' : '') + '"><td class="lbl">' +
-      (r.nm ? '<a href="#/pursuit/' + r.pid + '">' + esc(r.nm) + '</a><br>' : '') +
-      '<span class="src">' + esc(r.cc) + '</span> ' + esc(C.practiceOf(r.cc).nm) +
+    var opened = r.parent && openRows[r.pid];
+    var label;
+    if (r.parent) {
+      label = '<button class="exp' + (opened ? ' on' : '') + '" data-act="fcexp" data-v="' +
+          esc(r.pid) + '" aria-expanded="' + (opened ? 'true' : 'false') +
+          '" title="' + (opened ? 'Close' : 'Open') + ' the cost centres on this matter">' +
+          (opened ? '\u2212' : '+') + '</button>' +
+        '<a href="#/pursuit/' + r.pid + '">' + esc(r.nm) + '</a>' +
+        '<div class="sub" style="color:var(--dim2);font-size:11px">' +
+          U.plural(r.nLines, 'cost centre') +
+          (r.nMine < r.nLines ? ', ' + (r.nLines - r.nMine) + ' outside your scope' : '') +
+          /* Name the other group, not both: the reader knows which one
+             they are in, and "Advisory and Disputes and Investigations"
+             is an unreadable way to say "shared with Advisory". */
+          (r.crossGroup
+            ? ' <span class="pill warn" title="Part of what this matter earns goes to ' +
+              'another business group, and is included in the figures on this row">' +
+              'Shared with ' +
+              esc(r.groups.filter(function (g) { return g !== opt.myGroup; })
+                   .map(function (g) { return C.groupOf(g).nm; }).join(' and ')) +
+              '</span>'
+            : '') +
+        '</div>';
+    } else {
+      label = (r.nm ? '<a href="#/pursuit/' + r.pid + '">' + esc(r.nm) + '</a><br>' : '') +
+        '<span class="src">' + esc(r.cc) + '</span> ' + esc(C.practiceOf(r.cc).nm) +
+        (r.kid && !r.mine
+          ? ' <span class="pill dim" title="Charged to a cost centre outside your scope">' +
+            esc(C.groupOf(r.group).nm) + '</span>'
+          : '');
+    }
+    return '<tr class="' +
+      [own ? 'owned' : '', r.parent ? 'par' : '', opened ? 'opn' : '',
+       r.kid ? 'kid' : '', r.kid && !r.mine ? 'notmine' : ''].filter(Boolean).join(' ') +
+      '"><td class="lbl">' + label +
       (r.before ? '<div class="sub" style="color:var(--dim2);font-size:11px">' +
         moneyK(r.before) + ' before this window</div>' : '') +
       (r.after ? '<div class="sub" style="color:var(--dim2);font-size:11px">' +
         moneyK(r.after) + ' after December</div>' : '') +
       '</td>' + cells + '<td>' + tot + '</td><td style="color:var(--dim)">' + r.est + '</td></tr>';
+  }
+
+  var body = rows.map(function (r) {
+    var h = rowHtml(r);
+    if (r.parent && openRows[r.pid]) h += r.kids.map(rowHtml).join('');
+    return h;
   }).join('');
 
   var totals = [];
@@ -821,9 +893,21 @@ function forecastGrid(list, opt) {
     '<span style="color:var(--dim2)">Everything else is spread from the estimate and the dates</span>' +
     /* Only where it is actually on screen: on a grid with no split
        matter in it, explaining splits is noise. */
-    (split
+    (split && !opt.rollUp
       ? '<span style="color:var(--dim2)">A matter charged to two practices has a row each, ' +
         'carrying that practice\u2019s share of it</span>'
+      : '') +
+    (opt.rollUp && split
+      ? '<span style="color:var(--dim2)">Each row is a whole matter. Open it with + to see ' +
+        'what each cost centre contributes</span>'
+      : '') +
+    (outside
+      ? '<span><i style="background:var(--line2)"></i>A cost centre outside your scope &mdash; ' +
+        'shown because you asked for the whole matter, and not yours to change</span>'
+      : '') +
+    (crossGroup
+      ? '<span style="color:var(--dim2)">Some of these matters are shared between business ' +
+        'groups, so part of the total is earned by the other one</span>'
       : '') +
     '</div>';
 }

@@ -27,7 +27,8 @@ var LOGINS = [
 var ROLE_L = {member:'Member', practice:'Practice leader', group:'Business group leader'};
 
 var SESS = null;
-var state = {mapTags:null, pipeScope:'mine', pipeStatus:null, fcCC:null, toast:null,
+var state = {mapTags:null, pipeScope:'mine', pipeStatus:null,
+             fcCCs:null, fcBasis:'share', fcOpen:{}, toast:null,
              gPeriod:'quarter', gBasis:'w', gCC:null,
              pPeriod:'quarter', pBasis:'w', pRole:'any',
              fPerson:'', fMode:'any'};
@@ -172,6 +173,7 @@ function signIn(id) {
   state.pipeStatus = null;
   state.fPerson = ''; state.fMode = 'any';
   state.gCC = null;
+  state.fcCCs = null; state.fcBasis = 'share'; state.fcOpen = {};
   try {
     var keep = sessionStorage.getItem('pursuit.filter');
     if (keep) {
@@ -1150,45 +1152,110 @@ function screenMyForecast() {
 function screenForecast() {
   if (SESS.role === 'member') return screenMyForecast();
   var ccs = scopeCCs();
-  var cc = state.fcCC && ccs.indexOf(state.fcCC) > -1 ? state.fcCC : ccs[0];
-  var list = PF({cc:cc});
-  var com = C.committed(list, cc), goal = C.goalFor(cc).year;
+
+  /* Which cost centres are on screen. More than one at a time, because
+     a practice leader with two cost centres and a group leader with
+     four were both being asked to look at them one after another and
+     hold the comparison in their head. */
+  var picked = (state.fcCCs || []).filter(function (x) { return ccs.indexOf(x) > -1; });
+  if (!picked.length) picked = ccs.slice();
+  var all = picked.length === ccs.length;
+
+  /* Whose revenue the figures are. "Our share" is the money these cost
+     centres earn, which is what a goal is set against. "Whole matter"
+     is what the firm earns on the same work, including the practices
+     and the other business group that share it -- a different and
+     equally reasonable question, so it is a setting rather than a
+     decision made for the reader. */
+  var whole = state.fcBasis === 'whole';
+  var inScope = {};
+  picked.forEach(function (x) { inScope[x] = 1; });
+
+  var list = PF({cc:picked});
+  var com = C.committed(list, picked);
+  var goal = picked.reduce(function (a, x) { return a + C.goalFor(x).year; }, 0);
 
   var h = '<h1 class="pg">Forecast</h1>' +
     '<p class="pgsub">Matter by cost centre by month. ' + C.ACT_N +
     ' closed months of actuals, then the estimate to December. A closed month cannot be typed ' +
     'over here &mdash; that figure is the invoice.</p>';
+
+  h += '<div class="card ctl">';
   if (ccs.length > 1) {
-    h += '<div class="gfil" style="border:0;padding:0 0 14px">' + ccs.map(function (x) {
-      return '<button class="chip' + (x === cc ? ' on' : '') + '" data-act="fccc" data-v="' + x +
-        '">' + esc(C.ccLabel(x)) + '</button>';
-    }).join('') + '</div>';
+    h += ctlRow('Cost centres',
+      chip('All ' + ccs.length, 'fcall', '', all) +
+      ccs.map(function (x) {
+        return chip(C.ccLabel(x), 'fccc', x, !all && inScope[x]);
+      }).join(''));
   }
+  h += ctlRow('Count', chip('Our share', 'fcbasis', 'share', !whole) +
+                       chip('Whole matter', 'fcbasis', 'whole', whole));
+  h += '</div>';
+
+  h += '<p style="color:var(--dim);font-size:12.5px;margin:10px 0 14px">' +
+    (whole
+      ? 'Every figure is the <b>whole matter</b> &mdash; every cost centre on it, including ' +
+        'ones outside your scope and, where a matter is shared, the other business group. ' +
+        'Open a row to see who contributes what. This is what the firm earns on the work, ' +
+        'not what ' + (picked.length === 1 ? esc(C.ccLabel(picked[0])) : 'these cost centres') +
+        ' earns, so it does not divide into a goal.'
+      : 'Every figure is <b>' + (all ? 'your' : 'the selected') + ' cost centres’ share</b> ' +
+        'of each matter, which is the money the goal is set against. Switch to ' +
+        '<b>whole matter</b> to see what the firm earns on the same work.') +
+    '</p>';
+
   h += '<div class="grid g3" style="margin-bottom:14px">' +
-    U.tile('Committed, 2027', money(com.total), money(com.won) + ' won, ' +
-      money(com.weighted) + ' weighted open') +
-    (filterOn()
+    U.tile(whole ? 'Whole matter, 2027' : 'Committed, 2027',
+      money(whole ? wholeTotal(list) : com.total),
+      whole ? 'every cost centre on these matters, this group’s and anybody else’s'
+            : money(com.won) + ' won, ' + money(com.weighted) + ' weighted open') +
+    (whole || filterOn()
       ? U.tile('Goal, 2027', money(goal),
-          'The whole ' + cc + ' goal. The figures beside it are one person\u2019s, ' +
-          'so the two do not divide into each other.')
+          whole
+            ? 'The goal is set on our share, and these figures are the whole matter. ' +
+              'The two do not divide into each other.'
+            : 'The whole goal for ' + U.plural(picked.length, 'cost centre') +
+              '. The figures beside it are one person’s.')
       : U.tile('Goal, 2027', money(goal), U.pct(com.total, goal) + ' of it' +
-      U.goalBar(com.total, goal))) +
-    U.tile('Matters with a ' + cc + ' line', String(list.length),
+          U.goalBar(com.total, goal))) +
+    U.tile('Matters', String(list.length),
       (function (n) {
-        return U.plural(n, 'matter') + ' ' + U.vb(n, 'is', 'are') + ' run from here';
-      })(PF({homeCC:cc}).length)) +
+        return U.plural(n, 'matter') + ' ' + U.vb(n, 'is', 'are') + ' run from ' +
+          (picked.length === 1 ? 'here' : 'these cost centres');
+      })(PF({homeCC:picked}).length)) +
     '</div>';
+
   h += R.forecastGrid(list, {
+    rollUp: whole,
+    open: state.fcOpen,
+    mine: function (cc) { return !!inScope[cc]; },
+    myGroup: myGroupId(),
     editable: function (pid, ccx) {
       var p = C.pursuit(pid);
       return !!p && canEditLine(p, ccx);
     },
-    goalCC: filterOn() ? null : cc
+    /* A goal belongs to our share. Against whole-matter figures, or a
+       selection of several cost centres, there is no single goal line
+       that means anything. */
+    goalCC: (filterOn() || whole || picked.length !== 1) ? null : picked[0]
   });
   h += '<p style="color:var(--dim);font-size:12.5px;margin-top:12px">A row marked down its ' +
     'left edge is one you can change. The rest belong to the liaison on that matter, or to ' +
-    'the practice the line is charged to. Click a figure to type over it, or drag the corner of a cell along the row to carry that figure across. Double-click the corner to run to December.</p>';
+    'the practice the line is charged to. Click a figure to type over it, or drag the corner ' +
+    'of a cell along the row to carry that figure across. Double-click the corner to fill to ' +
+    'December.' +
+    (whole ? ' A matter row is a sum across cost centres, so there is nothing to type on it ' +
+             '— open it and change your own line.' : '') + '</p>';
   return h;
+}
+
+/* The whole-matter total: every line of every matter on screen, not
+   just the lines charged to the cost centres being looked at. */
+function wholeTotal(list) {
+  return list.reduce(function (a, p) {
+    var m = C.matterMonths(p, null);
+    return a + m.total.reduce(function (x, v) { return x + v; }, 0);
+  }, 0);                         /* already in thousands, like every figure here */
 }
 
 function screenCampaigns() {
@@ -1546,7 +1613,31 @@ document.addEventListener('click', function (e) {
     if (k === 'back') { history.back(); return; }
     if (k === 'pscope') { state.pipeScope = act.getAttribute('data-v'); render(); return; }
     if (k === 'pstat') { state.pipeStatus = act.getAttribute('data-v') || null; render(); return; }
-    if (k === 'fccc') { state.fcCC = act.getAttribute('data-v'); render(); return; }
+    /* The cost-centre picker is a multi-select. Clicking the last one
+       off would leave an empty grid saying nothing, so the last one
+       standing stays on -- "none" is not a question anybody is asking. */
+    if (k === 'fccc') {
+      var want = act.getAttribute('data-v');
+      var ccs = scopeCCs();
+      var cur = (state.fcCCs || []).filter(function (x) { return ccs.indexOf(x) > -1; });
+      if (!cur.length || cur.length === ccs.length) cur = [want];
+      else if (cur.indexOf(want) > -1) {
+        if (cur.length > 1) cur = cur.filter(function (x) { return x !== want; });
+      } else cur = cur.concat([want]);
+      state.fcCCs = cur;
+      render(); return;
+    }
+    if (k === 'fcall') { state.fcCCs = null; render(); return; }
+    if (k === 'fcbasis') {
+      state.fcBasis = act.getAttribute('data-v');
+      if (state.fcBasis !== 'whole') state.fcOpen = {};
+      render(); return;
+    }
+    if (k === 'fcexp') {
+      var pid = act.getAttribute('data-v');
+      if (state.fcOpen[pid]) delete state.fcOpen[pid]; else state.fcOpen[pid] = 1;
+      render(); return;
+    }
     if (k === 'gperiod') { state.gPeriod = act.getAttribute('data-v'); render(); return; }
     if (k === 'gbasis')  { state.gBasis  = act.getAttribute('data-v'); render(); return; }
     if (k === 'gcc')     { state.gCC = act.getAttribute('data-v') || null; render(); return; }

@@ -417,3 +417,22 @@ table.fc td.fillto.fillZ{box-shadow:inset 0 1px 0 rgba(94,200,192,.45),
 table.fc td.fillto.fillA.fillZ{box-shadow:inset 0 0 0 1px rgba(94,200,192,.45)}
 table.fc tr.filling{cursor:crosshair}
 table.fc tr.filling td{user-select:none}
+
+/* ---------- whole-matter roll-up in the forecast grid ----------
+   A parent row is a matter; its children are the cost centres that
+   charge to it. The children are indented and dimmed one step, and a
+   child outside your scope dimmer still, because the point of showing
+   it is context and not instruction. */
+table.fc tr.par td.lbl{padding-left:8px}
+table.fc tr.par td{font-weight:600}
+table.fc tr.par.opn td{box-shadow:inset 0 -1px 0 var(--line)}
+table.fc tr.kid td.lbl{padding-left:34px;font-weight:400}
+table.fc tr.kid td{background:rgba(255,255,255,.016)}
+table.fc tr.kid.notmine td{color:var(--dim)}
+table.fc tr.kid.notmine td.lbl .src{opacity:.6}
+button.exp{display:inline-flex;align-items:center;justify-content:center;
+  width:17px;height:17px;margin-right:7px;vertical-align:-3px;
+  border:1px solid var(--line2);border-radius:4px;background:transparent;
+  color:var(--dim);font:600 12px/1 var(--mono);cursor:pointer;padding:0}
+button.exp:hover{border-color:var(--accent);color:var(--accent)}
+button.exp.on{border-color:var(--accent);color:var(--accent);background:rgba(94,200,192,.1)}

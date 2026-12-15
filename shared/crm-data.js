@@ -1077,6 +1077,51 @@ function setTyped(pid, cc, i, val, who) {
   return {ok:true};
 }
 
+/* One line of a matter, month by month, with every rule applied in the
+   order that matters: a typed figure beats everything, a closed month
+   falls back to the invoiced actual, and anything left comes off the
+   curve. The grid used to work this out inline, which meant the
+   roll-up view would have had to work it out a second time and the two
+   could drift. */
+function resolveLine(p, L) {
+  var out = [];
+  for (var i = 0; i < MONTHS.length; i++) {
+    var t = typed(p.id, L.cc, i);
+    out.push({v: t !== null ? t : (isActual(i) && L.act[i] !== null ? L.act[i] : L.plan[i]),
+              typed: t !== null});
+  }
+  return out;
+}
+
+/* A whole matter, month by month, with its cost centres underneath.
+   ours() says which lines belong to the person asking; the rest are
+   another practice's, or another business group's, and the caller
+   decides whether to show them. The total is the total of every line,
+   because the point of asking for the whole matter is to see what the
+   firm earns on it, not what you do. */
+function matterMonths(p, ours) {
+  var lines = p.split.map(function (l) {
+    var L = lineSeries(p, l);
+    return {cc:l.cc, share:l.p, vals:resolveLine(p, L), est:L.est,
+            before:L.before, after:L.after,
+            mine: ours ? !!ours(l.cc) : true,
+            group: practiceOf(l.cc).group};
+  });
+  var total = [];
+  for (var i = 0; i < MONTHS.length; i++) {
+    total.push(lines.reduce(function (a, L) { return a + L.vals[i].v; }, 0));
+  }
+  var groups = {};
+  lines.forEach(function (L) { groups[L.group] = 1; });
+  return {lines:lines, total:total,
+          est: lines.reduce(function (a, L) { return a + L.est; }, 0),
+          before: lines.reduce(function (a, L) { return a + L.before; }, 0),
+          after: lines.reduce(function (a, L) { return a + L.after; }, 0),
+          mine: lines.filter(function (L) { return L.mine; }).length,
+          groups: Object.keys(groups),
+          crossGroup: Object.keys(groups).length > 1};
+}
+
 /* Carry one figure across a run of months, the way a spreadsheet fills
    a row. The caller gives two column indices in either order; closed
    months inside the run are skipped rather than refused, because
@@ -1123,15 +1168,19 @@ var pursuitsFor  = function (f) {
      committed() all already do, and a filter that silently returned
      nothing for an array -- which is what comparing one with !== does --
      is the kind of bug that looks like an empty practice. */
-  var wantCC = null;
-  if (f.cc) {
-    wantCC = {};
-    (typeof f.cc === 'string' ? [f.cc] : f.cc).forEach(function (c) { wantCC[c] = 1; });
-  }
+  var set = function (v) {
+    if (!v) return null;
+    var o = {};
+    (typeof v === 'string' ? [v] : v).forEach(function (c) { o[c] = 1; });
+    return o;
+  };
+  var wantCC = set(f.cc);
+  var wantHome = set(f.homeCC);   /* same rule: homeCC silently matched
+                                     nothing when given an array */
   return PURSUITS.filter(function (p) {
     if (f.acc && p.acc !== f.acc) return false;
     if (wantCC && p.split.every(function (l) { return !wantCC[l.cc]; })) return false;
-    if (f.homeCC && p.cc !== f.homeCC) return false;
+    if (wantHome && !wantHome[p.cc]) return false;
     if (f.status && p.status !== f.status) return false;
     if (f.open === true && !isOpen(p)) return false;
     if (f.open === false && isOpen(p)) return false;
@@ -1874,7 +1923,8 @@ root.CRM = {
   touchedBy:touchedBy, touchCounts:touchCounts, TOUCH_MODES:TOUCH_MODES,
   attainment:attainment, periodsOf:periodsOf, overPeriod:overPeriod,
   goalOverPeriod:goalOverPeriod, PERIOD_KINDS:PERIOD_KINDS,
-  typed:typed, setTyped:setTyped, setTypedRange:setTypedRange, TYPED:TYPED, EDITS:EDITS,
+  typed:typed, setTyped:setTyped, setTypedRange:setTypedRange,
+  resolveLine:resolveLine, matterMonths:matterMonths, TYPED:TYPED, EDITS:EDITS,
   /* activity and graph */
   ACTIVITY:ACTIVITY, activityForAccount:activityForAccount, activityForPursuit:activityForPursuit,
   activityForContact:activityForContact, activityForStaff:activityForStaff,

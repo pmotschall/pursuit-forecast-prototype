@@ -1178,5 +1178,108 @@ console.log('a verb agrees with the count beside it');
 })();
 
 
+
+console.log('several cost centres at once, and the whole matter');
+(function () {
+  const w = boot('?as=r-whitlock');
+  const d = w.document;
+  const C = w.CRM;
+  const ccs = w.APP.scopeCCs();
+  ok(ccs.length === 4, 'this group leader has four cost centres');
+
+  /* --- picking several at once --- */
+  go(w, '#/forecast');
+  const all = C.pursuitsFor({cc:ccs}).length;
+  ok(d.querySelectorAll('#view [data-act="fccc"]').length === 4, 'one chip per cost centre');
+  ok(d.querySelector('#view [data-act="fcall"]').className.indexOf('on') > -1,
+     'and it opens on all of them');
+
+  const click = function (sel) { d.querySelector(sel).click(); };
+  click('#view [data-act="fccc"][data-v="410"]');
+  ok(w.APP.state.fcCCs.join() === '410', 'picking one narrows to it');
+  click('#view [data-act="fccc"][data-v="430"]');
+  ok(w.APP.state.fcCCs.sort().join() === '410,430', 'picking a second adds it');
+  const two = C.pursuitsFor({cc:['410', '430']}).length;
+  ok(two > C.pursuitsFor({cc:'410'}).length, 'two cost centres show more than one');
+  click('#view [data-act="fccc"][data-v="430"]');
+  ok(w.APP.state.fcCCs.join() === '410', 'clicking it again takes it off');
+  click('#view [data-act="fccc"][data-v="410"]');
+  ok(w.APP.state.fcCCs.join() === '410',
+     'but the last one standing stays: an empty grid answers nothing');
+  click('#view [data-act="fcall"]');
+  ok(!w.APP.state.fcCCs, 'All puts them back');
+
+  /* --- our share versus the whole matter --- */
+  const share = go(w, '#/forecast');
+  ok(share.indexOf('share</b> of each matter') > -1, 'it opens on our share');
+  ok(d.querySelectorAll('#view tr.par').length === 0, 'with no roll-up');
+
+  click('#view [data-act="fcbasis"][data-v="whole"]');
+  const whole = view(w);
+  ok(d.querySelectorAll('#view tr.par').length === all,
+     'whole matter gives one row per matter, not one per line');
+  ok(whole.indexOf('Open a row to see who contributes what') > -1, 'and says how to break it down');
+
+  /* the headline total really is bigger, because it counts other people's lines */
+  const ourShare = C.committed(C.pursuitsFor({cc:ccs}), ccs).total;
+  const wholeSum = C.pursuitsFor({cc:ccs}).reduce(function (a, p) {
+    return a + C.matterMonths(p, null).total.reduce(function (x, v) { return x + v; }, 0);
+  }, 0);
+  ok(wholeSum > ourShare, 'the whole matter is worth more than our share of it');
+
+  /* --- expanding --- */
+  const crossId = C.pursuitsFor({cc:ccs}).filter(function (p) {
+    return C.matterMonths(p, null).crossGroup;
+  })[0].id;
+  click('#view [data-act="fcexp"][data-v="' + crossId + '"]');
+  const kids = Array.prototype.slice.call(d.querySelectorAll('#view tr.kid'));
+  const p = C.pursuit(crossId);
+  ok(kids.length === p.split.length, 'opening a matter shows one child per cost centre');
+  ok(d.querySelectorAll('#view tr.kid.notmine').length > 0,
+     'and marks the ones outside this group');
+  ok(view(w).indexOf('Shared with') > -1, 'the matter says which other group it is shared with');
+  const parPill = Array.prototype.slice.call(d.querySelectorAll('#view tr.par'))
+    .filter(function (r) { return r.className.indexOf('opn') > -1; })[0]
+    .querySelector('.pill.warn').textContent;
+  ok(parPill.indexOf(C.groupOf('adv').nm) > -1, 'the pill names the other group');
+  ok(parPill.indexOf(C.groupOf('dni').nm) < 0,
+     'and not the reader\u2019s own group back at them');
+  ok(view(w).indexOf('Shared with') > -1, 'the matter says which other group it is shared with');
+
+  /* the children add up to the parent, month by month */
+  const par = Array.prototype.slice.call(d.querySelectorAll('#view tr.par'))
+    .filter(function (r) { return r.className.indexOf('opn') > -1; })[0];
+  const num = function (tr, i) {
+    const t = tr.cells[i].textContent.trim();
+    return t === '·' ? 0 : +t;
+  };
+  let adds = true;
+  for (let i = 1; i <= C.MONTHS.length; i++) {
+    const kidSum = kids.reduce(function (a, k) { return a + num(k, i); }, 0);
+    if (num(par, i) !== kidSum) adds = false;
+  }
+  ok(adds, 'every month of the parent is the sum of its cost centres');
+
+  /* --- and it is not a way to edit outside your scope --- */
+  const notMine = d.querySelector('#view tr.kid.notmine');
+  ok(!notMine.querySelector('[data-edit]'),
+     'a cost centre outside your scope offers no editable cell');
+  ok(!notMine.querySelector('[data-fill]'), 'and no fill handle');
+  ok(!par.querySelector('[data-edit]'),
+     'nor is a parent row editable: there is no one figure to type across cost centres');
+  const mineKid = d.querySelector('#view tr.kid:not(.notmine)');
+  ok(!!mineKid.querySelector('[data-edit]'), 'but your own line is still yours to change');
+
+  /* a goal cannot be shown against whole-matter figures */
+  ok(view(w).indexOf('class="goal"') < 0, 'no goal row against the whole matter');
+  ok(view(w).indexOf('do not divide into each other') > -1, 'and it says why');
+
+  /* switching back puts the grid and the expansion state back */
+  click('#view [data-act="fcbasis"][data-v="share"]');
+  ok(d.querySelectorAll('#view tr.par').length === 0, 'back to one row per line');
+  ok(Object.keys(w.APP.state.fcOpen).length === 0, 'and nothing left open behind it');
+})();
+
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }
