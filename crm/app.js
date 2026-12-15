@@ -27,7 +27,9 @@ var LOGINS = [
 var ROLE_L = {member:'Member', practice:'Practice leader', group:'Business group leader'};
 
 var SESS = null;
-var state = {mapTags:null, pipeScope:'mine', pipeStatus:null, fcCC:null, toast:null};
+var state = {mapTags:null, pipeScope:'mine', pipeStatus:null, fcCC:null, toast:null,
+             gPeriod:'quarter', gBasis:'w', gCC:null, gWho:'', gRole:'any',
+             pPeriod:'quarter', pBasis:'w', pRole:'any'};
 
 function sess() { return SESS; }
 function me() { return C.staff(SESS.id); }
@@ -201,6 +203,7 @@ function navItems() {
        they get one grid to do it in rather than four matter pages. */
     items.push({t:'My forecast', h:'#/forecast', ic:'⊞'});
   }
+  items.push({t:SESS.role === 'member' ? 'My numbers' : 'Goals', h:'#/goals', ic:'◔'});
   items.push({t:'Campaigns', h:'#/campaigns', ic:'⚑', ct:C.CAMPAIGNS.length});
   if (SESS.role === 'group') {
     items.push({sect:'Administration'});
@@ -700,6 +703,201 @@ function screenPeople() {
   return h;
 }
 
+/* ------------------------------------------------------------------ *
+ * Goals and attainment                                                *
+ * ------------------------------------------------------------------ *
+ * The question a leader actually opens the system with: are we going
+ * to make the number, and if not, when does it go wrong.
+ *
+ * Four controls, because four different people ask this with four
+ * different things in mind:
+ *
+ *   period      a month for the people running the work, a quarter for
+ *               the people reporting it, the year for the board.
+ *   basis       weighted says what we expect; at full value says what
+ *               we could get if everything landed. Both are useful and
+ *               only one of them is a forecast, so the page says which.
+ *   cost centre a group leader's practices, one at a time or all.
+ *   whose       everyone in scope, or one person -- and for one person,
+ *               whether they are the liaison on it or merely on it.
+ *
+ * The last one is the one that gets asked in a review and is usually
+ * answered with a spreadsheet. "Show me R. Iyer's book" and "show me
+ * everything R. Iyer touches" are different questions and the gap
+ * between them is most of what a leader is actually managing.
+ */
+function screenGoals() {
+  if (SESS.role === 'member') return screenMyGoals();
+  var ccs = scopeCCs();
+  var cc = state.gCC && ccs.indexOf(state.gCC) > -1 ? state.gCC : null;
+  var useCCs = cc ? [cc] : ccs;
+  var period = state.gPeriod || 'quarter';
+  var basis = state.gBasis === 'f' ? 'f' : 'w';
+  var who = state.gWho || '';
+  var role = state.gRole === 'liaison' ? 'liaison' : 'any';
+
+  /* the people this leader may ask about, which is their scope and not
+     the firm: the filter cannot be used to widen the view */
+  var pool = scopeStaff().map(function (i) { return C.staff(i); })
+    .filter(Boolean)
+    .filter(function (s) { return C.pursuitsFor({person:s.id}).length > 0; })
+    .sort(function (a, b) { return a.nm < b.nm ? -1 : 1; });
+  if (who && !pool.some(function (s) { return s.id === who; })) who = '';
+
+  var list;
+  if (who) list = C.pursuitsFor(role === 'liaison' ? {liaison:who} : {person:who});
+  else list = C.pursuitsFor({cc:useCCs});
+  if (who) list = list.filter(function (p) {
+    return p.split.some(function (l) { return useCCs.indexOf(l.cc) > -1; });
+  });
+
+  var subject = who ? C.staff(who) : null;
+
+  var h = '<h1 class="pg">Goals and attainment</h1>' +
+    '<p class="pgsub">What has been invoiced, what is signed and still to deliver, and what is ' +
+    'not won yet — against the goal, over whichever period the question is being asked ' +
+    'about.</p>';
+
+  /* ---- the controls ---- */
+  h += '<div class="card ctl">';
+  h += ctlRow('Period', C.PERIOD_KINDS.map(function (k) {
+    return chip(k.l, 'gperiod', k.k, period === k.k);
+  }).join(''));
+  h += ctlRow('Count unsold work', chip('Weighted', 'gbasis', 'w', basis === 'w') +
+    chip('At full value', 'gbasis', 'f', basis === 'f'));
+  if (ccs.length > 1) {
+    h += ctlRow('Practice', chip('All ' + ccs.length, 'gcc', '', !cc) + ccs.map(function (x) {
+      return chip(C.ccLabel(x), 'gcc', x, cc === x);
+    }).join(''));
+  }
+  h += ctlRow('Whose work',
+    chip('Everyone', 'gwho', '', !who) +
+    chip('Just me', 'gwho', SESS.id, who === SESS.id) +
+    '<select class="sel" data-act="gwhosel"><option value="">Pick a person…</option>' +
+      pool.map(function (s) {
+        return '<option value="' + esc(s.id) + '"' + (who === s.id ? ' selected' : '') + '>' +
+          esc(s.nm) + ' · ' + esc(s.gr) + ', ' + esc(s.cc) + '</option>';
+      }).join('') + '</select>');
+  if (who) {
+    h += ctlRow('How involved',
+      chip('On the team', 'grole', 'any', role === 'any') +
+      chip('Liaison only', 'grole', 'liaison', role === 'liaison'));
+  }
+  h += '</div>';
+
+  /* ---- what the figures now mean ---- */
+  var scopeLine;
+  if (!who) {
+    scopeLine = (cc ? C.ccLabel(cc) : C.groupOf(myGroupId()) ? C.groupOf(myGroupId()).nm : 'Scope') +
+      ' · ' + U.plural(list.length, 'matter') + ', every line charged to ' +
+      (cc ? cc : useCCs.join(', '));
+  } else {
+    scopeLine = esc(subject.nm) + ' · ' +
+      (role === 'liaison' ? 'matters they are the liaison on' : 'every matter they are on') +
+      ' · ' + U.plural(list.length, 'matter');
+  }
+  h += '<p class="pgsub" style="margin:14px 0 10px">' + scopeLine + '</p>';
+
+  if (!list.length) {
+    h += '<div class="card"><div class="empty">' +
+      (who ? esc(subject.nm) + ' is not ' +
+        (role === 'liaison' ? 'the liaison on anything' : 'on any matter') +
+        ' with a line in ' + (cc ? C.ccLabel(cc) : 'your scope') + '.' +
+        (role === 'liaison' && C.pursuitsFor({person:who}).length
+          ? ' They are on ' + U.plural(C.pursuitsFor({person:who}).length, 'matter') +
+            ' as a team member — switch to <b>On the team</b> to see those.' : '')
+        : 'Nothing in scope.') + '</div></div>';
+    return h;
+  }
+
+  h += R.attainBlock(list, {
+    ccs: useCCs, period: period, basis: basis,
+    goals: !who,
+    why: who ? 'There is no goal here because the firm sets goals by cost centre and not by ' +
+      'person. Dividing a practice goal by headcount would invent a target nobody agreed to, ' +
+      'and people would then be measured against it.' : ''
+  });
+
+  /* ---- where it comes from ---- */
+  if (!who) {
+    h += U.sectionHead('By practice', U.plural(useCCs.length, 'cost centre'),
+      '<span style="color:var(--dim);font-size:12.5px">Against goal, same period and basis</span>');
+    h += byPracticeAttain(useCCs, period, basis);
+  }
+  h += U.sectionHead(who ? 'The matters behind it' : 'Biggest matters in scope',
+    U.plural(list.length, 'matter'));
+  h += R.pursuitTable(who ? list : list.slice().sort(function (a, b) {
+    return b.value - a.value;
+  }).slice(0, 12), {});
+  return h;
+}
+
+/* A leader's own book, by the same measures. Members get this at
+   #/goals too, where it is the only shape that makes sense. */
+function screenMyGoals() {
+  var period = state.gPeriod || 'quarter';
+  var basis = state.gBasis === 'f' ? 'f' : 'w';
+  var role = state.gRole === 'liaison' ? 'liaison' : 'any';
+  var list = C.pursuitsFor(role === 'liaison' ? {liaison:SESS.id} : {person:SESS.id});
+  var h = '<h1 class="pg">My numbers</h1>' +
+    '<p class="pgsub">What you have invoiced, what you are carrying, and what is still to win ' +
+    '— over whichever period you are being asked about.</p>';
+  h += '<div class="card ctl">';
+  h += ctlRow('Period', C.PERIOD_KINDS.map(function (k) {
+    return chip(k.l, 'gperiod', k.k, period === k.k);
+  }).join(''));
+  h += ctlRow('Count unsold work', chip('Weighted', 'gbasis', 'w', basis === 'w') +
+    chip('At full value', 'gbasis', 'f', basis === 'f'));
+  h += ctlRow('How involved', chip('On the team', 'grole', 'any', role === 'any') +
+    chip('Liaison only', 'grole', 'liaison', role === 'liaison'));
+  h += '</div>';
+  if (!list.length) {
+    h += '<div class="card" style="margin-top:14px"><div class="empty">You are not the liaison ' +
+      'on anything. Switch to <b>On the team</b> for the matters you are on.</div></div>';
+    return h;
+  }
+  h += '<div style="margin-top:14px"></div>';
+  h += R.attainBlock(list, {ccs:null, period:period, basis:basis, goals:false,
+    why:'There is no goal here because the firm sets goals by cost centre and not by person.'});
+  h += U.sectionHead('The matters behind it', U.plural(list.length, 'matter'));
+  h += R.pursuitTable(list, {});
+  return h;
+}
+
+/* One row per practice: the same question, asked of each, so a group
+   leader can see which one the gap is in without opening four pages. */
+function byPracticeAttain(ccs, period, basis) {
+  var pds = C.periodsOf(period);
+  var cols = [{h:'Practice', nm:1}];
+  pds.forEach(function (pd) { cols.push({h:pd.l, n:1}); });
+  cols.push({h:'Year', n:1});
+  var yr = C.periodsOf('year')[0];
+  var rows = ccs.map(function (cc) {
+    var att = C.attainment(C.pursuitsFor({cc:cc}), cc);
+    var cell = function (pd) {
+      var v = C.overPeriod(att, pd);
+      var tot = v.actual + v.backlog + (basis === 'w' ? v.pipelineW : v.pipeline);
+      var g = C.goalOverPeriod(cc, pd);
+      if (!g) return '&mdash;';
+      var pc = Math.round(100 * tot / g);
+      return '<span class="' + (pc < 85 ? 'short' : pc >= 100 ? 'okpc' : '') + '">' + pc + '%</span>';
+    };
+    return {go:'practice/' + cc, cells:[
+      '<span class="src">' + esc(cc) + '</span> ' + esc(C.practiceOf(cc).nm)
+    ].concat(pds.map(cell)).concat([cell(yr)])};
+  });
+  return U.table(cols, rows, {});
+}
+
+function ctlRow(label, inner) {
+  return '<div class="ctlrow"><span class="ctll">' + esc(label) + '</span>' +
+    '<span class="ctlc">' + inner + '</span></div>';
+}
+function chip(label, act, v, on) {
+  return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + esc(act) +
+    '" data-v="' + esc(v) + '">' + esc(label) + '</button>';
+}
+
 /* A member's forecast is the matters they are on, every line of each --
    the lines that are not theirs are shown because they are part of the
    same matter and the total is meaningless without them, and the grid
@@ -1061,6 +1259,7 @@ function render() {
       case 'campaign':  h = R.screenCampaign(r.id); break;
       case 'practice':  h = screenPractice(r.id); break;
       case 'group':     h = screenGroup(r.id); break;
+      case 'goals':     h = screenGoals(); break;
       case 'forecast':  h = screenForecast(); break;
       case 'map':       h = R.screenMap(r.q); break;
       case 'admin':     h = screenAdmin(); break;
@@ -1112,6 +1311,14 @@ document.addEventListener('click', function (e) {
     if (k === 'pscope') { state.pipeScope = act.getAttribute('data-v'); render(); return; }
     if (k === 'pstat') { state.pipeStatus = act.getAttribute('data-v') || null; render(); return; }
     if (k === 'fccc') { state.fcCC = act.getAttribute('data-v'); render(); return; }
+    if (k === 'gperiod') { state.gPeriod = act.getAttribute('data-v'); render(); return; }
+    if (k === 'gbasis')  { state.gBasis  = act.getAttribute('data-v'); render(); return; }
+    if (k === 'gcc')     { state.gCC = act.getAttribute('data-v') || null; render(); return; }
+    if (k === 'gwho')    { state.gWho = act.getAttribute('data-v') || ''; render(); return; }
+    if (k === 'grole')   { state.gRole = act.getAttribute('data-v'); render(); return; }
+    if (k === 'pperiod') { state.pPeriod = act.getAttribute('data-v'); render(); return; }
+    if (k === 'pbasis')  { state.pBasis  = act.getAttribute('data-v'); render(); return; }
+    if (k === 'prole')   { state.pRole   = act.getAttribute('data-v'); render(); return; }
     if (k === 'retag') { dlgRetag(act.getAttribute('data-id')); return; }
     if (k === 'status') { dlgStatus(act.getAttribute('data-id')); return; }
     if (k === 'addteam') { dlgAddTeam(act.getAttribute('data-id')); return; }
@@ -1188,6 +1395,10 @@ document.addEventListener('input', function (e) {
 document.addEventListener('change', function (e) {
   if (e.target.id === 'mapacc') {
     location.hash = '#/map' + (e.target.value ? '?acc=' + encodeURIComponent(e.target.value) : '');
+  }
+  if (e.target.getAttribute && e.target.getAttribute('data-act') === 'gwhosel') {
+    state.gWho = e.target.value || '';
+    render();
   }
 }, false);
 

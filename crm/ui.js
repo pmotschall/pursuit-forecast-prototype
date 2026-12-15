@@ -55,6 +55,104 @@ function plural(n, one, many) {
   return n + ' ' + one + 's';
 }
 
+/* ---- attainment chart ----------------------------------------------
+ * One column per period: invoiced at the bottom, signed-and-undelivered
+ * above it, not-yet-won above that, and the goal as a tick across the
+ * column.
+ *
+ * The three bands are one hue in three steps rather than three hues,
+ * because they are not three categories -- they are one quantity at
+ * three degrees of certainty, and a lightness ladder is what reads as
+ * an ordering. Every adjacent pair clears 16.6 OKLab normal, 16.6
+ * deuteranopia and 17.0 protanopia against the card, and the top band
+ * carries a 45-degree hatch as well, so the least certain money is
+ * marked as provisional even in print or forced colours.
+ *
+ * The goal is a tick, not a fourth band. Stacking a target on top of
+ * revenue is how a chart ends up saying the target was met.           */
+var BAND = {
+  actual:   {col:'#1f7a4d', l:'Invoiced'},
+  backlog:  {col:'#4fae81', l:'Signed, not yet delivered'},
+  pipeline: {col:'#a6e3c9', l:'Not won yet'}
+};
+function attainChart(rows, opt) {
+  opt = opt || {};
+  if (!rows.length) return '';
+  var W = 1000, H = 262, padL = 54, padR = 16, padT = 14, padB = 42;
+  var innerW = W - padL - padR, innerH = H - padT - padB;
+  var max = 0;
+  rows.forEach(function (r) {
+    max = Math.max(max, r.actual + r.backlog + r.pipeline, r.goal || 0);
+  });
+  if (max <= 0) max = 1;
+  /* a round number above the tallest thing, so the axis reads */
+  var step = Math.pow(10, Math.floor(Math.log(max) / Math.LN10));
+  if (max / step > 5) step *= 2; else if (max / step < 2) step /= 2;
+  var top = Math.ceil(max / step) * step;
+  var y = function (v) { return padT + innerH - (v / top) * innerH; };
+  var slot = innerW / rows.length;
+  var bw = Math.min(64, slot * 0.62);
+
+  var grid = '', t;
+  for (t = 0; t <= top + 0.001; t += step) {
+    grid += '<line class="gl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(t).toFixed(1) +
+      '" y2="' + y(t).toFixed(1) + '"/>' +
+      '<text class="ax" x="' + (padL - 8) + '" y="' + (y(t) + 4).toFixed(1) +
+      '" text-anchor="end">' + Math.round(t) + '</text>';
+  }
+
+  var cols = rows.map(function (r, i) {
+    var cx = padL + slot * i + slot / 2, x0 = cx - bw / 2;
+    var seg = '', base = 0, g = '';
+    [['actual', r.actual], ['backlog', r.backlog], ['pipeline', r.pipeline]].forEach(function (b) {
+      if (b[1] <= 0) return;
+      var h = (b[1] / top) * innerH;
+      var yy = y(base + b[1]);
+      /* 2px of surface between fills, so two bands never read as one */
+      seg += '<rect x="' + x0.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) +
+        '" height="' + Math.max(1, h - 2).toFixed(1) + '" rx="2" fill="' + BAND[b[0]].col + '"/>';
+      if (b[0] === 'pipeline') {
+        seg += '<rect x="' + x0.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) +
+          '" height="' + Math.max(1, h - 2).toFixed(1) + '" rx="2" fill="url(#hatch)"/>';
+      }
+      base += b[1];
+    });
+    if (r.goal) {
+      g = '<line class="goaltick" x1="' + (x0 - 5).toFixed(1) + '" x2="' + (x0 + bw + 5).toFixed(1) +
+        '" y1="' + y(r.goal).toFixed(1) + '" y2="' + y(r.goal).toFixed(1) + '"/>';
+    }
+    var tot = r.actual + r.backlog + r.pipeline;
+    var ttl = r.l + ' · ' + Math.round(tot) + 'K' +
+      (r.goal ? ' of a ' + Math.round(r.goal) + 'K goal' : ', no goal set');
+    return '<g class="acol"><title>' + esc(ttl) + '</title>' +
+      '<rect class="hit" x="' + (padL + slot * i).toFixed(1) + '" y="' + padT +
+        '" width="' + slot.toFixed(1) + '" height="' + innerH + '"/>' +
+      seg + g +
+      '<text class="ax" x="' + cx.toFixed(1) + '" y="' + (H - padB + 18) +
+        '" text-anchor="middle">' + esc(r.l) + '</text>' +
+      (r.closed === 'all' ? '<text class="axd" x="' + cx.toFixed(1) + '" y="' + (H - padB + 32) +
+        '" text-anchor="middle">closed</text>' :
+       r.closed === 'part' ? '<text class="axd" x="' + cx.toFixed(1) + '" y="' + (H - padB + 32) +
+        '" text-anchor="middle">part closed</text>' : '') +
+      '</g>';
+  }).join('');
+
+  return '<div class="card pad0"><svg class="achart" viewBox="0 0 ' + W + ' ' + H +
+    '" role="img" aria-label="' + esc(opt.alt || 'Revenue against goal by period') + '">' +
+    '<defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" ' +
+    'patternUnits="userSpaceOnUse">' +
+    '<line x1="0" y1="0" x2="0" y2="7" stroke="#14171c" stroke-opacity="0.45" stroke-width="3"/>' +
+    '</pattern></defs>' + grid + cols + '</svg></div>';
+}
+function bandLegend(basis) {
+  return '<div class="slgd" style="margin-top:10px">' +
+    '<span><i style="background:' + BAND.actual.col + '"></i>Invoiced</span>' +
+    '<span><i style="background:' + BAND.backlog.col + '"></i>Signed, not yet delivered</span>' +
+    '<span><i class="hatched" style="background:' + BAND.pipeline.col + '"></i>Not won yet' +
+      (basis === 'w' ? ', at its status probability' : ', at full value') + '</span>' +
+    '<span><i class="gtick"></i>Goal</span></div>';
+}
+
 /* ---- chips ---------------------------------------------------------- */
 function statusPill(k) {
   var s = C.statusOf(k);
@@ -403,6 +501,7 @@ root.UI = {
   esc:esc, money:money, moneyK:moneyK, num:num, pct:pct, day:day, ago:ago,
   initials:initials, plural:plural,
   statusPill:statusPill, tagPill:tagPill, srcChip:srcChip, meter:meter,
+  attainChart:attainChart, bandLegend:bandLegend, BAND:BAND,
   statusBar:statusBar, monthBars:monthBars, goalBar:goalBar, tile:tile, table:table,
   sectionHead:sectionHead, feed:feed, relMap:relMap, tagLegend:tagLegend
 };

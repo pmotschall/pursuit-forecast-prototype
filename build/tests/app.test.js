@@ -415,6 +415,171 @@ console.log('\ncreating records');
   has(go(w, '#/pipeline'), '#/pursuit/' + pur.id, 'and in the pipeline');
 })();
 
+/* ---- goals and attainment ------------------------------------------
+ * Four controls, and each one has to change the answer. A toggle that
+ * renders the same page is worse than no toggle: it teaches people the
+ * number is unreliable.                                               */
+console.log('\ngoals and attainment');
+(function () {
+  const w = boot(); const C = w.CRM; const d = w.document;
+  w.APP.signIn('r-whitlock');
+
+  const v = go(w, '#/goals');
+  has(v, 'Goals and attainment', 'a group leader gets the goals screen');
+  has(v, 'Invoiced', 'with the invoiced band');
+  has(v, 'Signed, not yet delivered', 'the signed band');
+  has(v, 'Not won yet', 'and the unsold band');
+  has(v, 'Against goal', 'read against the goal');
+  has(v, 'Gap to goal', 'and the gap to it');
+  ok(v.indexOf('goaltick') > -1, 'the goal is a tick on the chart, not a fourth band');
+  ok(v.indexOf('url(#hatch)') > -1, 'and the unsold band is hatched as well as coloured');
+
+  /* period: the chart and the table both change shape */
+  const cols = () => (w.document.getElementById('view').innerHTML.match(/class="acol"/g) || []).length;
+  w.APP.state.gPeriod = 'month';   w.APP.render(); ok(cols() === 12, 'a month view has twelve columns');
+  w.APP.state.gPeriod = 'quarter'; w.APP.render(); ok(cols() === 4,  'a quarter view has four');
+  w.APP.state.gPeriod = 'year';    w.APP.render(); ok(cols() === 1,  'a year view has one');
+  w.APP.state.gPeriod = 'quarter'; w.APP.render();
+
+  /* the period chips are really there and really wired */
+  ok(!!d.querySelector('[data-act="gperiod"][data-v="month"]'), 'the month chip exists');
+  ok(!!d.querySelector('[data-act="gbasis"][data-v="f"]'), 'and the full-value chip');
+  d.querySelector('[data-act="gperiod"][data-v="month"]').click();
+  ok(w.APP.state.gPeriod === 'month', 'clicking the month chip switches period');
+  d.querySelector('[data-act="gperiod"][data-v="quarter"]').click();
+
+  /* basis: weighted is always the smaller number, and says so */
+  w.APP.state.gBasis = 'w'; w.APP.render();
+  const tw = d.getElementById('view').textContent.replace(/\s+/g, ' ');
+  has(tw, 'Not won yet, weighted', 'weighted labels itself');
+  has(tw, 'at its status probability', 'and says what the weights are');
+  w.APP.state.gBasis = 'f'; w.APP.render();
+  const tf = d.getElementById('view').textContent.replace(/\s+/g, ' ');
+  has(tf, 'Not won yet, at full value', 'full value labels itself');
+  has(tf, 'misleading as a forecast', 'and says what it is not');
+  /* compare the YEAR figure, not the first quarter: Q1 is already
+     closed and has no unsold work in it, so the two bases agree there
+     and an assertion on it would pass whatever the code did. */
+  const yearPct = () => {
+    const t = d.getElementById('view').textContent.replace(/\s+/g, ' ');
+    const row = t.slice(t.indexOf('Against goal'));
+    const all = row.match(/(-?\d+)%/g) || [];
+    return +all[all.length - 1].replace('%', '');   /* the Total column */
+  };
+  w.APP.state.gBasis = 'f'; w.APP.render(); const pf = yearPct();
+  w.APP.state.gBasis = 'w'; w.APP.render(); const pw = yearPct();
+  ok(pf > pw, 'at full value the year reads higher than weighted (' + pf + '% vs ' + pw + '%)');
+  ok(pw > 0 && pf < 400, 'and both are figures a person could say out loud');
+
+  /* a cost centre narrows it, and a group leader cannot pick one
+     outside their group */
+  has(go(w, '#/goals'), 'By practice', 'the group view breaks down by practice');
+  C.ccsOfGroup('dni').forEach(function (cc) {
+    ok(!!d.querySelector('[data-act="gcc"][data-v="' + cc + '"]'), cc + ' is offered');
+  });
+  C.ccsOfGroup('adv').forEach(function (cc) {
+    ok(!d.querySelector('[data-act="gcc"][data-v="' + cc + '"]'), cc + ' is not, being another group');
+  });
+  w.APP.state.gCC = '520'; w.APP.render();
+  ok(w.APP.scopeCCs().indexOf('520') < 0, '520 is outside the scope');
+  const bad = d.getElementById('view').textContent;
+  ok(bad.indexOf('Valuation') < 0 || bad.indexOf('By practice') > -1,
+     'and asking for it falls back to scope rather than showing it');
+  w.APP.state.gCC = null; w.APP.render();
+
+  /* the person filter */
+  w.APP.state.gWho = 'r-iyer'; w.APP.state.gRole = 'any'; w.APP.render();
+  const tp = d.getElementById('view').textContent.replace(/\s+/g, ' ');
+  has(tp, 'R. Iyer', 'filtering to a person names them');
+  has(tp, 'every matter they are on', 'and says how they are involved');
+  ok(tp.indexOf('Against goal') < 0, 'with no goal row, because a person has no goal');
+  has(tp, 'goals by cost centre and not by person', 'and the page says why');
+  ok(tp.indexOf('By practice') < 0, 'and no practice breakdown, which is not the question');
+
+  /* liaison-only is a subset of on-the-team, and the page shows it */
+  const count = () => {
+    const t = d.getElementById('view').textContent;
+    const m = /(\d+) matters?/.exec(t.slice(t.indexOf('R. Iyer ·')));
+    return m ? +m[1] : 0;
+  };
+  w.APP.state.gRole = 'any'; w.APP.render(); const onTeam = count();
+  w.APP.state.gRole = 'liaison'; w.APP.render(); const asLead = count();
+  ok(onTeam === C.pursuitsFor({person:'r-iyer'}).length, 'on the team counts every matter');
+  ok(asLead === C.pursuitsFor({liaison:'r-iyer'}).length, 'liaison only counts the ones they lead');
+  ok(asLead <= onTeam, 'and that is never the larger set');
+  has(d.getElementById('view').textContent, 'matters they are the liaison on',
+      'the liaison view says so');
+
+  /* "just me" is a real option and works for somebody with a book */
+  w.APP.state.gWho = ''; w.APP.render();
+  ok(!!d.querySelector('[data-act="gwho"][data-v="r-whitlock"]'), 'Just me is offered');
+  ok(!!d.querySelector('[data-act="gwhosel"]'), 'and a person picker beside it');
+  /* the picker offers only people in scope */
+  const opts = Array.prototype.map.call(d.querySelectorAll('[data-act="gwhosel"] option'),
+    o => o.value).filter(Boolean);
+  ok(opts.length > 0, 'the picker has people in it');
+  ok(opts.every(id => w.APP.canSeePerson(id)), 'and every one of them is in scope');
+  ok(opts.indexOf('g-ferreira') < 0, 'the other group’s leader is not offered');
+
+  /* a practice leader gets the same screen, narrowed */
+  w.APP.signIn('r-iyer');
+  const v2 = go(w, '#/goals');
+  has(v2, 'Goals and attainment', 'a practice leader gets it too');
+  ok(v2.indexOf('data-act="gcc"') < 0, 'with no practice chips, having only one practice');
+  ok(v2.indexOf('data-act="gperiod"') > -1, 'but the period control is still there');
+  w.APP.state.gWho = 'r-iyer'; w.APP.state.gRole = 'liaison'; w.APP.render();
+  has(d.getElementById('view').textContent, 'R. Iyer', 'and can filter to themselves');
+  w.APP.state.gWho = ''; w.APP.state.gRole = 'any';
+
+  /* a member gets their own numbers, not the practice's */
+  w.APP.signIn('l-okafor');
+  const v3 = go(w, '#/goals');
+  has(v3, 'My numbers', 'a member gets their own numbers');
+  ok(v3.indexOf('Against goal') < 0, 'with no goal, for the same reason');
+  ok(v3.indexOf('By practice') < 0, 'and no practice breakdown');
+  has(v3, 'Invoiced', 'but the same three bands');
+  const nav = d.getElementById('navlist').innerHTML;
+  has(nav, '#/goals', 'and it is in their nav');
+})();
+
+/* ---- a person's own attainment ------------------------------------- */
+console.log('\na person’s numbers on their own page');
+(function () {
+  const w = boot(); const C = w.CRM; const d = w.document;
+  w.APP.signIn('r-whitlock');
+  const v = go(w, '#/person/m-ortega');
+  has(v, 'Invoiced, carried, and still to win', 'a person page carries the same measures');
+  ok(v.indexOf('data-act="pperiod"') > -1, 'with its own period control');
+  ok(v.indexOf('data-act="pbasis"') > -1, 'its own basis control');
+  ok(v.indexOf('data-act="prole"') > -1, 'and the liaison/team control');
+  ok(v.indexOf('Against goal') < 0, 'and no goal, because a person has none');
+  has(v, 'goals by cost centre and not by person', 'which the page explains');
+
+  const cols = () => (d.getElementById('view').innerHTML.match(/class="acol"/g) || []).length;
+  d.querySelector('[data-act="pperiod"][data-v="month"]').click();
+  ok(w.APP.state.pPeriod === 'month' && cols() === 12, 'the month control works here too');
+  d.querySelector('[data-act="pperiod"][data-v="quarter"]').click();
+
+  /* liaison only shows fewer matters than on the team, for somebody
+     who is both */
+  const led = C.pursuitsFor({liaison:'m-ortega'}), on = C.pursuitsFor({person:'m-ortega'});
+  ok(led.length > 0 && on.length > led.length, 'M. Ortega both leads and merely helps');
+  d.querySelector('[data-act="prole"][data-v="liaison"]').click();
+  const t1 = d.getElementById('view').textContent;
+  d.querySelector('[data-act="prole"][data-v="any"]').click();
+  const t2 = d.getElementById('view').textContent;
+  ok(t1 !== t2, 'and the two answers are different');
+  w.APP.state.pRole = 'any'; w.APP.state.pPeriod = 'quarter'; w.APP.state.pBasis = 'w';
+
+  /* a group leader with no matters of their own says so rather than
+     drawing an empty chart */
+  w.APP.state.pRole = 'liaison';
+  const v4 = go(w, '#/person/r-whitlock');
+  ok(C.pursuitsFor({liaison:'r-whitlock'}).length === 0, 'a group leader leads no matter directly');
+  has(v4, 'is not the liaison on anything', 'and the page says so');
+  w.APP.state.pRole = 'any';
+})();
+
 /* ---- small words -------------------------------------------------- */
 console.log('\nplurals');
 (function () {

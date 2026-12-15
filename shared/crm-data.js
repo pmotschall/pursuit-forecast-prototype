@@ -121,17 +121,17 @@ var GROUPS = [
    $K, set by month and summed -- never the other way round. */
 var PRACTICES = [
   {cc:'410', nm:'Forensic Accounting',  group:'dni', lead:'r-iyer',
-   goals:[77,80,84, 87,88,87, 78,71,85, 89,87,77]},
+   goals:[94,107,117,114,118,120,101,82,76,73,63,50]},
   {cc:'420', nm:'Data Analytics',       group:'dni', lead:'s-chen',
-   goals:[95,99,105, 108,110,108, 97,88,106, 111,109,94]},
+   goals:[128,137,144,139,153,162,140,126,108,93,76,59]},
   {cc:'430', nm:'Economic Damages',     group:'dni', lead:'p-novak',
-   goals:[100,104,110, 113,115,113, 102,92,111, 116,114,100]},
+   goals:[132,129,122,122,146,149,151,142,137,116,85,64]},
   {cc:'440', nm:'Investigations',       group:'dni', lead:'j-haig',
-   goals:[66,69,72, 74,76,74, 67,61,73, 77,75,66]},
+   goals:[80,89,90,90,102,112,102,82,63,56,53,41]},
   {cc:'510', nm:'Construction Advisory',group:'adv', lead:'t-reyes',
-   goals:[62,65,68, 70,71,70, 63,57,69, 72,71,62]},
+   goals:[76,89,92,92,83,76,84,85,91,88,78,66]},
   {cc:'520', nm:'Valuation',            group:'adv', lead:'k-osei',
-   goals:[64,67,71, 73,74,73, 66,59,71, 75,73,64]}
+   goals:[77,91,91,84,84,91,91,84,81,75,61,45]}
 ];
 var practiceOf = function (cc) {
   for (var i = 0; i < PRACTICES.length; i++) { if (PRACTICES[i].cc === cc) return PRACTICES[i]; }
@@ -597,6 +597,90 @@ var attendanceOf = function (campId, contactId) {
  *         work has it, because only won work has actuals. */
 
 var PURSUITS = [
+  /* ---- Work sold in 2026 and still running -----------------------
+     Every other matter here opened in 2027, which gave the book a shape
+     no practice has ever had: nothing running in January, everything
+     starting at once in the spring. A real book always has engagements
+     winding down from the year before, and they are most of what a
+     practice invoices in its first quarter. Without them the attainment
+     view reads 43 percent in January and looks broken when it is only
+     incomplete.
+
+     These start before the forecast window opens, so most of each one's
+     value sits in `before` -- 2026 revenue the window never shows -- and
+     only the tail lands in the closed months of 2027. That is exactly
+     what a continuing engagement looks like in a January report. */
+  {id:'P-20388', nm:'Meridian Steel, 2026 expert report, phase two', acc:'meridian', cc:'430',
+   liaison:'p-novak', status:'won', since:'2026-06', start:-5, months:9, value:690, var:0.97,
+   campaign:null, split:[{cc:'430', p:0.68}, {cc:'420', p:0.32}],
+   parties:[{role:'End client', acc:'meridian'}, {role:'Retaining counsel', acc:'calder'},
+            {role:'Insurer', acc:'barrow'}],
+   referral:null,
+   contacts:['dana-whitfield', 'hal-brenner', 'alan-beck', 'victor-mensah'],
+   team:[{id:'p-novak', r:'liaison', cc:'430'}, {id:'e-rossi', r:'delivery', cc:'430'},
+         {id:'m-sandoval', r:'delivery', cc:'430'}, {id:'p-achebe', r:'delivery', cc:'430'},
+         {id:'f-dupont', r:'delivery', cc:'420'}],
+   svc:'The second phase of the quantum report served in 2026: rebuttal, the supplemental damages model, and deposition support through the February hearing.',
+   next:{w:'Agree the final invoice with H. Brenner. The matter closes in March and the last two months are not yet billed.', d:'2027-03-18', who:'p-novak', s:'me'}},
+
+  {id:'P-20402', nm:'Harborline Health, 2026 monitorship reporting', acc:'harborline', cc:'410',
+   liaison:'m-ortega', status:'won', since:'2026-04', start:-7, months:11, value:620, var:0.98,
+   campaign:null, split:[{cc:'410', p:0.74}, {cc:'420', p:0.26}],
+   parties:[{role:'End client', acc:'harborline'}, {role:'Retaining counsel', acc:'haldane'}],
+   referral:null,
+   contacts:['grant-holloway', 'abby-stern', 'priya-raman'],
+   team:[{id:'m-ortega', r:'liaison', cc:'410'}, {id:'d-alvarez', r:'delivery', cc:'410'},
+         {id:'r-iqbal', r:'delivery', cc:'410'}, {id:'a-boateng', r:'delivery', cc:'410'},
+         {id:'t-oyelaran', r:'delivery', cc:'420'}],
+   svc:'Quarterly reporting under the 2026 monitorship: testing the remediation plan and reporting to the audit committee until the undertaking expires.',
+   next:{w:'A. Stern wants the final quarter\u2019s report two weeks early, before the board changes over.', d:'2027-03-20', who:'d-alvarez', s:'ol'}},
+
+  {id:'P-20415', nm:'Atlas Energy, 2026 royalty audit, remaining fields', acc:'atlas', cc:'420',
+   liaison:'s-chen', status:'won', since:'2026-08', start:-4, months:8, value:430, var:0.96,
+   campaign:'energy-summit', split:[{cc:'420', p:0.81}, {cc:'430', p:0.19}],
+   parties:[{role:'End client', acc:'atlas'}, {role:'Retaining counsel', acc:'calder'},
+            {role:'Introduced by', acc:'peregrine'}],
+   referral:null,
+   contacts:['ben-ortiz', 'nadia-oakes'],
+   team:[{id:'s-chen', r:'liaison', cc:'420'}, {id:'n-varga', r:'delivery', cc:'420'},
+         {id:'f-dupont', r:'delivery', cc:'420'}, {id:'p-achebe', r:'delivery', cc:'430'}],
+   svc:'The last four fields of the royalty audit begun in 2026: volume reconciliation, deduction testing and a schedule the operator can respond to field by field.',
+   next:{w:'B. Ortiz has not signed off the field three schedule. Nothing can be billed until he does.', d:'2027-03-24', who:'n-varga', s:'ai'}},
+
+  {id:'P-20427', nm:'Brightwell Pharma, 2026 supply-chain review, final phase', acc:'brightwell', cc:'440',
+   liaison:'j-haig', status:'won', since:'2026-07', start:-5, months:9, value:470, var:0.97,
+   campaign:null, split:[{cc:'440', p:0.77}, {cc:'410', p:0.23}],
+   parties:[{role:'End client', acc:'brightwell'}, {role:'Retaining counsel', acc:'arden'}],
+   referral:null,
+   contacts:['carla-benn', 'ivo-petrov'],
+   team:[{id:'j-haig', r:'liaison', cc:'440'}, {id:'c-moreau', r:'delivery', cc:'440'},
+         {id:'y-tanaka', r:'delivery', cc:'440'}, {id:'b-adeyemi', r:'delivery', cc:'440'},
+         {id:'e-fairhurst', r:'delivery', cc:'410'}],
+   svc:'Closing out the supply-chain integrity review: the last two distributor sites, the consolidated findings and a remediation plan the regulator has already asked to see.',
+   next:{w:'C. Benn wants the two site reports merged into one before it goes to the board on 31 March.', d:'2027-03-26', who:'c-moreau', s:'me'}},
+
+  {id:'P-20433', nm:'Ravenhill Capital, 2026 valuation dispute, trial support', acc:'ravenhill', cc:'520',
+   liaison:'k-osei', status:'won', since:'2026-09', start:-3, months:7, value:385, var:0.98,
+   campaign:'valuation-brief', split:[{cc:'520', p:0.84}, {cc:'430', p:0.16}],
+   parties:[{role:'End client', acc:'ravenhill'}, {role:'Retaining counsel', acc:'arden'}],
+   referral:null,
+   contacts:['julian-roy', 'anita-kaur'],
+   team:[{id:'k-osei', r:'liaison', cc:'520'}, {id:'w-nkemelu', r:'delivery', cc:'520'},
+         {id:'o-lindgren', r:'delivery', cc:'520'}, {id:'e-rossi', r:'delivery', cc:'430'}],
+   svc:'Trial support on the 2026 valuation dispute: rebuttal of the other side\u2019s discount rate, cross-examination preparation and attendance at the March hearing.',
+   next:{w:'The hearing moved to 7 April. Re-plan the last two months before the forecast says otherwise.', d:'2027-03-16', who:'k-osei', s:'ai'}},
+
+  {id:'P-20441', nm:'Kestrel Grid, 2026 contract claim, quantum update', acc:'kestrel', cc:'510',
+   liaison:'t-reyes', status:'won', since:'2026-10', start:-2, months:8, value:340, var:0.97,
+   campaign:null, split:[{cc:'510', p:0.88}, {cc:'430', p:0.12}],
+   parties:[{role:'End client', acc:'kestrel'}, {role:'Retaining counsel', acc:'calder'}],
+   referral:null,
+   contacts:['sunita-rao', 'gordon-flett'],
+   team:[{id:'t-reyes', r:'liaison', cc:'510'}, {id:'i-kovac', r:'delivery', cc:'510'},
+         {id:'s-brandt', r:'delivery', cc:'510'}, {id:'m-sandoval', r:'delivery', cc:'430'}],
+   svc:'Updating the 2026 quantum on the contract claim for the amended pleading: re-measurement of the delay window and a revised prolongation schedule.',
+   next:{w:'S. Rao has the revised schedule and has not come back. Chase before the pleading deadline.', d:'2027-03-19', who:'i-kovac', s:'ol'}},
+
   {id:'P-20418', nm:'Meridian Steel, patent damages', acc:'meridian', cc:'430',
    liaison:'p-novak', status:'won', since:'2027-01', start:1, months:10, value:755, var:1.04,
    campaign:null, split:[{cc:'430', p:0.61}, {cc:'420', p:0.39}],
@@ -1014,9 +1098,18 @@ var roleOnTeam   = function (p, id) {
 };
 var pursuitsFor  = function (f) {
   f = f || {};
+  /* cc takes one cost centre or several. book(), monthly() and
+     committed() all already do, and a filter that silently returned
+     nothing for an array -- which is what comparing one with !== does --
+     is the kind of bug that looks like an empty practice. */
+  var wantCC = null;
+  if (f.cc) {
+    wantCC = {};
+    (typeof f.cc === 'string' ? [f.cc] : f.cc).forEach(function (c) { wantCC[c] = 1; });
+  }
   return PURSUITS.filter(function (p) {
     if (f.acc && p.acc !== f.acc) return false;
-    if (f.cc && p.split.every(function (l) { return l.cc !== f.cc; })) return false;
+    if (wantCC && p.split.every(function (l) { return !wantCC[l.cc]; })) return false;
     if (f.homeCC && p.cc !== f.homeCC) return false;
     if (f.status && p.status !== f.status) return false;
     if (f.open === true && !isOpen(p)) return false;
@@ -1162,6 +1255,96 @@ function committed(list, cc) {
     });
   });
   return {won:Math.round(won), weighted:Math.round(wtd), total:Math.round(won + wtd)};
+}
+
+/* ------------------------------------------------------------------ *
+ * Attainment: the three bands a goal is read against                  *
+ * ------------------------------------------------------------------ *
+ * A month's revenue is one number in the forecast grid, and three
+ * different kinds of promise:
+ *
+ *   actual    invoiced. The month is closed, the figure is Workday's,
+ *             and nobody here can argue with it.
+ *   backlog   signed and not yet delivered. A won matter's open months.
+ *             Near certain, but it has not happened.
+ *   pipeline  not won. An open matter's months, at full value or at the
+ *             status probability depending on which question is asked.
+ *
+ * Reading all three as one number is how a practice talks itself into
+ * being on target in March on the strength of work it has not sold. The
+ * bands come back separately and the caller decides what to add up.
+ *
+ * Every figure here resolves exactly as monthly() does -- typed first,
+ * then the actual in a closed month, then the plan -- so this view and
+ * the forecast grid can never disagree about a cell. */
+function attainment(list, ccs) {
+  var want = null, i;
+  if (ccs) { want = {}; (typeof ccs === 'string' ? [ccs] : ccs).forEach(function (c) { want[c] = 1; }); }
+  var out = {actual:[], backlog:[], pipeline:[], pipelineW:[]};
+  for (i = 0; i < MONTHS.length; i++) {
+    out.actual.push(0); out.backlog.push(0); out.pipeline.push(0); out.pipelineW.push(0);
+  }
+  list.forEach(function (p) {
+    var st = statusOf(p.status);
+    pursuitSeries(p).lines.forEach(function (L) {
+      if (want && !want[L.cc]) return;
+      for (i = 0; i < MONTHS.length; i++) {
+        var t = typed(p.id, L.cc, i);
+        var v = t !== null ? t : (isActual(i) && L.act[i] !== null ? L.act[i] : L.plan[i]);
+        if (!v) continue;
+        if (st.open) { out.pipeline[i] += v; out.pipelineW[i] += v * st.prob; }
+        else if (isActual(i)) out.actual[i] += v;
+        else out.backlog[i] += v;
+      }
+    });
+  });
+  out.pipelineW = out.pipelineW.map(function (x) { return Math.round(x); });
+  return out;
+}
+
+/* The periods a goal is read over. December 2026 is deliberately not
+   here: it is column 0 of the forecast window and it belongs to the
+   2026 goal, which this system does not hold. Putting thirteen months
+   of revenue against twelve months of target is the easiest way to make
+   a practice look better than it is, and it always errs that way.
+
+   A period is closed only when every month in it is. Q1 is the
+   interesting case -- two months invoiced and one still open -- and
+   calling that "closed" would be a lie in the direction of comfort. */
+var PERIOD_KINDS = [{k:'month', l:'Month'}, {k:'quarter', l:'Quarter'}, {k:'year', l:'Year'}];
+function periodsOf(kind) {
+  var out = [], i, j;
+  if (kind === 'year') {
+    out.push({k:'y2027', l:'2027', idx:[1,2,3,4,5,6,7,8,9,10,11,12]});
+  } else if (kind === 'quarter') {
+    for (j = 0; j < 4; j++) {
+      out.push({k:'q' + (j + 1), l:'Q' + (j + 1) + ' 27',
+                idx:[1 + j * 3, 2 + j * 3, 3 + j * 3]});
+    }
+  } else {
+    for (i = 1; i < MONTHS.length; i++) out.push({k:'m' + i, l:MONTHS[i].l, idx:[i]});
+  }
+  out.forEach(function (pd) {
+    var c = pd.idx.filter(function (i) { return isActual(i); }).length;
+    pd.closed = c === pd.idx.length ? 'all' : c ? 'part' : 'none';
+    pd.months = pd.idx.length;
+  });
+  return out;
+}
+/* Sum an attainment series over a period, and the goal beside it. */
+function overPeriod(att, pd) {
+  var f = function (a) {
+    return pd.idx.reduce(function (t, i) { return t + a[i]; }, 0);
+  };
+  return {actual:f(att.actual), backlog:f(att.backlog),
+          pipeline:f(att.pipeline), pipelineW:f(att.pipelineW)};
+}
+function goalOverPeriod(ccs, pd) {
+  var list = typeof ccs === 'string' ? [ccs] : ccs;
+  return list.reduce(function (t, cc) {
+    var g = goalSeries(cc);
+    return t + pd.idx.reduce(function (a, i) { return a + (g[i] || 0); }, 0);
+  }, 0);
 }
 
 /* ------------------------------------------------------------------ *
@@ -1549,6 +1732,8 @@ root.CRM = {
   /* numbers */
   lineSeries:lineSeries, pursuitSeries:pursuitSeries, book:book,
   monthly:monthly, monthlyByCC:monthlyByCC,
+  attainment:attainment, periodsOf:periodsOf, overPeriod:overPeriod,
+  goalOverPeriod:goalOverPeriod, PERIOD_KINDS:PERIOD_KINDS,
   typed:typed, setTyped:setTyped, TYPED:TYPED, EDITS:EDITS,
   /* activity and graph */
   ACTIVITY:ACTIVITY, activityForAccount:activityForAccount, activityForPursuit:activityForPursuit,

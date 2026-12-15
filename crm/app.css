@@ -327,3 +327,31 @@ table.fc tr.owned td.lbl{box-shadow:inset 3px 0 0 var(--accent)}
 table.fc tr.owned td.cell:not(.clsd){cursor:pointer}
 table.fc tr.owned td.cell:not(.clsd):hover{background:#1b2430}
 table.fc tr:not(.owned) td.cell{cursor:default}
+
+/* ---------- attainment ---------- */
+.card.ctl{padding:4px 16px}
+.ctlrow{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ctlrow:last-child{border-bottom:0}
+.ctll{flex:0 0 150px;color:var(--dim);font-size:11.5px;letter-spacing:.07em;
+      text-transform:uppercase;font-family:var(--mono)}
+.ctlc{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-width:0}
+select.sel{background:var(--card2);color:var(--ink);border:1px solid var(--line2);
+           border-radius:7px;padding:6px 10px;font:inherit;font-size:13px;max-width:300px}
+select.sel:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+svg.achart{display:block;width:100%;height:auto;padding:14px 8px 4px}
+svg.achart .gl{stroke:var(--line);stroke-width:1}
+svg.achart .ax{fill:var(--dim);font:11px var(--mono)}
+svg.achart .axd{fill:var(--dim2);font:9.5px var(--mono);letter-spacing:.04em}
+svg.achart .goaltick{stroke:#e8eef5;stroke-width:2;stroke-dasharray:none}
+svg.achart .hit{fill:transparent}
+svg.achart .acol:hover .hit{fill:#ffffff09}
+.slgd i.hatched{background-image:repeating-linear-gradient(45deg,transparent,transparent 2px,
+  #14171c 2px,#14171c 4px)}
+.slgd i.gtick{background:#e8eef5;height:2px;border-radius:0;align-self:center}
+table.fc.at td.lbl,table.fc.at th.lbl{min-width:210px}
+table.fc.at th .pt{display:block;color:var(--dim2);font-size:9.5px;letter-spacing:.04em;
+                   text-transform:none}
+table.fc.at .short{color:#f4857c}
+table.fc.at tr.goal td{color:var(--dim)}
+table.t .short{color:#f4857c}
+table.t .okpc{color:#6fcfa0}

@@ -273,6 +273,16 @@ function screenContact(id) {
 /* ------------------------------------------------------------------ *
  * One of ours                                                         *
  * ------------------------------------------------------------------ */
+/* A control row on a record page. The goals screen has its own because
+   it needs a select as well; this one is only chips. */
+function pctl(label, opts, act, cur) {
+  return '<div class="ctlrow"><span class="ctll">' + esc(label) + '</span><span class="ctlc">' +
+    opts.map(function (o) {
+      return '<button class="chip' + (o[1] === cur ? ' on' : '') + '" data-act="' + esc(act) +
+        '" data-v="' + esc(o[1]) + '">' + esc(o[0]) + '</button>';
+    }).join('') + '</span></div>';
+}
+
 function screenPerson(id) {
   var p = C.staff(id);
   if (!p) return notFound('person', id);
@@ -322,6 +332,35 @@ function screenPerson(id) {
     h += '<div style="margin-top:14px">' +
       bookPanel('Their line', lineWork, null,
         {sub:'everything anyone reporting to them is attached to'}) + '</div>';
+  }
+
+  /* The same question a leader asks of a practice, asked of a person:
+     what have they invoiced, what are they carrying, what is still to
+     win. Two toggles rather than four -- there is no cost centre to
+     choose and no goal to compare against, because the firm sets goals
+     by cost centre and a person has none. */
+  var aPeriod = root.APP.state.pPeriod || 'quarter';
+  var aBasis = root.APP.state.pBasis === 'f' ? 'f' : 'w';
+  var aRole = root.APP.state.pRole === 'liaison' ? 'liaison' : 'any';
+  var aList = aRole === 'liaison' ? led : own;
+  h += U.sectionHead('Invoiced, carried, and still to win', U.plural(aList.length, 'matter'),
+    '<span style="color:var(--dim);font-size:12.5px">$K, ' +
+    (aBasis === 'w' ? 'unsold work weighted' : 'unsold work at full value') + '</span>');
+  h += '<div class="card ctl">' +
+    pctl('Period', [['Month', 'month'], ['Quarter', 'quarter'], ['Year', 'year']],
+         'pperiod', aPeriod) +
+    pctl('Count unsold work', [['Weighted', 'w'], ['At full value', 'f']], 'pbasis', aBasis) +
+    pctl('How involved', [['On the team', 'any'], ['Liaison only', 'liaison']], 'prole', aRole) +
+    '</div>';
+  if (!aList.length) {
+    h += '<div class="card" style="margin-top:14px"><div class="empty">' + esc(p.nm) +
+      ' is not the liaison on anything. They are on ' + U.plural(own.length, 'matter') +
+      ' as a team member.</div></div>';
+  } else {
+    h += '<div style="margin-top:14px"></div>';
+    h += attainBlock(aList, {ccs:null, period:aPeriod, basis:aBasis, goals:false,
+      why:'There is no goal here because the firm sets goals by cost centre and not by person. ' +
+          'Dividing a practice goal by headcount would invent a target nobody agreed to.'});
   }
 
   h += '<div class="grid g23" style="margin-top:14px">';
@@ -433,6 +472,103 @@ function editNote(p) {
       stfLink(p.liaison) + ', the liaison, can change any of them.';
   }
   return '<p class="pgsub" style="margin-top:10px">' + t + '</p>';
+}
+
+/* ------------------------------------------------------------------ *
+ * Attainment: goals against the three bands, over any period          *
+ * ------------------------------------------------------------------ *
+ * Used by the goals screen and by a person's page, because a leader
+ * asking "how is the practice doing" and "how is this person doing"
+ * wants the same seven numbers and would not forgive them differing.
+ *
+ * opt.ccs     the cost centres the figures are drawn from
+ * opt.period  'month' | 'quarter' | 'year'
+ * opt.basis   'w' weighted, 'f' at full value
+ * opt.goals   false where no goal exists to compare against
+ * opt.why     a sentence explaining an absent goal
+ */
+function attainBlock(list, opt) {
+  opt = opt || {};
+  var ccs = opt.ccs, basis = opt.basis === 'f' ? 'f' : 'w';
+  var pds = C.periodsOf(opt.period || 'month');
+  var att = C.attainment(list, ccs);
+
+  var rows = pds.map(function (pd) {
+    var v = C.overPeriod(att, pd);
+    var pipe = basis === 'w' ? v.pipelineW : v.pipeline;
+    var goal = opt.goals === false ? 0 : C.goalOverPeriod(ccs, pd);
+    return {l:pd.l, closed:pd.closed, actual:v.actual, backlog:v.backlog,
+            pipeline:pipe, pipelineFull:v.pipeline, pipelineW:v.pipelineW,
+            goal:goal, total:v.actual + v.backlog + pipe};
+  });
+
+  var h = U.attainChart(rows, {alt:'Invoiced, signed and unsold revenue against goal, by ' +
+    (opt.period || 'month')});
+  h += U.bandLegend(basis);
+
+  /* the numbers, because a bar is for the shape and a table is for the
+     figure somebody has to repeat in a meeting */
+  var cols = [{h:opt.period === 'year' ? 'Year' : opt.period === 'quarter' ? 'Quarter' : 'Month',
+               nm:1}];
+  rows.forEach(function (r) { cols.push({h:r.l, n:1}); });
+  cols.push({h:'Total', n:1});
+
+  var sum = function (k) { return rows.reduce(function (a, r) { return a + r[k]; }, 0); };
+  var line = function (label, k, cls) {
+    return '<tr class="' + (cls || '') + '"><td class="lbl">' + label + '</td>' +
+      rows.map(function (r) {
+        return '<td class="' + (r.closed === 'all' ? 'clsd' : '') + (r[k] ? '' : ' zero') + '">' +
+          (Math.round(r[k]) || '&middot;') + '</td>';
+      }).join('') + '<td>' + Math.round(sum(k)) + '</td></tr>';
+  };
+
+  var head = '<tr><th class="lbl">' + esc(cols[0].h) + '</th>' +
+    rows.map(function (r) {
+      return '<th class="' + (r.closed === 'all' ? 'clsd' : '') + '">' + esc(r.l) +
+        (r.closed === 'part' ? '<span class="pt">part</span>' : '') + '</th>';
+    }).join('') + '<th>Total</th></tr>';
+
+  var body = line('Invoiced', 'actual') +
+             line('Signed, not yet delivered', 'backlog') +
+             line(basis === 'w' ? 'Not won yet, weighted' : 'Not won yet, at full value', 'pipeline') +
+             line('<b>Total</b>', 'total', 'tot');
+
+  if (opt.goals !== false) {
+    body += line('Goal', 'goal', 'goal');
+    body += '<tr class="goal"><td class="lbl">Against goal</td>' +
+      rows.map(function (r) {
+        var pc = r.goal ? Math.round(100 * r.total / r.goal) : null;
+        return '<td class="' + (r.closed === 'all' ? 'clsd' : '') +
+          (pc !== null && pc < 85 ? ' short' : '') + '">' +
+          (pc === null ? '&mdash;' : pc + '%') + '</td>';
+      }).join('') + '<td>' +
+      (sum('goal') ? Math.round(100 * sum('total') / sum('goal')) + '%' : '&mdash;') + '</td></tr>';
+    body += '<tr><td class="lbl">Gap to goal</td>' +
+      rows.map(function (r) {
+        var d = Math.round(r.total - r.goal);
+        return '<td class="' + (r.closed === 'all' ? 'clsd' : '') + (d < 0 ? ' short' : '') + '">' +
+          (r.goal ? (d >= 0 ? '+' : '') + d : '&mdash;') + '</td>';
+      }).join('') + '<td>' + (function () {
+        var d = Math.round(sum('total') - sum('goal'));
+        return sum('goal') ? (d >= 0 ? '+' : '') + d : '&mdash;';
+      })() + '</td></tr>';
+  }
+
+  h += '<div class="card pad0" style="margin-top:14px"><div class="scrollx">' +
+    '<table class="fc at"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
+
+  h += '<p class="pgsub" style="margin-top:10px">All figures are $K. ' +
+    (basis === 'w'
+      ? 'Weighted: work that is not won is counted at its status probability — ' +
+        C.STATUS.filter(function (x) { return x.open; }).map(function (x) {
+          return esc(x.l.toLowerCase()) + ' ' + Math.round(x.prob * 100) + '%';
+        }).join(', ') + '. '
+      : 'At full value: work that is not won is counted in full, as though every open ' +
+        'matter lands. Useful for the ceiling, misleading as a forecast. ') +
+    'A closed month is the invoice and cannot move. December 2026 is in the forecast grid ' +
+    'and not here: it is 2026 revenue, and the goals in this system are 2027’s.' +
+    (opt.why ? ' ' + opt.why : '') + '</p>';
+  return h;
 }
 
 /* ------------------------------------------------------------------ *
@@ -947,7 +1083,7 @@ root.REC = {
   screenPursuit:screenPursuit, screenCampaign:screenCampaign, screenMap:screenMap,
   screenNewAccount:screenNewAccount, screenNewContact:screenNewContact,
   screenNewPursuit:screenNewPursuit,
-  pursuitTable:pursuitTable, contactTable:contactTable, staffTable:staffTable, staffCaption:staffCaption, editNote:editNote,
+  pursuitTable:pursuitTable, contactTable:contactTable, staffTable:staffTable, staffCaption:staffCaption, editNote:editNote, attainBlock:attainBlock,
   forecastGrid:forecastGrid, bookPanel:bookPanel, notFound:notFound,
   accLink:accLink, conLink:conLink, stfLink:stfLink, purLink:purLink, A:A,
   accOptions:accOptions, staffOptions:staffOptions, dateSpan:dateSpan

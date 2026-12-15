@@ -241,5 +241,153 @@ console.log('\nscoping');
   if (fail === fail0) console.log('  scoping holds');
 })();
 
+/* ---- attainment: the three bands and the periods -------------------
+ * Every screen that reads a goal reads these, so the bands have to
+ * partition the same money the forecast grid shows and nothing may
+ * fall between them.                                                  */
+console.log('\nattainment');
+(function () {
+  var all = C.pursuitsFor({});
+
+  /* the bands add up to the grid, month by month, for every scope */
+  [null, '410', ['410', '420'], C.ccsOfGroup('dni'), C.ccsOfGroup('adv')].forEach(function (ccs) {
+    var att = C.attainment(all, ccs);
+    var m = C.monthly(all, ccs);
+    var nm = ccs ? (typeof ccs === 'string' ? ccs : ccs.join('+')) : 'the firm';
+    var bad = 0;
+    for (var i = 0; i < C.MONTHS.length; i++) {
+      if (Math.abs((att.actual[i] + att.backlog[i] + att.pipeline[i]) - m.val[i]) > 0.5) bad++;
+    }
+    ok(bad === 0, 'the three bands add up to the forecast grid for ' + nm);
+  });
+
+  var att = C.attainment(all, null);
+  var i;
+  for (i = 0; i < C.MONTHS.length; i++) {
+    if (C.isActual(i)) {
+      ok(att.backlog[i] === 0, C.MONTHS[i].l + ' is closed, so nothing is backlog in it');
+    } else {
+      ok(att.actual[i] === 0, C.MONTHS[i].l + ' is open, so nothing is invoiced in it');
+    }
+    ok(att.pipelineW[i] <= att.pipeline[i] + 0.5,
+       'weighted never exceeds full value in ' + C.MONTHS[i].l);
+  }
+  ok(att.actual.reduce(function (a, b) { return a + b; }, 0) > 0, 'something has been invoiced');
+  ok(att.pipeline.reduce(function (a, b) { return a + b; }, 0) > 0, 'and something is unsold');
+
+  /* open work is never invoiced, won work is never pipeline */
+  var openOnly = C.attainment(C.pursuitsFor({open:true}), null);
+  ok(openOnly.actual.every(function (v) { return v === 0; }), 'open work has invoiced nothing');
+  ok(openOnly.backlog.every(function (v) { return v === 0; }), 'and carries no backlog');
+  var wonOnly = C.attainment(C.pursuitsFor({open:false}), null);
+  ok(wonOnly.pipeline.every(function (v) { return v === 0; }), 'won work is never pipeline');
+
+  /* periods partition calendar 2027 and leave December 2026 out of it */
+  ['month', 'quarter', 'year'].forEach(function (k) {
+    var pds = C.periodsOf(k);
+    var seen = [];
+    pds.forEach(function (pd) { pd.idx.forEach(function (x) { seen.push(x); }); });
+    seen.sort(function (a, b) { return a - b; });
+    ok(seen.length === 12, k + ' covers twelve months');
+    ok(seen.join(',') === '1,2,3,4,5,6,7,8,9,10,11,12',
+       'and they are exactly January to December 2027');
+    ok(seen.indexOf(0) < 0, 'December 2026 is deliberately not in the ' + k + ' view');
+  });
+  ok(C.periodsOf('month').length === 12, 'twelve months');
+  ok(C.periodsOf('quarter').length === 4, 'four quarters');
+  ok(C.periodsOf('year').length === 1, 'one year');
+
+  /* Q1 is part closed, which is the case that matters: two months
+     invoiced and one still open is not a closed quarter */
+  var q = C.periodsOf('quarter');
+  ok(q[0].closed === 'part', 'Q1 is part closed, not closed');
+  ok(q[1].closed === 'none' && q[3].closed === 'none', 'Q2 and Q4 are open');
+  ok(C.periodsOf('year')[0].closed === 'part', 'and so is the year');
+  var mo = C.periodsOf('month');
+  ok(mo.filter(function (x) { return x.closed === 'all'; }).length === C.ACT_N - 1,
+     'the closed months of 2027 are the closed window months less December 2026');
+
+  /* a period total is the sum of its months, and the year is the sum of
+     the quarters -- the roll-up cannot invent or lose money */
+  ['actual', 'backlog', 'pipeline', 'pipelineW'].forEach(function (b) {
+    var byMonth = C.periodsOf('month').reduce(function (t, pd) {
+      return t + C.overPeriod(att, pd)[b];
+    }, 0);
+    var byQ = C.periodsOf('quarter').reduce(function (t, pd) {
+      return t + C.overPeriod(att, pd)[b];
+    }, 0);
+    var byYear = C.overPeriod(att, C.periodsOf('year')[0])[b];
+    ok(Math.abs(byMonth - byQ) < 0.5, b + ': the quarters sum to the months');
+    ok(Math.abs(byMonth - byYear) < 0.5, 'and the year to both');
+  });
+
+  /* goals do the same, and a cost centre's twelve months are its year */
+  C.PRACTICES.forEach(function (pr) {
+    var byQ = C.periodsOf('quarter').reduce(function (t, pd) {
+      return t + C.goalOverPeriod(pr.cc, pd);
+    }, 0);
+    ok(byQ === C.goalFor(pr.cc).year, pr.cc + ': the quarterly goals sum to the annual one');
+    ok(C.goalOverPeriod(pr.cc, C.periodsOf('year')[0]) === C.goalFor(pr.cc).year,
+       'and so does the year');
+  });
+  var dni = C.ccsOfGroup('dni');
+  ok(C.goalOverPeriod(dni, C.periodsOf('year')[0]) ===
+     dni.reduce(function (t, cc) { return t + C.goalFor(cc).year; }, 0),
+     'a group goal is the sum of its practices');
+
+  /* a filter by person is a subset of the practice, never larger --
+     the same over-count the group roll-up had */
+  C.ccsOfGroup('dni').forEach(function (cc) {
+    var whole = C.attainment(C.pursuitsFor({cc:cc}), cc);
+    var wt = whole.actual.concat(whole.backlog).reduce(function (a, b) { return a + b; }, 0);
+    C.staffInCC(cc).forEach(function (s) {
+      var mine = C.attainment(C.pursuitsFor({person:s.id, cc:cc}), cc);
+      var mt = mine.actual.concat(mine.backlog).reduce(function (a, b) { return a + b; }, 0);
+      ok(mt <= wt + 0.5, s.nm + ' cannot carry more of ' + cc + ' than ' + cc + ' holds');
+    });
+  });
+
+  /* liaison is a subset of on-the-team, for everybody */
+  C.STAFF.forEach(function (s) {
+    var led = C.pursuitsFor({liaison:s.id}), on = C.pursuitsFor({person:s.id});
+    ok(led.every(function (p) { return on.indexOf(p) > -1; }),
+       s.nm + ': every matter they lead is one they are on');
+  });
+
+  /* the cc filter takes one or many, which is what the goals screen
+     passes it -- comparing an array with !== returned nothing */
+  ok(C.pursuitsFor({cc:'410'}).length === C.pursuitsFor({cc:['410']}).length,
+     'the cc filter takes an array as well as a string');
+  ok(C.pursuitsFor({cc:C.ccsOfGroup('dni')}).length >= C.pursuitsFor({cc:'410'}).length,
+     'and several cost centres find at least as much as one');
+  var union = {};
+  C.ccsOfGroup('dni').forEach(function (cc) {
+    C.pursuitsFor({cc:cc}).forEach(function (p) { union[p.id] = 1; });
+  });
+  ok(C.pursuitsFor({cc:C.ccsOfGroup('dni')}).length === Object.keys(union).length,
+     'and finds exactly the union of them');
+})();
+
+/* ---- the book has work that started before 2027 -------------------- */
+console.log('\ncontinuing work');
+(function () {
+  var early = C.PURSUITS.filter(function (p) { return p.start < 0; });
+  ok(early.length >= 5, 'the book holds engagements that began in 2026 (' + early.length + ')');
+  early.forEach(function (p) {
+    var ser = C.pursuitSeries(p);
+    var before = ser.lines.reduce(function (a, L) { return a + L.before; }, 0);
+    ok(before > 0, p.id + ' billed something before the window opened');
+    ok(p.status === 'won', p.id + ' is won, as work already running must be');
+  });
+  /* and they are why January is not empty */
+  C.PRACTICES.forEach(function (pr) {
+    var att = C.attainment(C.pursuitsFor({cc:pr.cc}), pr.cc);
+    var jan = att.actual[1] + att.backlog[1] + att.pipelineW[1];
+    var goal = C.goalSeries(pr.cc)[1];
+    ok(jan > goal * 0.4, pr.cc + ' has real revenue in January (' + Math.round(jan) +
+       ' against a goal of ' + goal + ')');
+  });
+})();
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }
