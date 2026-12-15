@@ -1198,7 +1198,7 @@ function screenForecast() {
         'ones outside your scope and, where a matter is shared, the other business group. ' +
         'Open a row to see who contributes what. This is what the firm earns on the work, ' +
         'not what ' + (picked.length === 1 ? esc(C.ccLabel(picked[0])) : 'these cost centres') +
-        ' earns, so it does not divide into a goal.'
+        ' ' + U.vb(picked.length, 'earns', 'earn') + ', so it does not divide into a goal.'
       : 'Every figure is <b>' + (all ? 'your' : 'the selected') + ' cost centres’ share</b> ' +
         'of each matter, which is the money the goal is set against. Switch to ' +
         '<b>whole matter</b> to see what the firm earns on the same work.') +

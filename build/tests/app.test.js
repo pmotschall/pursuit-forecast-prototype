@@ -1219,6 +1219,8 @@ console.log('several cost centres at once, and the whole matter');
   ok(d.querySelectorAll('#view tr.par').length === all,
      'whole matter gives one row per matter, not one per line');
   ok(whole.indexOf('Open a row to see who contributes what') > -1, 'and says how to break it down');
+  ok(whole.indexOf('cost centres earns') < 0, 'no "these cost centres earns"');
+  ok(whole.indexOf('cost centres earn,') > -1, 'it reads "these cost centres earn"');
 
   /* the headline total really is bigger, because it counts other people's lines */
   const ourShare = C.committed(C.pursuitsFor({cc:ccs}), ccs).total;
