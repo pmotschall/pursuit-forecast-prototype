@@ -19,8 +19,17 @@
  *   oversight each month.
  *
  *   the DELIVERY CREW -- managers, associates and analysts who bill the bulk of
- *   the hours. They are not on the pursuit team, never open a forecasting app,
- *   and need no licence for one.
+ *   the hours. They are not on the pursuit team and most of them never open the
+ *   app, which is why most of them need no licence.
+ *
+ * SEPARATE POPULATIONS, NOT SEPARATE WRITE RIGHTS. Being on the delivery crew
+ * does not make somebody a reader. Whoever does the work knows before anybody
+ * else that next month's figure is wrong, and a forecast that can only be
+ * corrected by the SMD who sold it is a forecast that goes stale between
+ * month-ends. So a licensed person -- on either population -- may write the
+ * forecast line their own involvement is charged to, and no other line, while
+ * the matter itself (its status, its team, who is named against it) stays with
+ * the liaison and the pursuit team. See canWriteForecastLine.
  *
  * Collapsing these into one "team" loses the distinction a leader is asking
  * about. "Who is accountable" and "who is doing it" are different questions with
@@ -256,4 +265,70 @@ export function splitPopulations(
     .filter((x) => x.person)
     .sort((a, b) => a.person.name.localeCompare(b.person.name));
   return { pursuitTeam, delivery };
+}
+
+/**
+ * May this person type over a month of one cost-centre line?
+ *
+ * The three answers, in the order they are checked:
+ *
+ *   the LIAISON writes every line of their own matter, because the forecast as
+ *   a whole is the thing they answer for;
+ *
+ *   ANYONE ELSE ON THE MATTER -- pursuit team or delivery crew, it makes no
+ *   difference -- writes the line their own involvement is charged to, and no
+ *   other. Another practice's share of the same matter is another practice's
+ *   number;
+ *
+ *   a LEADER writes any line inside their own scope and none outside it. A 410
+ *   leader cannot open 440's page, so they cannot type over 440's figure on a
+ *   shared matter either. The ceiling is the same one in both directions.
+ *
+ * Two people on one matter in one cost centre both write that line. That is
+ * deliberate: the audit row records who, and a forecast with one keyholder is
+ * a forecast nobody updates while they are on leave.
+ *
+ * `isLicensed` is the access tier, not the grade. A record-only person has no
+ * account, so in practice the question never reaches here -- it is checked
+ * because the rule should not rest on that being true.
+ */
+export function canWriteForecastLine(args: {
+  personId: string;
+  isLicensed: boolean;
+  /** Cost centres the person leads, if any. Empty for a non-leader. */
+  scopeCostCentres: readonly string[];
+  /** Every involvement on the matter in question. */
+  involvements: readonly Involvement[];
+  /** The line being written. */
+  costCentre: string;
+}): boolean {
+  const { personId, isLicensed, scopeCostCentres, involvements, costCentre } = args;
+  if (!isLicensed) return false;
+
+  const mine = involvements.filter((i) => i.personId === personId);
+  if (mine.some((i) => i.kind === 'liaison')) return true;
+  if (mine.length > 0) return mine.some((i) => i.costCentre === costCentre);
+
+  return scopeCostCentres.includes(costCentre);
+}
+
+/**
+ * May this person change the matter itself -- its status, its team, who is
+ * named against it? Narrower than the line rule on purpose: an analyst
+ * correcting their own forecast line should not be able to mark the engagement
+ * Won.
+ */
+export function canWriteProject(args: {
+  personId: string;
+  isLicensed: boolean;
+  scopeCostCentres: readonly string[];
+  involvements: readonly Involvement[];
+}): boolean {
+  const { personId, isLicensed, scopeCostCentres, involvements } = args;
+  if (!isLicensed) return false;
+
+  const mine = involvements.filter((i) => i.personId === personId);
+  if (mine.some((i) => i.kind === 'liaison' || i.kind === 'pursuitTeam')) return true;
+
+  return involvements.some((i) => scopeCostCentres.includes(i.costCentre));
 }

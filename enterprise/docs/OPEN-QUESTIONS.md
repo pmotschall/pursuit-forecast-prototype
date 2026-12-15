@@ -130,7 +130,35 @@ Move them to `cr_pipelinepolicy` before go-live so a practice can be tuned witho
 a deployment. **Resist per-status decay rates** until somebody can say what they
 should be — the request will come, and the answer is usually that nobody knows.
 
-## 11. What is NOT in the prototype and will be asked for
+## 11. Does the delivery crew need licences now that they can write?
+
+**Blocking for the licence count, not for the build.**
+
+The rule is settled: anybody who signs in may change the forecast line their own
+work on a matter is charged to (`canWriteForecastLine` in `orgscope.ts`). What is
+not settled is who signs in.
+
+The firm's stated figures are **1,000 full users and 1,000 attributed people**,
+and that split was drawn on the assumption that the delivery crew never open a
+forecasting app. The new rule makes the crew the people best placed to keep a
+line honest — and then the tier denies most of them the account to do it with.
+In the prototype's own data, **8 of 9 record-only people are on at least one
+matter**; at the firm's scale the same proportion is several hundred people who
+are on the work and cannot correct the number.
+
+Three answers, and the firm has to pick one:
+
+| | What it means | Cost |
+|---|---|---|
+| **Leave it** | The liaison keeps typing everyone's figures. The rule changes nothing for the crew. | Nothing, and the forecast stays as stale as it is now. |
+| **Licence the managers** | Managers get full accounts; associates and analysts stay attributed. Managers run the day-to-day on a matter and are the realistic authors of an estimate. | The Manager share of headcount, at the premium tier. Model it in `build/costmodel.py`, where Managers currently carry a seat and Associates and Analysts do not. |
+| **Licence everyone on a matter** | Anybody staffed on anything gets an account. | Close to the full 2,000, which is the number the business case was written to avoid. |
+
+Do not let this be decided by default. The second row is the one worth costing,
+and the question to put to the sponsor is narrow: **who do you actually expect to
+type next month's figure — the SMD who sold it, or the manager running it?**
+
+## 12. What is NOT in the prototype and will be asked for
 
 - **Logging an activity from the UI.** You can read activity from four directions
   and not add a touch from any of them. If a partner is meant to log a call here

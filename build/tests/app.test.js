@@ -71,18 +71,28 @@ console.log('\nmember: L. Okafor');
   });
   ok(own.length >= 3, 'they have a real book (' + own.length + ' matters)');
 
-  /* nav: no People, no Forecast, no Admin for a member */
+  /* nav: no People, no Admin for a member. They do get a forecast, but
+     it is their own matters, never the practice's. */
   const nav = w.document.getElementById('navlist').innerHTML;
   ok(nav.indexOf('#/people') < 0, 'a member gets no People directory');
-  ok(nav.indexOf('#/forecast') < 0, 'and no firm forecast');
   ok(nav.indexOf('#/admin') < 0, 'and no administration');
-  has(nav, '#/pipeline', 'but does get their matters');
+  has(nav, 'My forecast', 'but does get their own forecast');
+  has(nav, '#/pipeline', 'and their matters');
   has(nav, '#/map', 'and the relationship map');
 
   /* the routes a member is refused */
   has(go(w, '#/people'), 'Not found', 'the People route is refused');
-  has(go(w, '#/forecast'), 'Not found', 'the Forecast route is refused');
   has(go(w, '#/admin'), 'Not found', 'the Admin route is refused');
+
+  /* the forecast they do get holds their matters and no others */
+  const fc = go(w, '#/forecast');
+  has(fc, 'My forecast', 'the forecast is their own');
+  ok(fc.indexOf('Goal') < 0, 'with no practice goal on it');
+  own.forEach(function (p) { has(fc, p.nm, p.id + ' is in it'); });
+  C.PURSUITS.filter(p => !C.onTeam(p, 'l-okafor') && p.liaison !== 'l-okafor')
+    .forEach(function (p) {
+      ok(fc.indexOf('#/pursuit/' + p.id) < 0, p.id + ' is not, being nothing to do with them');
+    });
   has(go(w, '#/practice/430'), 'Not found', 'another practice is refused');
   has(go(w, '#/group/dni'), 'Not found', 'the group roll-up is refused');
   /* and a person outside their working circle */
@@ -403,6 +413,86 @@ console.log('\ncreating records');
   has(go(w, '#/practice/410'), '#/pursuit/' + pur.id, 'and in the practice');
   has(go(w, '#/home'), 'Forensic Accounting', 'and the practice home still renders');
   has(go(w, '#/pipeline'), '#/pursuit/' + pur.id, 'and in the pipeline');
+})();
+
+/* ---- who owns which line ------------------------------------------- *
+ * A person on the team may change the line their own work is charged to
+ * and no other, so a matter split across two practices has rows that are
+ * theirs and rows that are not. The liaison may change all of them. The
+ * rule has to hold per line, not per matter, or it is not the rule.      */
+console.log('\nwho owns which forecast line');
+(function () {
+  const w = boot(); const C = w.CRM; const d = w.document;
+  w.APP.signIn('l-okafor');
+
+  /* P-20455 is split 410 / 440 / 420. L. Okafor is delivery, charged to
+     410, and is not the liaison -- M. Ortega is. */
+  const p = C.pursuit('P-20455');
+  const mine = p.team.filter(t => t.id === 'l-okafor')[0];
+  ok(!!mine && mine.r === 'delivery', 'L. Okafor is on P-20455 as delivery');
+  ok(p.liaison !== 'l-okafor', 'and is not its liaison');
+  ok(p.split.length > 1, 'and the matter is split across practices');
+
+  ok(w.APP.canEditLine(p, mine.cc), 'the line their work is charged to is theirs to change');
+  p.split.filter(l => l.cc !== mine.cc).forEach(function (l) {
+    ok(!w.APP.canEditLine(p, l.cc), l.cc + ' is not theirs to change');
+  });
+  ok(!w.APP.canEdit(p), 'and they still may not change the matter itself');
+
+  const v = go(w, '#/pursuit/P-20455');
+  const refs = Array.prototype.map.call(d.querySelectorAll('[data-edit]'),
+    e => e.getAttribute('data-edit').split('|'));
+  ok(refs.length > 0, 'the grid offers them something to change');
+  ok(refs.every(r => r[1] === mine.cc),
+     'and only their own cost-centre line (' + mine.cc + ')');
+  ok(refs.every(r => !C.isActual(+r[2])), 'never a closed month');
+  ok(refs.length === C.MONTHS.length - C.ACT_N, 'every open month of that one line');
+  has(v, 'which your work on this matter is charged to', 'the page says why that line');
+  has(v, C.ccLabel(mine.cc), 'and names it');
+  ok(v.indexOf('data-act="status"') < 0, 'with no way to change the status');
+  ok(v.indexOf('data-act="addteam"') < 0, 'and no way to add somebody to it');
+
+  /* they can actually type in it, and the record says it was them */
+  const cell = d.querySelector('[data-edit]');
+  const ref = cell.getAttribute('data-edit').split('|');
+  cell.click();
+  const inp = cell.querySelector('input');
+  ok(!!inp, 'clicking their own open month opens an input');
+  inp.value = '41';
+  inp.onblur();
+  ok(C.typed('P-20455', ref[1], +ref[2]) === 41, 'and the figure is kept');
+  ok(C.EDITS.length === 1 && C.EDITS[0].who === 'l-okafor', 'credited to them');
+
+  /* the same person, on a matter they do lead, owns every line */
+  const own = C.pursuit('P-20648');
+  ok(own.liaison === 'l-okafor', 'L. Okafor is the liaison on P-20648');
+  own.split.forEach(function (l) {
+    ok(w.APP.canEditLine(own, l.cc), 'so ' + l.cc + ' is theirs to change');
+  });
+  const v2 = go(w, '#/pursuit/P-20648');
+  const refs2 = Array.prototype.map.call(d.querySelectorAll('[data-edit]'),
+    e => e.getAttribute('data-edit').split('|'));
+  ok(refs2.length === (C.MONTHS.length - C.ACT_N) * own.split.length,
+     'and every open month of every line is offered');
+  has(v2, 'You are the liaison', 'and the page says so');
+
+  /* a leader is held to their own scope too: R. Iyer leads 410 and is on
+     P-20644, which is home-roomed to 440 */
+  w.APP.signIn('r-iyer');
+  const sh = C.pursuit('P-20644');
+  ok(sh.liaison !== 'r-iyer', 'R. Iyer is not the liaison on P-20644');
+  ok(w.APP.canEditLine(sh, '410'), 'they can change the 410 line');
+  ok(!w.APP.canEditLine(sh, '440'), 'but not 440, which is another practice');
+  ok(!w.APP.canEditLine(sh, '420'), 'nor 420');
+
+  /* a record-only person writes nothing, whatever they are on */
+  const rec = C.STAFF.filter(x => x.tier === 'record')[0];
+  ok(!!rec, 'there are record-only people');
+  const onIt = C.pursuitsFor({person:rec.id})[0];
+  if (onIt) {
+    w.APP.signIn('r-whitlock');
+    ok(C.onTeam(onIt, rec.id), rec.nm + ' is on ' + onIt.id + ' without an account');
+  }
 })();
 
 /* ---- typing over a month ------------------------------------------- */

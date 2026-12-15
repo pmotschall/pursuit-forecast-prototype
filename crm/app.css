@@ -319,3 +319,11 @@ table.t tbody tr.clk:hover a.rowlink{color:var(--accent)}
   .who .rl{display:none}
   h1.pg{font-size:20px}
 }
+
+/* A row whose figures are yours to change. On a matter split across two
+   practices you may own one row and not the next, so the grid says which
+   is which before you click and find out. */
+table.fc tr.owned td.lbl{box-shadow:inset 3px 0 0 var(--accent)}
+table.fc tr.owned td.cell:not(.clsd){cursor:pointer}
+table.fc tr.owned td.cell:not(.clsd):hover{background:#1b2430}
+table.fc tr:not(.owned) td.cell{cursor:default}

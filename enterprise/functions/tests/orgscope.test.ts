@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  canWriteForecastLine, canWriteProject,
   indexPeople, narrowToKind, narrowToPerson, projectsForPeople, reportsOf, splitPopulations,
   type Involvement, type Person, type Screen,
 } from '../src/domain/orgscope';
@@ -170,5 +171,93 @@ describe('splitPopulations', () => {
     // D. Alvarez bills to 410 on P-2, a pursuit owned by 430.
     const onP2 = splitPopulations(INV, 'P-2', idx());
     expect(onP2.delivery.find((d) => d.person.id === 'mgr')!.costCentre).toBe('410');
+  });
+});
+
+/**
+ * Whoever does the work may correct their own line. The separation of pursuit
+ * team from delivery crew is about answering different questions, not about
+ * handing one of them a read-only app.
+ */
+describe('canWriteForecastLine', () => {
+  const on = (pid: string) => INV.filter((i) => i.projectId === pid);
+  const ask = (personId: string, costCentre: string, pid = 'P-1', scope: string[] = []) =>
+    canWriteForecastLine({
+      personId, isLicensed: true, scopeCostCentres: scope,
+      involvements: on(pid), costCentre,
+    });
+
+  it('lets the liaison write every line of their own matter', () => {
+    expect(ask('smd', '410')).toBe(true);
+    expect(ask('smd', '420')).toBe(true);
+  });
+
+  it('lets a delivery person write the line their hours are charged to', () => {
+    // D. Alvarez bills to 410 on P-1 and is not on the pursuit team.
+    expect(ask('mgr', '410')).toBe(true);
+  });
+
+  it('and stops them at another practice’s line on the same matter', () => {
+    expect(ask('mgr', '420')).toBe(false);
+  });
+
+  it('holds the pursuit team to the same line rule as the crew', () => {
+    // J. Park is pursuitTeam against 420, not liaison.
+    expect(ask('md', '420')).toBe(true);
+    expect(ask('md', '410')).toBe(false);
+  });
+
+  it('follows the involvement, not where the person sits', () => {
+    // D. Alvarez sits in 410 and bills 410 on P-2, which 430 owns.
+    expect(ask('mgr', '410', 'P-2')).toBe(true);
+    expect(ask('mgr', '430', 'P-2')).toBe(false);
+  });
+
+  it('lets a leader write inside their scope and nowhere else', () => {
+    expect(ask('gl', '410', 'P-1', ['410', '420'])).toBe(true);
+    expect(ask('gl', '420', 'P-1', ['410', '420'])).toBe(true);
+    expect(ask('gl', '430', 'P-2', ['410', '420'])).toBe(false);
+  });
+
+  it('refuses somebody with no involvement and no scope', () => {
+    expect(ask('an', '410')).toBe(false);
+  });
+
+  it('refuses a record-only person whatever they are on', () => {
+    expect(canWriteForecastLine({
+      personId: 'mgr', isLicensed: false, scopeCostCentres: ['410'],
+      involvements: on('P-1'), costCentre: '410',
+    })).toBe(false);
+  });
+
+  it('lets two people on the same line both write it', () => {
+    // R. Iqbal bills 410 on P-1 alongside D. Alvarez. The audit row, not the
+    // permission, is what tells them apart.
+    expect(ask('mgr', '410')).toBe(true);
+    expect(ask('as', '410')).toBe(true);
+  });
+});
+
+describe('canWriteProject', () => {
+  const on = (pid: string) => INV.filter((i) => i.projectId === pid);
+  const ask = (personId: string, pid = 'P-1', scope: string[] = []) =>
+    canWriteProject({ personId, isLicensed: true, scopeCostCentres: scope, involvements: on(pid) });
+
+  it('is the liaison and the pursuit team', () => {
+    expect(ask('smd')).toBe(true);
+    expect(ask('md')).toBe(true);
+  });
+
+  it('is NOT the delivery crew, who can still fix their own forecast line', () => {
+    expect(ask('mgr')).toBe(false);
+    expect(canWriteForecastLine({
+      personId: 'mgr', isLicensed: true, scopeCostCentres: [],
+      involvements: on('P-1'), costCentre: '410',
+    })).toBe(true);
+  });
+
+  it('is a leader with somebody of theirs on it', () => {
+    expect(ask('gl', 'P-1', ['410', '420'])).toBe(true);
+    expect(ask('gl', 'P-3', ['410', '420'])).toBe(false);
   });
 });

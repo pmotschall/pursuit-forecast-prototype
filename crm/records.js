@@ -409,6 +409,32 @@ function staffTable(ids) {
   return U.table(cols, rows, {empty:'Nobody reports to this person.'});
 }
 
+/* Says, on this matter, which lines this person may change and why. The
+   grid already marks them; this answers the next question, which is
+   always "why that one and not the other". */
+function editNote(p) {
+  var mine = root.APP.editableCCs(p), all = p.split.length, who = C.staff(p.liaison);
+  var t = '';
+  if (!mine.length) {
+    t = 'None of these figures is yours to change. The forecast on ' + esc(p.nm) +
+      ' belongs to ' + stfLink(p.liaison) + ', the liaison' +
+      (C.onTeam(p, root.APP.sessionId()) ? ', and to whoever is charged to each line' : '') + '.';
+  } else if (p.liaison === root.APP.sessionId()) {
+    t = 'You are the liaison, so every line here is yours to change. The people ' +
+      'charged to each line can change their own.';
+  } else if (mine.length === all) {
+    t = 'Every line here is inside your scope, so all of them are yours to change. ' +
+      stfLink(p.liaison) + ' is the liaison and owns the forecast as a whole.';
+  } else {
+    t = 'You can change ' + mine.map(function (cc) {
+          return '<b>' + esc(C.ccLabel(cc)) + '</b>';
+        }).join(' and ') + ', which your work on this matter is charged to. The other ' +
+      (all - mine.length === 1 ? 'line belongs' : 'lines belong') + ' to another practice; ' +
+      stfLink(p.liaison) + ', the liaison, can change any of them.';
+  }
+  return '<p class="pgsub" style="margin-top:10px">' + t + '</p>';
+}
+
 /* ------------------------------------------------------------------ *
  * Pursuit                                                             *
  * ------------------------------------------------------------------ */
@@ -460,11 +486,16 @@ function screenPursuit(id) {
     '</div></div>';
 
   /* the forecast grid */
+  var myCCs = root.APP.editableCCs(p);
   h += U.sectionHead('Forecast by cost centre and month',
     U.plural(p.split.length, 'cost centre'),
-    canEdit ? '<span style="color:var(--dim);font-size:12.5px">Click an open month to change it</span>' :
-      '<span class="pill dim">Read only for you</span>');
-  h += forecastGrid([p], {editable:canEdit, pursuit:p.id});
+    myCCs.length ? '<span style="color:var(--dim);font-size:12.5px">Click an open month to ' +
+      'change it</span>' : '<span class="pill dim">Read only for you</span>');
+  h += forecastGrid([p], {
+    editable: function (pid, cc) { return root.APP.canEditLine(p, cc); },
+    pursuit: p.id
+  });
+  h += editNote(p);
 
   /* parties */
   h += U.sectionHead('Who is involved', U.plural(p.parties.length + (p.referral ? 1 : 0), 'party'));
@@ -570,19 +601,28 @@ function forecastGrid(list, opt) {
       return '<th class="' + col(j) + '">' + esc(m.l) + '</th>';
     }).join('') + '<th>Total</th><th>Estimate</th></tr>';
 
+  /* mine() answers per line, not per grid: on a matter split across two
+     practices somebody may own one row of it and not the next. */
+  var mine = typeof opt.editable === 'function' ? opt.editable
+           : function () { return !!opt.editable; };
+  var anyMine = false;
+
   var body = rows.map(function (r) {
     var tot = r.vals.reduce(function (a, b) { return a + b.v; }, 0);
+    var own = mine(r.pid, r.cc);
+    if (own) anyMine = true;
     var cells = r.vals.map(function (c, j) {
       var closed = C.isActual(j);
       var cls = ['cell', col(j), c.typed ? 'typd' : '', c.v ? '' : 'zero']
         .filter(Boolean).join(' ');
       return '<td class="' + cls + '"' +
-        (opt.editable && !closed ? ' data-edit="' + r.pid + '|' + r.cc + '|' + j + '" tabindex="0"' : '') +
+        (own && !closed ? ' data-edit="' + r.pid + '|' + r.cc + '|' + j + '" tabindex="0"' : '') +
         ' title="' + esc(C.MONTHS[j].l + ' \u00b7 ' + (closed ? 'actual, from Workday' :
-          c.typed ? 'typed by hand' : 'from the estimate and the dates')) + '">' +
+          c.typed ? 'typed by hand' : 'from the estimate and the dates') +
+          (closed ? '' : own ? ' \u00b7 yours to change' : ' \u00b7 not yours to change')) + '">' +
         (c.v ? c.v : '&middot;') + '</td>';
     }).join('');
-    return '<tr><td class="lbl">' +
+    return '<tr class="' + (own ? 'owned' : '') + '"><td class="lbl">' +
       (r.nm ? '<a href="#/pursuit/' + r.pid + '">' + esc(r.nm) + '</a><br>' : '') +
       '<span class="src">' + esc(r.cc) + '</span> ' + esc(C.practiceOf(r.cc).nm) +
       (r.before ? '<div class="sub" style="color:var(--dim2);font-size:11px">' +
@@ -618,6 +658,8 @@ function forecastGrid(list, opt) {
     '<div class="slgd" style="margin-top:10px">' +
     '<span><i style="background:#0a0d11;box-shadow:inset 0 0 0 1px var(--line2)"></i>Left of the ' +
     'line: closed, the invoiced actual, changed in Workday</span>' +
+    (anyMine ? '<span><i style="background:var(--accent)"></i>A row you can change &mdash; ' +
+      'click any open month in it</span>' : '') +
     '<span><i style="background:var(--accent)"></i>Typed by hand</span>' +
     '<span style="color:var(--dim2)">Everything else is spread from the estimate and the dates</span>' +
     '</div>';
@@ -905,7 +947,7 @@ root.REC = {
   screenPursuit:screenPursuit, screenCampaign:screenCampaign, screenMap:screenMap,
   screenNewAccount:screenNewAccount, screenNewContact:screenNewContact,
   screenNewPursuit:screenNewPursuit,
-  pursuitTable:pursuitTable, contactTable:contactTable, staffTable:staffTable, staffCaption:staffCaption,
+  pursuitTable:pursuitTable, contactTable:contactTable, staffTable:staffTable, staffCaption:staffCaption, editNote:editNote,
   forecastGrid:forecastGrid, bookPanel:bookPanel, notFound:notFound,
   accLink:accLink, conLink:conLink, stfLink:stfLink, purLink:purLink, A:A,
   accOptions:accOptions, staffOptions:staffOptions, dateSpan:dateSpan

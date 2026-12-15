@@ -87,13 +87,50 @@ function scopePursuits() {
   });
   return out;
 }
-/* Who may change a forecast figure: the liaison, anyone on the pursuit
-   team, and the leaders above them. Delivery staff bill the hours and do
-   not own the number. */
-function canEdit(p) {
+/* Two different questions, and they have different answers.
+
+   canEditLine -- who may change one month of one cost-centre line. The
+   person doing the work knows before anyone else that next month's
+   number is wrong, so anybody on the team may change the line their own
+   work is charged to, whether they are selling the matter or delivering
+   it. They cannot touch another cost centre's line: that is somebody
+   else's practice and somebody else's number. The liaison may change
+   every line, because the forecast as a whole is what they are
+   accountable for. A leader may change any line inside their own scope
+   and none outside it -- a 410 leader has no business typing over the
+   440 figure on a shared matter, any more than they can open 440's page.
+
+   canEdit -- who may change the matter itself: its status, who is on it,
+   who is named against it. That stays with the liaison, the people
+   selling it, and the leaders above them. An analyst billing hours to it
+   can correct their own forecast line without being able to mark the
+   whole thing Won.
+
+   Both refuse a record-only person. They have no account to sign in
+   with, so the question should never arise; the rule is written down
+   rather than left resting on that. */
+function teamLineCC(p, id) {
+  for (var i = 0; i < p.team.length; i++) { if (p.team[i].id === id) return p.team[i].cc; }
+  return null;
+}
+function canEditLine(p, cc) {
+  if (me().tier !== 'full') return false;
   if (p.liaison === SESS.id) return true;
-  var r = C.roleOnTeam(p, SESS.id);
-  if (r === 'pursuit') return true;
+  var mine = teamLineCC(p, SESS.id);
+  if (mine !== null) return mine === cc;
+  if (SESS.role === 'member') return false;
+  return C.teamIds(p).some(function (i) { return canSeePerson(i); }) &&
+         scopeCCs().indexOf(cc) > -1;
+}
+function editableCCs(p) {
+  var out = {};
+  p.split.forEach(function (l) { if (canEditLine(p, l.cc)) out[l.cc] = 1; });
+  return Object.keys(out);
+}
+function canEdit(p) {
+  if (me().tier !== 'full') return false;
+  if (p.liaison === SESS.id) return true;
+  if (C.roleOnTeam(p, SESS.id) === 'pursuit') return true;
   if (SESS.role === 'member') return false;
   return C.teamIds(p).some(function (i) { return canSeePerson(i); }) &&
          scopeCCs().some(function (cc) { return p.split.some(function (l) { return l.cc === cc; }); });
@@ -159,6 +196,10 @@ function navItems() {
   if (SESS.role !== 'member') {
     items.push({t:'People', h:'#/people', ic:'⚇', ct:scopeStaff().length});
     items.push({t:'Forecast', h:'#/forecast', ic:'⊞'});
+  } else {
+    /* A member can change the forecast on the matters they are on, so
+       they get one grid to do it in rather than four matter pages. */
+    items.push({t:'My forecast', h:'#/forecast', ic:'⊞'});
   }
   items.push({t:'Campaigns', h:'#/campaigns', ic:'⚑', ct:C.CAMPAIGNS.length});
   if (SESS.role === 'group') {
@@ -659,8 +700,40 @@ function screenPeople() {
   return h;
 }
 
+/* A member's forecast is the matters they are on, every line of each --
+   the lines that are not theirs are shown because they are part of the
+   same matter and the total is meaningless without them, and the grid
+   marks which rows they may actually change. No goal: a practice goal is
+   not a person's, and putting one here would invite reading a single
+   person's number against the whole practice's target. */
+function screenMyForecast() {
+  var list = C.pursuitsFor({person:SESS.id});
+  var bk = C.book(list);
+  var h = '<h1 class="pg">My forecast</h1>' +
+    '<p class="pgsub">Every matter you are on, by cost centre and month. ' + C.ACT_N +
+    ' closed months of actuals, then the estimate to December. You can change the line your ' +
+    'own work is charged to, and every line on a matter you are the liaison for.</p>';
+  h += '<div class="grid g3" style="margin-bottom:14px">' +
+    U.tile('Matters', String(list.length), U.plural(
+      list.filter(function (p) { return p.liaison === SESS.id; }).length, 'matter') +
+      ' you are the liaison on') +
+    U.tile('Backlog', money(bk.total.backlog), 'signed work still to deliver') +
+    U.tile('Pipeline', money(bk.total.pipeline), money(bk.total.weighted) + ' weighted') +
+    '</div>';
+  h += R.forecastGrid(list, {
+    editable: function (pid, ccx) {
+      var p = C.pursuit(pid);
+      return !!p && canEditLine(p, ccx);
+    }
+  });
+  h += '<p style="color:var(--dim);font-size:12.5px;margin-top:12px">A row marked down its ' +
+    'left edge is one you can change. The rest are another practice\u2019s share of the same ' +
+    'matter, shown so the total means something.</p>';
+  return h;
+}
+
 function screenForecast() {
-  if (SESS.role === 'member') return R.notFound('page', 'forecast');
+  if (SESS.role === 'member') return screenMyForecast();
   var ccs = scopeCCs();
   var cc = state.fcCC && ccs.indexOf(state.fcCC) > -1 ? state.fcCC : ccs[0];
   var list = C.pursuitsFor({cc:cc});
@@ -684,13 +757,16 @@ function screenForecast() {
     U.tile('Matters with a ' + cc + ' line', String(list.length),
       U.plural(C.pursuitsFor({homeCC:cc}).length, 'matter') + ' is run from here') +
     '</div>';
-  h += R.forecastGrid(list.map(function (p) {
-    var canE = canEdit(p);
-    return {id:p.id, nm:p.nm, status:p.status, value:p.value, months:p.months,
-            start:p.start, var:p.var, split:p.split, _edit:canE};
-  }), {editable:true, goalCC:cc});
-  h += '<p style="color:var(--dim);font-size:12.5px;margin-top:12px">Rows you may not change ' +
-    'will refuse the edit and say who owns the figure.</p>';
+  h += R.forecastGrid(list, {
+    editable: function (pid, ccx) {
+      var p = C.pursuit(pid);
+      return !!p && canEditLine(p, ccx);
+    },
+    goalCC: cc
+  });
+  h += '<p style="color:var(--dim);font-size:12.5px;margin-top:12px">A row marked down its ' +
+    'left edge is one you can change. The rest belong to the liaison on that matter, or to ' +
+    'the practice the line is charged to.</p>';
   return h;
 }
 
@@ -771,7 +847,17 @@ function screenLicences() {
   var rec = people.filter(function (s) { return s.tier === 'record'; });
   var h = '<h1 class="pg">Access and licences</h1>' +
     '<p class="pgsub">Who signs in, who does not, and what each one costs. ' +
-    'The tier is a field on the person, not a guess from their grade.</p>';
+    'The tier is a field on the person, not a guess from their grade.</p>' +
+    '<div class="card" style="margin-bottom:14px"><b>What a full user may change</b>' +
+    '<p class="pgsub" style="margin:6px 0 0">Anybody who signs in can change the forecast ' +
+    'line their own work on a matter is charged to &mdash; the person doing the work knows ' +
+    'first when next month\u2019s figure is wrong, and making them send it to somebody else ' +
+    'is how a forecast goes stale. They cannot touch another practice\u2019s line on the same ' +
+    'matter, and they cannot change the matter itself: its status, its team and who is named ' +
+    'against it stay with the liaison, the people selling it, and the leaders above them. ' +
+    'A liaison changes every line of their own matters. A leader changes any line inside ' +
+    'their own scope and none outside it. Record-only people change nothing; they have no ' +
+    'account.</p></div>';
   h += '<div class="grid g4" style="margin-bottom:14px">' +
     U.tile('Full users', String(full.length), 'sign in and work in the system') +
     U.tile('Record only', String(rec.length),
@@ -780,6 +866,21 @@ function screenLicences() {
     U.tile('Licences saved', String(rec.length),
       'There is no read-only tier. Opening the app costs the same whether you type in it or not.') +
     '</div>';
+  /* The gap the write rule opens up, in the group's own numbers. A
+     sponsor deciding the licence count should see the people it is
+     about, not a percentage in a slide. */
+  var stranded = rec.filter(function (x) { return C.pursuitsFor({person:x.id}).length > 0; });
+  if (stranded.length) {
+    h += '<div class="card" style="margin-bottom:14px;border-color:#5a4a2a">' +
+      '<b>' + stranded.length + ' of these ' + rec.length + ' are on a matter and cannot ' +
+      'correct its forecast</b>' +
+      '<p class="pgsub" style="margin:6px 0 0">' + stranded.map(function (x) {
+        return esc(x.nm) + ' (' + U.plural(C.pursuitsFor({person:x.id}).length, 'matter') + ')';
+      }).join(', ') + '. They bill the hours on this work and are the first to know when next ' +
+      'month\u2019s figure is wrong, and they have no account to say so with. Licensing them ' +
+      'is a cost decision, not a permissions one: the rule already lets anybody who signs in ' +
+      'change the line their own work is charged to.</p></div>';
+  }
   h += U.table([{h:'Name', nm:1}, {h:'Grade'}, {h:'Cost centre'}, {h:'Reports to'},
                 {h:'Access'}, {h:'Why'}],
     people.slice().sort(function (a, b) { return a.nm < b.nm ? -1 : 1; }).map(function (s) {
@@ -788,7 +889,7 @@ function screenLicences() {
         s.mgr ? R.stfLink(s.mgr) : 'Group leadership',
         s.tier === 'full' ? '<span class="pill ok">Full user</span>' :
           '<span class="pill dim">Record only</span>',
-        s.tier === 'full' ? 'Owns or edits a forecast.' :
+        s.tier === 'full' ? 'Signs in. Changes the forecast lines their work is charged to.' :
           'Bills hours to matters. Their figures are read by their manager here, ' +
           'and their own hours are in Workday.']};
     }), {});
@@ -1144,9 +1245,16 @@ function editCell(td) {
   var pid = ref[0], cc = ref[1], mi = +ref[2];
   var p = C.pursuit(pid);
   if (!p) return;
-  if (!canEdit(p)) {
-    toast('That figure belongs to <b>' + esc(C.staff(p.liaison).nm) + '</b>, the liaison on ' +
-      esc(p.nm) + '. You can see it; it is not yours to change.', true);
+  if (!canEditLine(p, cc)) {
+    var mine = editableCCs(p);
+    toast(mine.length
+      ? 'That line is charged to <b>' + esc(C.ccLabel(cc)) + '</b>, which is not yours. You ' +
+        'can change ' + mine.map(function (x) { return '<b>' + esc(C.ccLabel(x)) + '</b>'; })
+          .join(' and ') + ' on this matter, and <b>' + esc(C.staff(p.liaison).nm) +
+        '</b>, the liaison, can change any of it.'
+      : 'That figure belongs to <b>' + esc(C.staff(p.liaison).nm) + '</b>, the liaison on ' +
+        esc(p.nm) + ', and to whoever is charged to the line. You can see it; it is not ' +
+        'yours to change.', true);
     return;
   }
   var was = td.textContent.trim() === '·' ? '' : td.textContent.trim();
@@ -1282,8 +1390,10 @@ function dlgLog(accId, pid, withId) {
 /* ------------------------------------------------------------------ *
  * Boot                                                                *
  * ------------------------------------------------------------------ */
-root.APP = {sess:sess, me:me, scopeCCs:scopeCCs, scopeStaff:scopeStaff,
-            scopePursuits:scopePursuits, canEdit:canEdit, canSeePerson:canSeePerson,
+root.APP = {sess:sess, me:me, sessionId:function () { return SESS.id; },
+            scopeCCs:scopeCCs, scopeStaff:scopeStaff,
+            scopePursuits:scopePursuits, canEdit:canEdit, canEditLine:canEditLine,
+            editableCCs:editableCCs, canSeePerson:canSeePerson,
             state:state, render:render, toast:toast, LOGINS:LOGINS, signIn:signIn,
             search:search};
 
