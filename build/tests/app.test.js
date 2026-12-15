@@ -586,14 +586,19 @@ console.log('\nthe global person filter');
   ok(opts().indexOf('g-ferreira') < 0, 'the other group’s leader is not offered');
   ok(opts().indexOf('r-whitlock') > -1, 'and "just me" is one of them');
 
-  /* the four readings, and the counts the chips advertise */
+  /* the four readings sit with the results, not in the header: the
+     header holds the picker only, or it cannot hold the search box too */
   w.APP.setFilter('m-ortega', 'any');
+  go(w, '#/pipeline');
+  ok(!d.querySelector('#fbar [data-act="fmode"]'), 'the header holds no reading chips');
+  ok(!!d.querySelector('#fbar #fsel'), 'only the picker');
   C.TOUCH_MODES.forEach(function (m) {
-    const btn = d.querySelector('[data-act="fmode"][data-v="' + m.k + '"]');
-    ok(!!btn, m.l + ' is offered as a reading');
+    const btn = d.querySelector('#view [data-act="fmode"][data-v="' + m.k + '"]');
+    ok(!!btn, m.l + ' is offered as a reading, beside the results');
     ok(btn.textContent.indexOf(String(C.touchedBy('m-ortega', m.k).nPursuits)) > -1,
        'and says how many matters it would show');
   });
+  ok(!!d.querySelector('#view [data-act="fclear"]'), 'and Clear is there too');
 
   /* narrowing, on every list, against the unfiltered page */
   const rows = r => { const v = go(w, r);
@@ -621,7 +626,7 @@ console.log('\nthe global person filter');
      'and every matter they lead is');
 
   /* the page says it is filtered, and by what */
-  has(vp, 'is <b>M. Ortega</b> only', 'the page says whose work it is showing');
+  has(vp, 'Showing <b>M. Ortega</b> only', 'the page says whose work it is showing');
   has(vp, 'The matters they answer for', 'and which reading is on');
 
   /* liaison is a subset of team is a subset of any */

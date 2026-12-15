@@ -371,15 +371,19 @@ table.t .okpc{color:#6fcfa0}
 #fbar .fl{color:var(--dim);font-size:11px;letter-spacing:.07em;text-transform:uppercase;
           font-family:var(--mono);white-space:nowrap}
 #fbar select.sel{max-width:230px;padding:5px 8px;font-size:12.5px}
-#fbar .fsep{width:1px;height:18px;background:var(--line2)}
-#fbar .chip{padding:4px 9px;font-size:12px}
-#fbar .chip .ct{color:var(--dim2);font-family:var(--mono);font-size:10.5px;margin-left:3px}
-#fbar .chip.on .ct{color:inherit;opacity:.75}
 #fbar.on .fl{color:var(--accent)}
 p.fnote{color:var(--dim);font-size:12.5px;line-height:1.55;margin:0 0 18px}
-p.fnote.on{color:var(--ink2);background:#121c1a;border:1px solid #274a3f;
-           border-radius:9px;padding:10px 13px}
-p.fnote.on b{color:var(--accent)}
+.fnote.on{color:var(--ink2);background:#121c1a;border:1px solid #274a3f;
+          border-radius:9px;padding:11px 13px;margin:0 0 18px;font-size:12.5px}
+.fnote.on .fh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fnote.on .ft{font-size:13.5px;color:var(--ink)}
+.fnote.on .ft b{color:var(--accent)}
+.fnote.on .fc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.fnote.on .fc .chip{padding:4px 10px;font-size:12px}
+.fnote.on .fc .chip .ct{color:var(--dim2);font-family:var(--mono);font-size:10.5px;margin-left:3px}
+.fnote.on .fc .chip.on .ct{color:inherit;opacity:.75}
+.fnote.on p.fb{margin:8px 0 0;color:var(--dim);line-height:1.55}
+.fnote.on p.fb b{color:var(--accent)}
 @media(max-width:1200px){
   #fbar .fl{display:none}
   #fbar select.sel{max-width:170px}

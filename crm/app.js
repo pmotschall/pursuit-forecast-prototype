@@ -833,9 +833,6 @@ function filterControl() {
   if (who && pool.every(function (s) { return s.id !== who.id; })) {
     state.fPerson = ''; who = null;      /* scope changed under it */
   }
-  var mode = filterMode();
-  var counts = who ? C.touchCounts(who.id) : null;
-
   var h = '<span class="fl">Whose work</span>';
   h += '<select class="sel" id="fsel" aria-label="Filter everything to one person">' +
     '<option value="">Everyone in scope</option>' +
@@ -846,15 +843,6 @@ function filterControl() {
         '>' + esc(s.nm) + ' · ' + esc(s.gr) + ', ' + esc(s.cc) + '</option>';
     }).join('') + '</select>';
 
-  if (who) {
-    h += '<span class="fsep"></span>';
-    h += C.TOUCH_MODES.map(function (m) {
-      return '<button class="chip' + (mode === m.k ? ' on' : '') + '" data-act="fmode" data-v="' +
-        m.k + '" title="' + esc(m.note) + '">' + esc(m.l) +
-        ' <span class="ct">' + counts[m.k] + '</span></button>';
-    }).join('');
-    h += '<button class="btn sm" data-act="fclear">Clear</button>';
-  }
   return h;
 }
 function filterNotice(applies) {
@@ -867,15 +855,26 @@ function filterNotice(applies) {
       'something the filter has no bearing on. The filter is still set and will apply ' +
       'again on the next list.</p>';
   } else {
+    /* The four readings sit with the results rather than in the header.
+       They are a refinement of what is on the page, their counts only
+       make sense next to the figures they change, and four chips plus
+       a picker plus a search box is more than a header can hold. */
     var t = filterSet();
+    var counts = C.touchCounts(who.id);
     var m = C.TOUCH_MODES.filter(function (x) { return x.k === mode; })[0];
-    h += '<p class="fnote on">Everything below is <b>' + esc(who.nm) + '</b> only &mdash; ' +
-      esc(m.l.toLowerCase()) + '. ' + esc(m.note) + ' ' +
+    h += '<div class="fnote on">' +
+      '<div class="fh"><span class="ft">Showing <b>' + esc(who.nm) + '</b> only</span>' +
+      '<span class="fc">' + C.TOUCH_MODES.map(function (x) {
+        return '<button class="chip' + (mode === x.k ? ' on' : '') +
+          '" data-act="fmode" data-v="' + x.k + '" title="' + esc(x.note) + '">' + esc(x.l) +
+          ' <span class="ct">' + counts[x.k] + '</span></button>';
+      }).join('') + '<button class="btn sm" data-act="fclear">Clear</button></span></div>' +
+      '<p class="fb">' + esc(m.l) + ': ' + esc(m.note) + ' ' +
       U.plural(t.nPursuits, 'matter') + ', ' + U.plural(t.nAccounts, 'account') + ', ' +
       U.plural(t.nContacts, 'contact') + '.' +
       (t.nPursuits === 0 && mode !== 'activity'
         ? ' <b>Nothing matches.</b> ' + esc(who.nm) + ' is on no matter under this reading; ' +
-          'try <b>In touch</b>.' : '') + '</p>';
+          'try <b>In touch</b>.' : '') + '</p></div>';
   }
   return h;
 }
