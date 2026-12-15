@@ -1283,5 +1283,32 @@ console.log('several cost centres at once, and the whole matter');
 })();
 
 
+
+console.log('the grid keeps its headings in view');
+(function () {
+  const w = boot('?as=r-whitlock');
+  const d = w.document;
+  go(w, '#/forecast');
+  ok(!!d.querySelector('#view .fcpane table.fc'),
+     'the forecast grid scrolls in its own pane, so the month row can stick inside it');
+  const btm = d.querySelectorAll('#view .fcpane tr.btm');
+  ok(btm.length === 1, 'exactly one row sticks to the foot, never two stacked');
+  ok(btm[0].className.indexOf('tot') > -1,
+     'with no goal row it is the total');
+
+  /* with a goal row the goal is the one that sticks, because it is last */
+  const w2 = boot('?as=r-iyer');
+  const d2 = w2.document;
+  go(w2, '#/forecast');
+  const btm2 = d2.querySelectorAll('#view .fcpane tr.btm');
+  if (d2.querySelector('#view tr.goal')) {
+    ok(btm2.length === 1 && btm2[0].className.indexOf('goal') > -1,
+       'a grid with a goal row sticks the goal, which is the last row');
+  } else {
+    ok(btm2.length === 1, 'one sticky foot row either way');
+  }
+})();
+
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }

@@ -866,7 +866,7 @@ function forecastGrid(list, opt) {
     totals.push(rows.reduce(function (a, r) { return a + r.vals[i].v; }, 0));
   }
   var grand = totals.reduce(function (a, b) { return a + b; }, 0);
-  var totRow = '<tr class="tot"><td class="lbl">Total</td>' +
+  var totRow = '<tr class="tot' + (opt.goalCC ? '' : ' btm') + '"><td class="lbl">Total</td>' +
     totals.map(function (v, j) {
       return '<td class="' + col(j, v ? '' : 'zero') + '">' + (v || '&middot;') + '</td>';
     }).join('') + '<td>' + grand + '</td><td>' +
@@ -876,13 +876,13 @@ function forecastGrid(list, opt) {
   var goalRow = '';
   if (opt.goalCC) {
     var gs = C.goalSeries(opt.goalCC);
-    goalRow = '<tr class="goal"><td class="lbl">Goal, ' + esc(opt.goalCC) + '</td>' +
+    goalRow = '<tr class="goal btm"><td class="lbl">Goal, ' + esc(opt.goalCC) + '</td>' +
       gs.map(function (v, j) {
         return '<td class="' + col(j) + '">' + (v === null ? '&mdash;' : v) + '</td>';
       }).join('') + '<td>' + C.goalFor(opt.goalCC).year + '</td><td>&mdash;</td></tr>';
   }
 
-  return '<div class="card pad0"><div class="scrollx"><table class="fc"><thead>' + head +
+  return '<div class="card pad0"><div class="scrollx fcpane"><table class="fc"><thead>' + head +
     '</thead><tbody>' + body + totRow + goalRow + '</tbody></table></div></div>' +
     '<div class="slgd" style="margin-top:10px">' +
     '<span><i style="background:#0a0d11;box-shadow:inset 0 0 0 1px var(--line2)"></i>Left of the ' +

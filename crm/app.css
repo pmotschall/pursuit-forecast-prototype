@@ -436,3 +436,27 @@ button.exp{display:inline-flex;align-items:center;justify-content:center;
   color:var(--dim);font:600 12px/1 var(--mono);cursor:pointer;padding:0}
 button.exp:hover{border-color:var(--accent);color:var(--accent)}
 button.exp.on{border-color:var(--accent);color:var(--accent);background:rgba(94,200,192,.1)}
+
+/* ---------- the forecast grid scrolls in its own pane ----------
+   28 matters is a long way to scroll, and a wide grid of bare numbers
+   with no month labels above them is unreadable.
+
+   Sticking the header to the viewport does not work here: .scrollx
+   sets overflow-x, which makes it the containing block for sticky, so
+   a thead with top:43px would stick to the table rather than to the
+   window. The pane scrolls both ways instead and the header sticks
+   inside it -- which is better anyway, because the controls and the
+   totals above the grid stay put while you read it.
+
+   The corner cell has to beat both the sticky row and the sticky first
+   column, so it takes the highest z-index in the table. */
+.fcpane{max-height:min(68vh, 620px);overflow:auto}
+.fcpane table.fc thead th{position:sticky;top:0;z-index:5;background:var(--card)}
+.fcpane table.fc thead th.clsd{background:#0a0d11}
+.fcpane table.fc thead th.lbl{z-index:6}
+/* One sticky row at the foot, whichever is last -- the total, or the
+   goal when there is one. Stacking both would mean hardcoding a row
+   height, and a row height is not a constant. */
+.fcpane table.fc tr.btm td{position:sticky;bottom:0;z-index:5;background:var(--card);
+  box-shadow:inset 0 1px 0 var(--line2)}
+.fcpane table.fc tr.btm td.lbl{z-index:6}
