@@ -82,6 +82,8 @@ function canSeePerson(id) { return scopeStaff().indexOf(id) > -1; }
    their people are lent to and shows work their people have nothing to
    do with. */
 function scopePursuits() {
+  /* RAW below: this works out what the role may see AT ALL. The person
+     filter narrows that afterwards; it must not feed back into it. */
   if (SESS.role === 'member') return C.pursuitsFor({person:SESS.id});
   var seen = {}, out = [];
   C.pursuitsForLine(SESS.id).forEach(function (p) { if (!seen[p.id]) { seen[p.id] = 1; out.push(p); } });
@@ -262,8 +264,8 @@ function screenHome() {
 
 /* --- a member: their own book --------------------------------------- */
 function homeMember() {
-  var m = me(), own = C.pursuitsFor({person:SESS.id});
-  var led = C.pursuitsFor({liaison:SESS.id});
+  var m = me(), own = PF({person:SESS.id});
+  var led = PF({liaison:SESS.id});
   var bk = C.book(own);
   var mine = C.CONTACTS.filter(function (c) { return c.owner === SESS.id; });
   var due = own.slice().sort(function (a, b) { return Date.parse(a.next.d) - Date.parse(b.next.d); });
@@ -281,10 +283,10 @@ function homeMember() {
 
   h += '<div class="grid g4">' +
     U.tile('My backlog', money(bk.total.backlog),
-      U.plural(C.pursuitsFor({person:SESS.id, open:false}).length, 'matter') + ' in delivery') +
+      U.plural(PF({person:SESS.id, open:false}).length, 'matter') + ' in delivery') +
     U.tile('My pipeline', money(bk.total.pipeline),
       money(bk.total.weighted) + ' weighted across ' +
-      U.plural(C.pursuitsFor({person:SESS.id, open:true}).length, 'open pursuit')) +
+      U.plural(PF({person:SESS.id, open:true}).length, 'open pursuit')) +
     U.tile('I am the liaison on', String(led.length),
       led.length ? 'The forecast on ' + (led.length === 1 ? 'it is' : 'these is') + ' mine to keep right.' :
         'Nothing. I am on other people’s matters.') +
@@ -330,7 +332,7 @@ function homeMember() {
   h += '</div>';
 
   h += U.sectionHead('Recent activity on my matters');
-  h += U.feed(acts, {limit:12});
+  h += U.feed(fActivity(acts), {limit:12});
   return h;
 }
 
@@ -345,9 +347,9 @@ function homePractice() {
 function homeGroup() {
   var gid = myGroupId(), g = C.groupOf(gid), ccs = C.ccsOfGroup(gid);
   var prs = C.practicesInGroup(gid);
-  var all = C.PURSUITS.filter(function (p) {
+  var all = fPursuits(C.PURSUITS.filter(function (p) {
     return p.split.some(function (l) { return ccs.indexOf(l.cc) > -1; });
-  });
+  }));
   var bk = C.book(all, ccs);
   var com = C.committed(all, ccs);
   var goal = ccs.reduce(function (a, c) { return a + C.goalFor(c).year; }, 0);
@@ -357,15 +359,23 @@ function homeGroup() {
   var h = '';
   h += '<h1 class="pg">' + esc(g.nm) + '</h1>';
   h += '<p class="pgsub">' + U.plural(prs.length, 'practice') + ' &middot; ' +
-    U.plural(people.length, 'person') + ' &middot; ' + U.plural(all.length, 'matter') +
+    /* the headcount is a fact about the group, not about the work on
+       screen; beside a filtered matter count it reads as though those
+       22 people were on those 5 matters, so it comes out */
+    (filterOn() ? '' : U.plural(people.length, 'person') + ' &middot; ') +
+    U.plural(all.length, 'matter') +
     ' &middot; ' + esc(C.TODAY_LABEL) + '</p>';
 
   h += '<div class="grid g4">' +
     U.tile('Backlog', money(bk.total.backlog), 'unbilled on won work, this group’s share only') +
     U.tile('Pipeline', money(bk.total.pipeline), money(bk.total.weighted) + ' weighted') +
-    U.tile('Against goal', U.pct(com.total, goal),
+    (filterOn()
+      ? U.tile('Committed', money(com.total),
+          money(com.won) + ' won plus ' + money(com.weighted) + ' weighted. No goal shown: ' +
+          'the group goal belongs to its cost centres, not to one person.')
+      : U.tile('Against goal', U.pct(com.total, goal),
       money(com.total) + ' committed of ' + money(goal) + ' for 2027' +
-      U.goalBar(com.total, goal)) +
+      U.goalBar(com.total, goal))) +
     U.tile('People', String(people.length),
       full + ' sign in. The other ' + (people.length - full) +
       ' are in the system for their hours and billing only.') +
@@ -377,7 +387,7 @@ function homeGroup() {
   h += U.sectionHead('The practices', U.plural(prs.length, 'sub-practice'),
     '<span style="color:var(--dim);font-size:12.5px">Open one to see its people</span>');
   h += '<div class="grid g2">' + prs.map(function (p) {
-    var list = C.pursuitsFor({cc:p.cc});
+    var list = PF({cc:p.cc});
     var pbk = C.book(list, p.cc), pcom = C.committed(list, p.cc);
     var pgoal = C.goalFor(p.cc).year;
     var staff = C.staffInCC(p.cc);
@@ -385,9 +395,12 @@ function homeGroup() {
       '<div style="display:flex;align-items:baseline;gap:9px">' +
         '<span class="src">' + esc(p.cc) + '</span>' +
         '<span style="font-weight:700;font-size:16px;letter-spacing:-.01em">' + esc(p.nm) + '</span>' +
-        '<span style="margin-left:auto;font:500 12px/1 var(--mono);color:' +
+        (filterOn()
+          ? '<span style="margin-left:auto;font:500 12px/1 var(--mono);color:var(--dim)">' +
+              money(pcom.total) + ' committed</span>'
+          : '<span style="margin-left:auto;font:500 12px/1 var(--mono);color:' +
           (pcom.total >= pgoal ? 'var(--good)' : pcom.total >= pgoal * 0.9 ? 'var(--dim)' : 'var(--flag)') +
-          '">' + U.pct(pcom.total, pgoal) + ' of goal</span>' +
+          '">' + U.pct(pcom.total, pgoal) + ' of goal</span>') +
       '</div>' +
       '<div style="color:var(--dim);font-size:12.5px;margin:5px 0 12px">' +
         esc(C.staff(p.lead).nm) + ' &middot; ' + U.plural(staff.length, 'person') + ' &middot; ' +
@@ -403,7 +416,7 @@ function homeGroup() {
         '<div><div style="font:500 10px/1 var(--mono);color:var(--dim2);text-transform:uppercase;letter-spacing:.09em">Weighted</div>' +
         '<div style="font:700 17px/1.1 var(--sans);margin-top:5px;font-variant-numeric:tabular-nums">' +
         money(pbk.total.weighted) + '</div></div>' +
-      '</div>' + U.goalBar(pcom.total, pgoal) + '</a>';
+      '</div>' + (filterOn() ? '' : U.goalBar(pcom.total, pgoal)) + '</a>';
   }).join('') + '</div>';
 
   h += U.sectionHead('Month by month, by practice', C.ACT_N + ' closed months then the estimate',
@@ -417,19 +430,23 @@ function homeGroup() {
   h += attentionTable(all);
 
   h += U.sectionHead('Across the group');
-  h += U.feed(C.ACTIVITY.filter(function (a) {
+  h += U.feed(fActivity(C.ACTIVITY.filter(function (a) {
     return !a.p || (C.pursuit(a.p) && C.pursuit(a.p).split.some(function (l) {
       return ccs.indexOf(l.cc) > -1;
     }));
-  }).sort(function (a, b) { return Date.parse(b.d) - Date.parse(a.d); }), {limit:12});
+  })).sort(function (a, b) { return Date.parse(b.d) - Date.parse(a.d); }), {limit:12});
   return h;
 }
 
 /* Month totals per cost centre, with the goal under each -- the grid a
    leader actually reads. */
 function practiceMonthGrid(ccs) {
+  /* Filtered to one person these columns are their slice of the month,
+     and a cost-centre goal underneath would invite a division nobody
+     should make. The goal rows come off and the legend says so. */
+  var withGoals = !filterOn();
   var rows = ccs.map(function (cc) {
-    var m = C.monthly(C.pursuitsFor({cc:cc}), cc);
+    var m = C.monthly(PF({cc:cc}), cc);
     var gs = C.goalSeries(cc);
     return {cc:cc, m:m, gs:gs};
   });
@@ -449,14 +466,17 @@ function practiceMonthGrid(ccs) {
       '</span> ' + esc(C.practiceOf(r.cc).nm) + '</a></td>' +
       r.m.val.map(function (v, j) {
         var g = r.gs[j];
-        var cls = col(j, (g !== null && g > 0 && v < g * 0.85) ? 'zero' : '');
+        var cls = col(j, (withGoals && g !== null && g > 0 && v < g * 0.85) ? 'zero' : '');
         return '<td class="' + cls + '">' + (v || '&middot;') + '</td>';
       }).join('') +
-      '<td>' + tot + '</td><td style="color:var(--dim)">' + C.goalFor(r.cc).year + '</td></tr>' +
-      '<tr class="goal"><td class="lbl" style="padding-left:22px">goal</td>' +
-      r.gs.map(function (g, j) {
-        return '<td class="' + col(j) + '">' + (g === null ? '&mdash;' : g) + '</td>';
-      }).join('') + '<td>&mdash;</td><td>&mdash;</td></tr>';
+      '<td>' + tot + '</td><td style="color:var(--dim)">' +
+      (withGoals ? C.goalFor(r.cc).year : '&mdash;') + '</td></tr>' +
+      (withGoals
+        ? '<tr class="goal"><td class="lbl" style="padding-left:22px">goal</td>' +
+          r.gs.map(function (g, j) {
+            return '<td class="' + col(j) + '">' + (g === null ? '&mdash;' : g) + '</td>';
+          }).join('') + '<td>&mdash;</td><td>&mdash;</td></tr>'
+        : '');
   }).join('');
   var tots = [];
   for (var i = 0; i < C.MONTHS.length; i++) {
@@ -466,13 +486,17 @@ function practiceMonthGrid(ccs) {
     tots.map(function (v, j) {
       return '<td class="' + col(j, v ? '' : 'zero') + '">' + (v || '&middot;') + '</td>';
     }).join('') + '<td>' + tots.reduce(function (a, b) { return a + b; }, 0) + '</td><td>' +
-    ccs.reduce(function (a, c) { return a + C.goalFor(c).year; }, 0) + '</td></tr>';
+    (withGoals ? ccs.reduce(function (a, c) { return a + C.goalFor(c).year; }, 0) : '&mdash;') +
+    '</td></tr>';
   return '<div class="card pad0"><div class="scrollx"><table class="fc"><thead>' + head +
     '</thead><tbody>' + body + totRow + '</tbody></table></div></div>' +
     '<div class="slgd" style="margin-top:10px">' +
     '<span><i style="background:#0a0d11;box-shadow:inset 0 0 0 1px var(--line2)"></i>Left of the line: closed, actual</span>' +
-    '<span style="color:var(--dim2)">A dimmed figure is below 85 percent of that month’s goal. ' +
-    'December 2026 has no 2027 goal against it.</span></div>';
+    '<span style="color:var(--dim2)">' + (withGoals
+      ? 'A dimmed figure is below 85 percent of that month’s goal. ' +
+        'December 2026 has no 2027 goal against it.'
+      : 'No goal rows: these are one person’s lines, and the goal belongs to the ' +
+        'cost centre.') + '</span></div>';
 }
 
 /* The short list of things a leader should chase, and why each one is on
@@ -547,8 +571,8 @@ function screenPractice(cc) {
 
 function practiceBody(cc, opt) {
   var pr = C.practiceOf(cc);
-  var list = C.pursuitsFor({cc:cc});
-  var homed = C.pursuitsFor({homeCC:cc});
+  var list = PF({cc:cc});
+  var homed = PF({homeCC:cc});
   var bk = C.book(list, cc);
   var com = C.committed(list, cc), goal = C.goalFor(cc).year;
   var people = C.staffInCC(cc);
@@ -562,11 +586,21 @@ function practiceBody(cc, opt) {
   h += '<div class="grid g4">' +
     U.tile('Backlog', money(bk.total.backlog), 'this practice’s share only') +
     U.tile('Pipeline', money(bk.total.pipeline), money(bk.total.weighted) + ' weighted') +
-    U.tile('Against goal', U.pct(com.total, goal),
+    /* A goal belongs to a cost centre. Filtered to one person there is
+       nothing legitimate to divide, so the comparison comes off rather
+       than being apportioned by headcount. */
+    (filterOn()
+      ? U.tile('Committed', money(com.total),
+          money(com.won) + ' won plus ' + money(com.weighted) + ' weighted. No goal shown: ' +
+          'the ' + cc + ' goal is the practice\u2019s, not one person\u2019s share of it.')
+      : U.tile('Against goal', U.pct(com.total, goal),
       money(com.won) + ' won plus ' + money(com.weighted) + ' weighted, of ' + money(goal) +
-      U.goalBar(com.total, goal)) +
+      U.goalBar(com.total, goal))) +
     U.tile('People', String(people.length),
-      full + ' of ' + people.length + ' sign in. The rest are here for hours and billing.') +
+      filterOn()
+        ? 'Everyone in ' + cc + '. This count is about the practice, not about the ' +
+          'filtered figures beside it.'
+        : full + ' of ' + people.length + ' sign in. The rest are here for hours and billing.') +
     '</div>';
 
   h += '<div style="margin-top:14px">' + R.bookPanel('By status', list, cc,
@@ -590,9 +624,26 @@ function practiceBody(cc, opt) {
         '<dt>Goal for 2027</dt><dd>' + money(goal) + ', set by month</dd>' +
       '</dl></div></div>';
 
-  h += U.sectionHead('The people', U.plural(people.length, 'person'),
-    '<span style="color:var(--dim);font-size:12.5px">Open anyone to see their book</span>');
-  h += R.staffCaption() + R.staffTable(people.map(function (s) { return s.id; }));
+  /* Under a filter this is no longer "the practice's roster" -- a full
+     roster beside a filtered matter count reads as though all of them
+     were on those matters. It becomes the same question the people
+     directory answers: who here is in that person's orbit. */
+  var pids = people.map(function (s) { return s.id; });
+  if (filterOn()) {
+    var orbit = matesIn(pids, filterWho());
+    pids = pids.filter(function (i) { return orbit[i]; });
+    h += U.sectionHead('The people', U.plural(pids.length, 'person'),
+      '<span style="color:var(--dim);font-size:12.5px">In ' + esc(filterWho().nm) +
+      '\u2019s orbit, of ' + people.length + ' here</span>');
+    h += pids.length
+      ? R.staffCaption() + R.staffTable(pids)
+      : '<div class="card"><div class="empty">Nobody in ' + esc(cc) +
+        ' shares work with ' + esc(filterWho().nm) + ' under this reading.</div></div>';
+  } else {
+    h += U.sectionHead('The people', U.plural(people.length, 'person'),
+      '<span style="color:var(--dim);font-size:12.5px">Open anyone to see their book</span>');
+    h += R.staffCaption() + R.staffTable(pids);
+  }
 
   h += U.sectionHead('Matters', U.plural(list.length, 'matter'),
     '<a class="btn sm" href="#/new/pursuit">New matter</a>');
@@ -607,7 +658,10 @@ function practiceBody(cc, opt) {
     return {id:p.id, nm:p.nm, status:p.status, value:p.value,
             split:p.split.filter(function (l) { return l.cc === cc; }),
             months:p.months, start:p.start, var:p.var};
-  }), {editable:false, goalCC:cc});
+    /* the goal is the cost centre's; filtered to one person the rows
+       beneath it are a slice of it, and the two must not be read as a
+       ratio */
+  }), {editable:false, goalCC: filterOn() ? null : cc});
 
   h += U.sectionHead('Needs somebody to look at it');
   h += attentionTable(list);
@@ -618,7 +672,7 @@ function practiceBody(cc, opt) {
  * Lists                                                               *
  * ------------------------------------------------------------------ */
 function screenPipeline() {
-  var mine = fPursuits(C.pursuitsFor({person:SESS.id}));
+  var mine = PF({person:SESS.id});
   var scope = fPursuits(scopePursuits());
   var list = state.pipeScope === 'mine' ? mine : scope;
   if (state.pipeStatus) {
@@ -667,7 +721,7 @@ function screenAccounts() {
   var rows = accs.map(function (a) {
     /* the matters shown against an account are narrowed too, or the
        count beside a filtered account would be the whole account's */
-    var list = fPursuits(C.pursuitsFor({acc:a.id})), bk = C.book(list);
+    var list = PF({acc:a.id}), bk = C.book(list);
     var cs = C.contactsFor(a.id);
     var mapped = cs.filter(function (c) { return c.tag !== 'none'; }).length;
     return {a:a, bk:bk, list:list, cs:cs, mapped:mapped,
@@ -729,14 +783,7 @@ function screenPeople() {
      so that is what it shows -- and it is a different question, so the
      page says which one it is answering. */
   if (who) {
-    var t = filterSet(), mates = {};
-    ids.forEach(function (i) {
-      if (C.pursuitsFor({person:i}).some(function (p) { return t.pursuits[p.id]; })) mates[i] = 1;
-    });
-    C.ACTIVITY.forEach(function (a, i) {
-      if (t.activity.indexOf(i) < 0) return;
-      a.who.forEach(function (x) { if (ids.indexOf(x) > -1) mates[x] = 1; });
-    });
+    var mates = matesIn(ids, who);
     delete mates[who.id];
     var list = Object.keys(mates);
     h += '<p class="pgsub">' + U.plural(list.length, 'person') + ' who work alongside <b>' +
@@ -804,6 +851,63 @@ function fPursuits(list) {
   var t = filterSet();
   return list.filter(function (p) { return t.pursuits[p.id]; });
 }
+/* Every screen builds its matter list through this, never through
+   C.pursuitsFor directly. The filter was bolted onto four list screens
+   first, which meant the three home screens, the group page and the
+   practice pages still showed everything -- and home is where you land.
+   A screen that forgets the filter is a screen that lies about whose
+   work it is showing, so the forgetting has to be impossible rather
+   than merely discouraged.
+
+   The exceptions are deliberate and marked RAW at the call site: the
+   scope machinery that works out what a role may see at all, the
+   people directory (which answers "who do they work with", so it needs
+   everyone's matters), and the admin pages, which are about the system
+   rather than about the work. */
+function PF(f) { return fPursuits(C.pursuitsFor(f)); }
+
+/* An activity feed names matters too, so it leaks just as readily as a
+   table does -- and it was the last thing still doing so.
+
+   A row belongs in a filtered feed if the person logged it, or if it is
+   against a matter or an account the filter has already admitted. The
+   first alone would be too narrow: under "liaison" you want to see what
+   happened on their matters, including the parts somebody else did.
+
+   Activity rows carry no id of their own, so this matches on what they
+   point at rather than on identity. */
+function fActivity(list) {
+  if (!filterOn()) return list;
+  var who = filterWho(), t = filterSet(), mode = filterMode();
+  /* Under "liaison" or "on the team" the question is about a set of
+     matters, so a row they logged against somebody else's matter is
+     not in it -- otherwise the feed contradicts the count above it,
+     which for a group leader reads nought. */
+  var mine = mode === 'any' || mode === 'activity';
+  return list.filter(function (a) {
+    if (mine && a.who && a.who.indexOf(who.id) > -1) return true;
+    if (a.p) return !!t.pursuits[a.p];
+    return !!t.accounts[a.acc];
+  });
+}
+/* Who, out of these people, is in the filtered person's orbit: on one
+   of their matters, or in the room for one of their meetings. Shared by
+   the people directory and the practice roster, so that a roster under
+   a filter does not quietly list the whole practice beside a filtered
+   matter count. Note t.activity holds indices into C.ACTIVITY, not rows. */
+function matesIn(ids, who) {
+  var t = filterSet(), mates = {};
+  ids.forEach(function (i) {
+    /* RAW: this asks who ELSE is on their matters, so it needs everyone's */
+    if (C.pursuitsFor({person:i}).some(function (p) { return t.pursuits[p.id]; })) mates[i] = 1;
+  });
+  C.ACTIVITY.forEach(function (a, i) {
+    if (t.activity.indexOf(i) < 0) return;
+    a.who.forEach(function (x) { if (ids.indexOf(x) > -1) mates[x] = 1; });
+  });
+  return mates;
+}
+
 function fAccounts(list) {
   if (!filterOn()) return list;
   var t = filterSet();
@@ -906,8 +1010,7 @@ function screenGoals() {
   var basis = state.gBasis === 'f' ? 'f' : 'w';
   var who = filterWho();
 
-  var base = member ? C.pursuitsFor({person:SESS.id}) : C.pursuitsFor({cc:useCCs});
-  var list = fPursuits(base);
+  var list = member ? PF({person:SESS.id}) : PF({cc:useCCs});
 
   /* A goal belongs to a cost centre. Once the figures are one person's
      there is nothing legitimate to divide, so the goal rows come off
@@ -952,8 +1055,11 @@ function screenGoals() {
 
   if (goals) {
     h += U.sectionHead('By practice', U.plural(useCCs.length, 'cost centre'),
-      '<span style="color:var(--dim);font-size:12.5px">Against goal, same period and basis</span>');
-    h += byPracticeAttain(useCCs, period, basis);
+      '<span style="color:var(--dim);font-size:12.5px">' +
+      (goals ? 'Against goal, same period and basis'
+             : 'One person’s share, same period and basis. No goal to divide into.') +
+      '</span>');
+    h += byPracticeAttain(useCCs, period, basis, goals);
   }
   h += U.sectionHead(who || member ? 'The matters behind it' : 'Biggest matters in scope',
     U.plural(list.length, 'matter'));
@@ -965,17 +1071,18 @@ function screenGoals() {
 
 /* One row per practice: the same question, asked of each, so a group
    leader can see which one the gap is in without opening four pages. */
-function byPracticeAttain(ccs, period, basis) {
+function byPracticeAttain(ccs, period, basis, goals) {
   var pds = C.periodsOf(period);
   var cols = [{h:'Practice', nm:1}];
   pds.forEach(function (pd) { cols.push({h:pd.l, n:1}); });
   cols.push({h:'Year', n:1});
   var yr = C.periodsOf('year')[0];
   var rows = ccs.map(function (cc) {
-    var att = C.attainment(C.pursuitsFor({cc:cc}), cc);
+    var att = C.attainment(PF({cc:cc}), cc);
     var cell = function (pd) {
       var v = C.overPeriod(att, pd);
       var tot = v.actual + v.backlog + (basis === 'w' ? v.pipelineW : v.pipeline);
+      if (!goals) return tot ? money(tot * 1000) : '&mdash;';
       var g = C.goalOverPeriod(cc, pd);
       if (!g) return '&mdash;';
       var pc = Math.round(100 * tot / g);
@@ -1004,7 +1111,7 @@ function chip(label, act, v, on) {
    not a person's, and putting one here would invite reading a single
    person's number against the whole practice's target. */
 function screenMyForecast() {
-  var list = fPursuits(C.pursuitsFor({person:SESS.id}));
+  var list = PF({person:SESS.id});
   var bk = C.book(list);
   var h = '<h1 class="pg">My forecast</h1>' +
     '<p class="pgsub">Every matter you are on, by cost centre and month. ' + C.ACT_N +
@@ -1033,7 +1140,7 @@ function screenForecast() {
   if (SESS.role === 'member') return screenMyForecast();
   var ccs = scopeCCs();
   var cc = state.fcCC && ccs.indexOf(state.fcCC) > -1 ? state.fcCC : ccs[0];
-  var list = fPursuits(C.pursuitsFor({cc:cc}));
+  var list = PF({cc:cc});
   var com = C.committed(list, cc), goal = C.goalFor(cc).year;
 
   var h = '<h1 class="pg">Forecast</h1>' +
@@ -1049,17 +1156,21 @@ function screenForecast() {
   h += '<div class="grid g3" style="margin-bottom:14px">' +
     U.tile('Committed, 2027', money(com.total), money(com.won) + ' won, ' +
       money(com.weighted) + ' weighted open') +
-    U.tile('Goal, 2027', money(goal), U.pct(com.total, goal) + ' of it' +
-      U.goalBar(com.total, goal)) +
+    (filterOn()
+      ? U.tile('Goal, 2027', money(goal),
+          'The whole ' + cc + ' goal. The figures beside it are one person\u2019s, ' +
+          'so the two do not divide into each other.')
+      : U.tile('Goal, 2027', money(goal), U.pct(com.total, goal) + ' of it' +
+      U.goalBar(com.total, goal))) +
     U.tile('Matters with a ' + cc + ' line', String(list.length),
-      U.plural(C.pursuitsFor({homeCC:cc}).length, 'matter') + ' is run from here') +
+      U.plural(PF({homeCC:cc}).length, 'matter') + ' is run from here') +
     '</div>';
   h += R.forecastGrid(list, {
     editable: function (pid, ccx) {
       var p = C.pursuit(pid);
       return !!p && canEditLine(p, ccx);
     },
-    goalCC: cc
+    goalCC: filterOn() ? null : cc
   });
   h += '<p style="color:var(--dim);font-size:12.5px;margin-top:12px">A row marked down its ' +
     'left edge is one you can change. The rest belong to the liaison on that matter, or to ' +
@@ -1090,7 +1201,7 @@ function screenCampaigns() {
                 {h:'Cost', n:1}, {h:'Came', n:1}, {h:'Matters', n:1}, {h:'Value credited', n:1}],
     camps.sort(function (a, b) { return Date.parse(b.d) - Date.parse(a.d); })
       .map(function (m) {
-        var cr = fPursuits(C.pursuitsFor({campaign:m.id}));
+        var cr = PF({campaign:m.id});
         return {go:'campaign/' + m.id, cells:[esc(m.nm), esc(m.kind), esc(U.day(m.d)),
           '<span class="src">' + esc(m.cc) + '</span>', R.stfLink(m.owner), money(m.cost),
           String(m.reach.came), String(cr.length),
@@ -1168,6 +1279,7 @@ function screenLicences() {
   /* The gap the write rule opens up, in the group's own numbers. A
      sponsor deciding the licence count should see the people it is
      about, not a percentage in a slide. */
+  /* RAW: licensing is a fact about the system, not about whose work is on screen */
   var stranded = rec.filter(function (x) { return C.pursuitsFor({person:x.id}).length > 0; });
   if (stranded.length) {
     h += '<div class="card" style="margin-bottom:14px;border-color:#5a4a2a">' +

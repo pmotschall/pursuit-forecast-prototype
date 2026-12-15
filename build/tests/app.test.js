@@ -883,5 +883,95 @@ console.log('\nsearch');
      'search does not leak a person out of scope');
 })();
 
+
+/* ------------------------------------------------------------------ *
+ * The filter reaches every page                                       *
+ * ------------------------------------------------------------------ *
+ * This exists because it did not. The filter went onto the four list
+ * screens first, and the three home screens, the group page and the
+ * practice pages carried on showing everything -- including home, which
+ * is where you land. A page that quietly ignores the filter is worse
+ * than one that has no filter at all, so rather than trust each screen
+ * to remember, walk every route and read back what it put on screen.   */
+console.log('the filter reaches every page');
+(function () {
+  const w = boot('?as=r-whitlock');
+  const d = w.document;
+  const C = w.CRM;
+
+  /* every route a filtered page can be on, with the arguments it needs */
+  const CCS = C.ccsOfGroup('dni');
+  const ROUTES = ['#/home', '#/pipeline', '#/accounts', '#/contacts', '#/people',
+                  '#/goals', '#/campaigns', '#/group/dni']
+                 .concat(CCS.map(function (cc) { return '#/practice/' + cc; }))
+                 .concat(CCS.map(function (cc) { return '#/forecast/' + cc; }));
+
+  ['m-ortega', 'p-novak', 'r-whitlock'].forEach(function (who) {
+    C.TOUCH_MODES.forEach(function (mode) {
+      w.APP.setFilter(who, mode.k);
+      const allowed = C.touchedBy(who, mode.k).pursuits;
+      ROUTES.forEach(function (r) {
+        const v = go(w, r);
+
+        /* 1. nothing on the page links to a matter outside the set */
+        const links = v.match(/#\/pursuit\/[A-Z0-9-]+/g) || [];
+        const leaked = links.map(function (l) { return l.split('/').pop(); })
+                            .filter(function (id) { return !allowed[id]; });
+        ok(leaked.length === 0,
+           r + ' under ' + who + '/' + mode.k + ' leaks no matter' +
+           (leaked.length ? ' (saw ' + leaked.slice(0, 3).join(', ') + ')' : ''));
+
+        /* 2. and it says so, rather than looking like the whole book */
+        ok(v.indexOf('Showing <b>') > -1 || v.indexOf('not filtered') > -1,
+           r + ' says it is filtered');
+      });
+    });
+  });
+
+  /* a cost-centre goal must never be divided into one person's figures */
+  w.APP.setFilter('m-ortega', 'any');
+  ['#/home', '#/goals', '#/practice/410', '#/forecast/410'].forEach(function (r) {
+    const v = go(w, r);
+    ok(v.indexOf(' of goal') < 0, r + ' shows no percentage of a cost-centre goal');
+    ok(v.indexOf('class="goal"') < 0, r + ' shows no goal row');
+  });
+  w.APP.setFilter('', 'any');
+  const un = go(w, '#/practice/410');
+  ok(un.indexOf('Against goal') > -1, 'and the goal is back once the filter is off');
+})();
+
+
+
+console.log('a filtered page shows no unfiltered headcount');
+(function () {
+  const w = boot('?as=r-whitlock');
+  const C = w.CRM;
+  w.APP.setFilter('m-ortega', 'any');
+  const hg = go(w, '#/home');
+  ok(hg.indexOf('22 people') < 0, 'the group header drops the headcount when filtered');
+  const pr = go(w, '#/practice/410');
+  ok(pr.indexOf('’s orbit, of') > -1, 'the practice roster says it is an orbit, not a roster');
+  /* only the roster table, not the leader named in the subtitle */
+  const t = C.touchedBy('m-ortega', 'any');
+  const rows = Array.prototype.map.call(
+    w.document.querySelectorAll('#view tr[data-go^="person/"]'),
+    function (tr) { return tr.getAttribute('data-go').split('/').pop(); });
+  ok(rows.length > 0, 'the roster has rows to check');
+  const orbitOK = rows.every(function (id) {
+    return id === 'm-ortega' ||
+      C.pursuitsFor({person:id}).some(function (p) { return t.pursuits[p.id]; }) ||
+      C.ACTIVITY.some(function (a, i) {
+        return t.activity.indexOf(i) > -1 && a.who.indexOf(id) > -1;
+      });
+  });
+  ok(orbitOK, 'and everyone it lists really does share a matter or a meeting');
+  ok(rows.indexOf('r-iyer') < 0,
+     'the 410 leader is not on it: leading a practice is not sharing its work');
+  w.APP.setFilter('', 'any');
+  ok(go(w, '#/practice/410').indexOf('Open anyone to see their book') > -1,
+     'the full roster is back once the filter is off');
+})();
+
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }
