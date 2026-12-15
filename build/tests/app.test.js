@@ -1090,5 +1090,31 @@ console.log('the drag gesture itself');
 })();
 
 
+
+console.log('the fill preview reads as one range');
+(function () {
+  const w = boot('?as=r-iyer');
+  const d = w.document;
+  const C = w.CRM;
+  go(w, '#/forecast/410');
+  const h = d.querySelector('#view [data-fill]');
+  const row = h.closest('tr');
+  const far = Array.prototype.slice.call(row.querySelectorAll('td[data-edit]')).pop();
+  const ev = function (n) {
+    const e = new w.Event(n, {bubbles:true}); e.clientX = 0; e.clientY = 0; return e;
+  };
+  h.dispatchEvent(ev('pointerdown'));
+  d.elementFromPoint = function () { return far; };
+  d.dispatchEvent(ev('pointermove'));
+  ok(row.querySelectorAll('td.fillA').length === 1, 'the run has one near end');
+  ok(row.querySelectorAll('td.fillZ').length === 1, 'and one far end');
+  ok(row.querySelector('td.fillZ') === far, 'the far end is where the pointer is');
+  ok(row.querySelector('td.fillA').getAttribute('data-edit') === h.getAttribute('data-fill'),
+     'and the near end is the cell being dragged from');
+  d.dispatchEvent(ev('pointerup'));
+  ok(d.querySelectorAll('td.fillA, td.fillZ').length === 0, 'both marks clear on release');
+})();
+
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }

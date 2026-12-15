@@ -408,6 +408,12 @@ table.fc td[data-edit]:hover .fh,
 table.fc td[data-edit]:focus .fh,
 table.fc tr.filling .fh{opacity:1}
 .fh:hover{transform:scale(1.5)}
-table.fc td.fillto{background:rgba(94,200,192,.14);box-shadow:inset 0 0 0 1px rgba(94,200,192,.45)}
+table.fc td.fillto{background:rgba(94,200,192,.14);
+  box-shadow:inset 0 1px 0 rgba(94,200,192,.45), inset 0 -1px 0 rgba(94,200,192,.45)}
+table.fc td.fillto.fillA{box-shadow:inset 0 1px 0 rgba(94,200,192,.45),
+  inset 0 -1px 0 rgba(94,200,192,.45), inset 1px 0 0 rgba(94,200,192,.45)}
+table.fc td.fillto.fillZ{box-shadow:inset 0 1px 0 rgba(94,200,192,.45),
+  inset 0 -1px 0 rgba(94,200,192,.45), inset -1px 0 0 rgba(94,200,192,.45)}
+table.fc td.fillto.fillA.fillZ{box-shadow:inset 0 0 0 1px rgba(94,200,192,.45)}
 table.fc tr.filling{cursor:crosshair}
 table.fc tr.filling td{user-select:none}

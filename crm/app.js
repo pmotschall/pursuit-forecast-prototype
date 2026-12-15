@@ -1768,14 +1768,21 @@ function fillCells(row) {
 }
 function fillIndexOf(td) { return +td.getAttribute('data-edit').split('|')[2]; }
 
+/* One marquee round the run, not a box round each cell: the ends are
+   marked separately so the range reads as a single selection. */
 function fillPaint(row, lo, hi) {
   Array.prototype.forEach.call(row.querySelectorAll('td'), function (td) {
-    td.classList.remove('fillto');
+    td.classList.remove('fillto'); td.classList.remove('fillA'); td.classList.remove('fillZ');
   });
-  fillCells(row).forEach(function (td) {
+  var inRun = fillCells(row).filter(function (td) {
     var j = fillIndexOf(td);
-    if (j >= lo && j <= hi) td.classList.add('fillto');
+    return j >= lo && j <= hi;
   });
+  inRun.forEach(function (td) { td.classList.add('fillto'); });
+  if (inRun.length) {
+    inRun[0].classList.add('fillA');
+    inRun[inRun.length - 1].classList.add('fillZ');
+  }
 }
 
 function fillStart(handle, ev) {
