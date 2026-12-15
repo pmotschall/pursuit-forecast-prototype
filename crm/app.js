@@ -809,9 +809,14 @@ function fCampaigns(list) {
   return list.filter(function (c) { return t.campaigns[c.id]; });
 }
 
-/* The bar itself. Rendered on every screen, so that a page showing a
-   subset never looks like the whole. */
-function filterBar(applies) {
+/* The control lives in the header, beside the search, because that is
+   where something that applies to every page belongs. Tucked above a
+   page title instead, it read as the first item of that page's content
+   and disappeared against the background.
+
+   What goes in the page is the NOTICE: a page showing a subset must
+   never look like the whole, and that has to be where the eye is. */
+function filterControl() {
   var pool = filterPool();
   var who = filterWho();
   if (who && pool.every(function (s) { return s.id !== who.id; })) {
@@ -820,8 +825,7 @@ function filterBar(applies) {
   var mode = filterMode();
   var counts = who ? C.touchCounts(who.id) : null;
 
-  var h = '<div id="fbar" class="fbar' + (who ? ' on' : '') + '">';
-  h += '<span class="fl">Whose work</span>';
+  var h = '<span class="fl">Whose work</span>';
   h += '<select class="sel" id="fsel" aria-label="Filter everything to one person">' +
     '<option value="">Everyone in scope</option>' +
     '<option value="' + esc(SESS.id) + '"' + (who && who.id === SESS.id ? ' selected' : '') +
@@ -838,15 +842,20 @@ function filterBar(applies) {
         m.k + '" title="' + esc(m.note) + '">' + esc(m.l) +
         ' <span class="ct">' + counts[m.k] + '</span></button>';
     }).join('');
-    h += '<button class="btn sm" data-act="fclear" style="margin-left:auto">Clear</button>';
+    h += '<button class="btn sm" data-act="fclear">Clear</button>';
   }
-  h += '</div>';
-
-  if (who && applies === false) {
+  return h;
+}
+function filterNotice(applies) {
+  var who = filterWho();
+  if (!who) return '';
+  var mode = filterMode();
+  var h = '';
+  if (applies === false) {
     h += '<p class="fnote">This page is not filtered: it is about one record, or about ' +
       'something the filter has no bearing on. The filter is still set and will apply ' +
       'again on the next list.</p>';
-  } else if (who) {
+  } else {
     var t = filterSet();
     var m = C.TOUCH_MODES.filter(function (x) { return x.k === mode; })[0];
     h += '<p class="fnote on">Everything below is <b>' + esc(who.nm) + '</b> only &mdash; ' +
@@ -1366,9 +1375,11 @@ function render() {
      never silently on. */
   var NOFILTER = {person:1, pursuit:1, account:1, contact:1, campaign:1,
                   admin:1, licences:1, 'new':1};
-  h = filterBar(!NOFILTER[r.page]) + h;
+  h = filterNotice(!NOFILTER[r.page]) + h;
   $('view').innerHTML = h;
   $('crumb').innerHTML = crumbs(r);
+  $('fbar').innerHTML = filterControl();
+  $('fbar').className = filterOn() ? 'on' : '';
   paintChrome();
   window.scrollTo(0, 0);
 }

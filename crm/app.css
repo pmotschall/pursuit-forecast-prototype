@@ -363,24 +363,29 @@ table.t .okpc{color:#6fcfa0}
   transparent,transparent 2px,#14171c 2px,#14171c 4px)}
 .slgd.band i.gtick{background:#e8eef5;height:3px;border-radius:1px;width:15px}
 
-/* ---------- the global person filter ---------- */
-/* It sits above the page title, so it has to read as chrome and not as
-   the first thing on the page: full bleed, its own rule under it. */
-.fbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;
-      margin:-24px -26px 20px;padding:12px 26px;border-bottom:1px solid var(--line);
-      background:#101318}
-.fbar .fl{color:var(--dim);font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;
-          font-family:var(--mono)}
-.fbar .fsep{width:1px;height:20px;background:var(--line2)}
-.fbar .chip .ct{color:var(--dim2);font-family:var(--mono);font-size:11px;margin-left:3px}
-.fbar .chip.on .ct{color:inherit;opacity:.75}
-.fbar.on{box-shadow:inset 3px 0 0 var(--accent);background:#111a18}
-p.fnote{color:var(--dim);font-size:12.5px;line-height:1.55;margin:-10px 0 18px}
-p.fnote.on{color:var(--ink2);background:#121c1a;border:1px solid #1f3b33;
-           border-radius:9px;padding:9px 12px}
+/* ---------- the global person filter ----------
+   It lives in the header beside the search, because it applies to
+   every page. The notice it puts on the page is the part that has to
+   catch the eye: a list showing a subset must never look whole. */
+#fbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+#fbar .fl{color:var(--dim);font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+          font-family:var(--mono);white-space:nowrap}
+#fbar select.sel{max-width:230px;padding:5px 8px;font-size:12.5px}
+#fbar .fsep{width:1px;height:18px;background:var(--line2)}
+#fbar .chip{padding:4px 9px;font-size:12px}
+#fbar .chip .ct{color:var(--dim2);font-family:var(--mono);font-size:10.5px;margin-left:3px}
+#fbar .chip.on .ct{color:inherit;opacity:.75}
+#fbar.on .fl{color:var(--accent)}
+p.fnote{color:var(--dim);font-size:12.5px;line-height:1.55;margin:0 0 18px}
+p.fnote.on{color:var(--ink2);background:#121c1a;border:1px solid #274a3f;
+           border-radius:9px;padding:10px 13px}
 p.fnote.on b{color:var(--accent)}
+@media(max-width:1200px){
+  #fbar .fl{display:none}
+  #fbar select.sel{max-width:170px}
+}
 @media(max-width:900px){
-  .fbar{margin:-18px -16px 16px;padding:10px 16px}
-  #view .fbar{margin:-18px -16px 16px}
-  .fbar select.sel{flex:1;min-width:0}
+  #fbar{order:5;width:100%}
+  #fbar select.sel{flex:1;min-width:0;max-width:none}
+}
 }

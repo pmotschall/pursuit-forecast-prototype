@@ -571,9 +571,10 @@ console.log('\nthe global person filter');
   ['#/home', '#/pipeline', '#/accounts', '#/contacts', '#/people', '#/goals',
    '#/forecast', '#/map', '#/campaigns', '#/person/m-ortega', '#/pursuit/P-20455',
    '#/account/harborline', '#/admin'].forEach(function (r) {
-    const v = go(w, r);
-    ok(v.indexOf('id="fbar"') > -1, 'the filter is on ' + r);
-    ok(v.indexOf('id="fsel"') > -1, 'with its picker on ' + r);
+    go(w, r);
+    /* it is in the header, not the page, so look in the document */
+    ok(!!d.querySelector('#top #fbar'), 'the filter is in the chrome on ' + r);
+    ok(!!d.querySelector('#fbar #fsel'), 'with its picker on ' + r);
   });
 
   /* the picker offers only people in scope */
