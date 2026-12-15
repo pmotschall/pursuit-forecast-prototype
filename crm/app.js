@@ -377,7 +377,10 @@ function homeGroup() {
       money(com.total) + ' committed of ' + money(goal) + ' for 2027' +
       U.goalBar(com.total, goal))) +
     U.tile('People', String(people.length),
-      full + ' sign in. The other ' + (people.length - full) +
+      filterOn()
+        ? 'Everyone in the group. This count is about the group, not about the ' +
+          'filtered figures beside it.'
+        : full + ' sign in. The other ' + (people.length - full) +
       ' are in the system for their hours and billing only.') +
     '</div>';
 
@@ -403,7 +406,8 @@ function homeGroup() {
           '">' + U.pct(pcom.total, pgoal) + ' of goal</span>') +
       '</div>' +
       '<div style="color:var(--dim);font-size:12.5px;margin:5px 0 12px">' +
-        esc(C.staff(p.lead).nm) + ' &middot; ' + U.plural(staff.length, 'person') + ' &middot; ' +
+        esc(C.staff(p.lead).nm) + ' &middot; ' +
+        (filterOn() ? '' : U.plural(staff.length, 'person') + ' &middot; ') +
         U.plural(list.length, 'matter') + '</div>' +
       U.statusBar(pbk, 'value', {tall:true}) +
       '<div style="display:flex;gap:20px;margin-top:13px">' +

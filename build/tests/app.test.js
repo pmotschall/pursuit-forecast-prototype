@@ -949,6 +949,11 @@ console.log('a filtered page shows no unfiltered headcount');
   w.APP.setFilter('m-ortega', 'any');
   const hg = go(w, '#/home');
   ok(hg.indexOf('22 people') < 0, 'the group header drops the headcount when filtered');
+  ok(hg.indexOf('9 people') < 0 && hg.indexOf('5 people') < 0,
+     'and so do the practice cards: a headcount beside a filtered matter count ' +
+     'reads as though all of them were on those matters');
+  ok(hg.indexOf('This count is about the group') > -1,
+     'the People tile is a fact about the group, and says so');
   const pr = go(w, '#/practice/410');
   ok(pr.indexOf('’s orbit, of') > -1, 'the practice roster says it is an orbit, not a roster');
   /* only the roster table, not the leader named in the subtitle */
