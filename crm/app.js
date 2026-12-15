@@ -1136,7 +1136,7 @@ function screenMyForecast() {
   });
   h += '<p style="color:var(--dim);font-size:12.5px;margin-top:12px">A row marked down its ' +
     'left edge is one you can change. The rest are another practice\u2019s share of the same ' +
-    'matter, shown so the total means something.</p>';
+    'matter, shown so the total means something. Click a figure to type over it, or drag the corner of a cell along the row to carry that figure across. Double-click the corner to run to December.</p>';
   return h;
 }
 
@@ -1178,7 +1178,7 @@ function screenForecast() {
   });
   h += '<p style="color:var(--dim);font-size:12.5px;margin-top:12px">A row marked down its ' +
     'left edge is one you can change. The rest belong to the liaison on that matter, or to ' +
-    'the practice the line is charged to.</p>';
+    'the practice the line is charged to. Click a figure to type over it, or drag the corner of a cell along the row to carry that figure across. Double-click the corner to run to December.</p>';
   return h;
 }
 
