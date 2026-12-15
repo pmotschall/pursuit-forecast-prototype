@@ -10,12 +10,12 @@ let fail = 0, n = 0;
 function ok(cond, msg) { n++; if (!cond) { fail++; console.log('  FAIL  ' + msg); } }
 function has(txt, needle, msg) { ok(txt.indexOf(needle) > -1, msg + ' [missing: ' + needle + ']'); }
 
-function boot() {
+function boot(search) {
   const html = fs.readFileSync(path.join(ROOT, 'crm', 'index.html'), 'utf8')
     .replace(/<script src="[^"]*"><\/script>/g, '')
     .replace(/<link[^>]*>/g, '');
-  const dom = new JSDOM(html, {url:'https://example.test/crm/', pretendToBeVisual:true,
-    runScripts:'outside-only'});
+  const dom = new JSDOM(html, {url:'https://example.test/crm/' + (search || ''),
+    pretendToBeVisual:true, runScripts:'outside-only'});
   const w = dom.window;
   w.scrollTo = function () {};
   ['shared/crm-data.js', 'crm/ui.js', 'crm/records.js', 'crm/app.js'].forEach(function (f) {
@@ -673,6 +673,17 @@ console.log('\nthe global person filter');
   ok(back.indexOf('only &mdash;') < 0 && back.indexOf('only —') < 0, 'and the notice goes');
   ok(C.PURSUITS.filter(p => back.indexOf('#/pursuit/' + p.id) > -1).length >
      C.pursuitsFor({liaison:'m-ortega'}).length, 'and the full list is back');
+
+  /* a filtered view is a link, and the link is held to the same ceiling */
+  (function () {
+    const w2 = boot('?as=r-whitlock&f=m-ortega&fm=liaison');
+    ok(w2.APP.filterOn(), 'a link can open on a filtered view');
+    ok(w2.APP.filterWho().id === 'm-ortega', 'naming the person');
+    const vl = go(w2, '#/pipeline');
+    has(vl, 'The matters they answer for', 'and the reading');
+    const w3 = boot('?as=l-okafor&f=g-ferreira&fm=any');
+    ok(!w3.APP.filterOn(), 'a link naming somebody out of scope is refused like a click');
+  })();
 
   /* it is a narrowing and never a widening: a member cannot reach
      outside their circle with it */

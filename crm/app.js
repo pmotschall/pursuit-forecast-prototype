@@ -170,6 +170,17 @@ function signIn(id) {
   state.pipeStatus = null;
   state.fPerson = ''; state.fMode = 'any';
   state.gCC = null;
+  try {
+    var keep = sessionStorage.getItem('pursuit.filter');
+    if (keep) {
+      var bits = keep.split('|');
+      if (filterPool().some(function (x) { return x.id === bits[0]; })) {
+        state.fPerson = bits[0]; state.fMode = bits[1] || 'any';
+      } else {
+        sessionStorage.removeItem('pursuit.filter');
+      }
+    }
+  } catch (e) {}
   try { sessionStorage.setItem('pursuit.sess', id); } catch (e) {}
   $('signin').className = 'hide';
   $('shell').className = '';
@@ -1721,5 +1732,16 @@ paintLogins();
     try { want = sessionStorage.getItem('pursuit.sess'); } catch (e) {}
   }
   if (want && LOGINS.some(function (l) { return l.id === want; })) signIn(want);
+
+  /* ?f=<person>&fm=<reading> opens on a filtered view, so "here is
+     R. Iyer's book" can be sent as a link rather than described. It
+     goes through setFilter, so a link naming somebody outside the
+     recipient's scope is refused the same as picking them would be --
+     a URL is not a way around the ceiling either. */
+  if (SESS) {
+    var fp = /[?&]f=([a-z-]+)/.exec(location.search || '');
+    var fm = /[?&]fm=(any|liaison|team|activity)/.exec(location.search || '');
+    if (fp) setFilter(fp[1], fm ? fm[1] : 'any');
+  }
 })();
 })(typeof window !== 'undefined' ? window : globalThis);
