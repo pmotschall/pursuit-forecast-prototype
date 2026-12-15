@@ -389,5 +389,66 @@ console.log('\ncontinuing work');
   });
 })();
 
+/* ---- touchedBy: one person's footprint ----------------------------- */
+console.log('\ntouched by');
+(function () {
+  C.STAFF.forEach(function (s) {
+    var any = C.touchedBy(s.id, 'any');
+    var team = C.touchedBy(s.id, 'team');
+    var lead = C.touchedBy(s.id, 'liaison');
+    var act = C.touchedBy(s.id, 'activity');
+
+    /* the readings nest: liaison within team within any */
+    Object.keys(lead.pursuits).forEach(function (id) {
+      ok(!!team.pursuits[id], s.nm + ': ' + id + ' is led, so it is also on-the-team');
+      ok(!!any.pursuits[id], 'and inside anything');
+    });
+    Object.keys(team.pursuits).forEach(function (id) {
+      ok(!!any.pursuits[id], s.nm + ': ' + id + ' is staffed, so it is inside anything');
+    });
+    Object.keys(act.pursuits).forEach(function (id) {
+      ok(!!any.pursuits[id], s.nm + ': ' + id + ' is touched, so it is inside anything');
+    });
+
+    /* liaison really means liaison */
+    Object.keys(lead.pursuits).forEach(function (id) {
+      ok(C.pursuit(id).liaison === s.id, id + ' names ' + s.nm + ' as liaison');
+    });
+    ok(Object.keys(lead.pursuits).length === C.pursuitsFor({liaison:s.id}).length,
+       s.nm + ': the liaison reading matches the liaison query');
+    ok(Object.keys(team.pursuits).length === C.pursuitsFor({person:s.id}).length,
+       s.nm + ': the team reading matches the person query');
+
+    /* activity really means they logged something */
+    act.activity.forEach(function (i) {
+      ok(C.ACTIVITY[i].who.indexOf(s.id) > -1, s.nm + ' is named on the activity it counts');
+    });
+
+    /* every account and contact reached is a real one */
+    Object.keys(any.accounts).forEach(function (a) {
+      ok(!!C.account(a), s.nm + ' reaches a real account: ' + a);
+    });
+    Object.keys(any.contacts).forEach(function (c) {
+      ok(!!C.contact(c), s.nm + ' reaches a real contact: ' + c);
+    });
+  });
+
+  /* the case the filter exists for: staffed on nothing, in the room
+     every week. If this stops being true of somebody the demo loses
+     the point it is making. */
+  var gl = C.touchedBy('r-whitlock', 'team');
+  var ga = C.touchedBy('r-whitlock', 'activity');
+  ok(gl.nPursuits === 0, 'the group leader is staffed on no matter');
+  ok(ga.nAccounts >= 4, 'and is in touch with several accounts (' + ga.nAccounts + ')');
+  ok(ga.nPursuits > 0, 'some of it against named matters');
+
+  /* and the reverse: somebody staffed on work they have not touched */
+  var quiet = C.STAFF.filter(function (s) {
+    var t = C.touchedBy(s.id, 'team'), a = C.touchedBy(s.id, 'activity');
+    return t.nPursuits > 0 && a.nPursuits < t.nPursuits;
+  });
+  ok(quiet.length > 0, 'and people staffed on more than they have logged (' + quiet.length + ')');
+})();
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }

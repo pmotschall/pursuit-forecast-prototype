@@ -362,3 +362,20 @@ table.t .okpc{color:#6fcfa0}
 .slgd.band i.hatched{background-image:repeating-linear-gradient(45deg,
   transparent,transparent 2px,#14171c 2px,#14171c 4px)}
 .slgd.band i.gtick{background:#e8eef5;height:3px;border-radius:1px;width:15px}
+
+/* ---------- the global person filter ---------- */
+.fbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 0 0;margin:0 0 4px}
+.fbar .fl{color:var(--dim);font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;
+          font-family:var(--mono)}
+.fbar .fsep{width:1px;height:20px;background:var(--line2)}
+.fbar .chip .ct{color:var(--dim2);font-family:var(--mono);font-size:11px;margin-left:3px}
+.fbar .chip.on .ct{color:inherit;opacity:.75}
+.fbar.on{border-left:3px solid var(--accent);padding-left:11px;margin-left:-14px}
+p.fnote{color:var(--dim);font-size:12.5px;line-height:1.55;margin:4px 0 16px}
+p.fnote.on{color:var(--ink2);background:#121c1a;border:1px solid #1f3b33;
+           border-radius:9px;padding:9px 12px}
+p.fnote.on b{color:var(--accent)}
+@media(max-width:900px){
+  .fbar.on{margin-left:0}
+  .fbar select.sel{flex:1;min-width:0}
+}

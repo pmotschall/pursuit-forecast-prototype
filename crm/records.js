@@ -859,10 +859,12 @@ function screenCampaign(id) {
 function screenMap(q) {
   var accId = q.acc || '';
   var tags = root.APP.state.mapTags;
-  var g = C.graph({acc:accId || null, tags:tags});
+  var only = root.APP.filterOn() ? root.APP.filterSet() : null;
+  var g = C.graph({acc:accId || null, tags:tags, only:only});
   var counts = {};
   C.TAGS.concat([C.TAG_NONE]).forEach(function (t) { counts[t.k] = 0; });
   C.CONTACTS.forEach(function (c) {
+    if (only && !only.contacts[c.id]) return;
     if (accId) {
       var near = c.acc === accId || C.ACC_TIES.some(function (t) {
         return (t.a === accId && t.b === c.acc) || (t.b === accId && t.a === c.acc);

@@ -488,39 +488,15 @@ console.log('\ngoals and attainment');
      'and asking for it falls back to scope rather than showing it');
   w.APP.state.gCC = null; w.APP.render();
 
-  /* the person filter */
-  w.APP.state.gWho = 'r-iyer'; w.APP.state.gRole = 'any'; w.APP.render();
+  /* the person filter now lives in the chrome, so the goals screen
+     reads it rather than owning one of its own */
+  w.APP.setFilter('r-iyer', 'any');
   const tp = d.getElementById('view').textContent.replace(/\s+/g, ' ');
   has(tp, 'R. Iyer', 'filtering to a person names them');
-  has(tp, 'every matter they are on', 'and says how they are involved');
   ok(tp.indexOf('Against goal') < 0, 'with no goal row, because a person has no goal');
   has(tp, 'goals by cost centre and not by person', 'and the page says why');
   ok(tp.indexOf('By practice') < 0, 'and no practice breakdown, which is not the question');
-
-  /* liaison-only is a subset of on-the-team, and the page shows it */
-  const count = () => {
-    const t = d.getElementById('view').textContent;
-    const m = /(\d+) matters?/.exec(t.slice(t.indexOf('R. Iyer ·')));
-    return m ? +m[1] : 0;
-  };
-  w.APP.state.gRole = 'any'; w.APP.render(); const onTeam = count();
-  w.APP.state.gRole = 'liaison'; w.APP.render(); const asLead = count();
-  ok(onTeam === C.pursuitsFor({person:'r-iyer'}).length, 'on the team counts every matter');
-  ok(asLead === C.pursuitsFor({liaison:'r-iyer'}).length, 'liaison only counts the ones they lead');
-  ok(asLead <= onTeam, 'and that is never the larger set');
-  has(d.getElementById('view').textContent, 'matters they are the liaison on',
-      'the liaison view says so');
-
-  /* "just me" is a real option and works for somebody with a book */
-  w.APP.state.gWho = ''; w.APP.render();
-  ok(!!d.querySelector('[data-act="gwho"][data-v="r-whitlock"]'), 'Just me is offered');
-  ok(!!d.querySelector('[data-act="gwhosel"]'), 'and a person picker beside it');
-  /* the picker offers only people in scope */
-  const opts = Array.prototype.map.call(d.querySelectorAll('[data-act="gwhosel"] option'),
-    o => o.value).filter(Boolean);
-  ok(opts.length > 0, 'the picker has people in it');
-  ok(opts.every(id => w.APP.canSeePerson(id)), 'and every one of them is in scope');
-  ok(opts.indexOf('g-ferreira') < 0, 'the other group’s leader is not offered');
+  w.APP.setFilter('', 'any');
 
   /* a practice leader gets the same screen, narrowed */
   w.APP.signIn('r-iyer');
@@ -581,6 +557,143 @@ console.log('\na person’s numbers on their own page');
   ok(C.pursuitsFor({liaison:'r-whitlock'}).length === 0, 'a group leader leads no matter directly');
   has(v4, 'is not the liaison on anything', 'and the page says so');
   w.APP.state.pRole = 'any';
+})();
+
+/* ---- the global person filter --------------------------------------
+ * It has to do three things on every screen: narrow, say that it has
+ * narrowed, and never show more than the unfiltered page would.      */
+console.log('\nthe global person filter');
+(function () {
+  const w = boot(); const C = w.CRM; const d = w.document;
+  w.APP.signIn('r-whitlock');
+
+  /* it is in the chrome, on every page */
+  ['#/home', '#/pipeline', '#/accounts', '#/contacts', '#/people', '#/goals',
+   '#/forecast', '#/map', '#/campaigns', '#/person/m-ortega', '#/pursuit/P-20455',
+   '#/account/harborline', '#/admin'].forEach(function (r) {
+    const v = go(w, r);
+    ok(v.indexOf('id="fbar"') > -1, 'the filter is on ' + r);
+    ok(v.indexOf('id="fsel"') > -1, 'with its picker on ' + r);
+  });
+
+  /* the picker offers only people in scope */
+  go(w, '#/pipeline');
+  const opts = () => Array.prototype.map.call(d.querySelectorAll('#fsel option'), o => o.value)
+    .filter(Boolean);
+  ok(opts().length > 1, 'the picker has people in it');
+  ok(opts().every(id => w.APP.canSeePerson(id)), 'and every one is inside the role’s scope');
+  ok(opts().indexOf('g-ferreira') < 0, 'the other group’s leader is not offered');
+  ok(opts().indexOf('r-whitlock') > -1, 'and "just me" is one of them');
+
+  /* the four readings, and the counts the chips advertise */
+  w.APP.setFilter('m-ortega', 'any');
+  C.TOUCH_MODES.forEach(function (m) {
+    const btn = d.querySelector('[data-act="fmode"][data-v="' + m.k + '"]');
+    ok(!!btn, m.l + ' is offered as a reading');
+    ok(btn.textContent.indexOf(String(C.touchedBy('m-ortega', m.k).nPursuits)) > -1,
+       'and says how many matters it would show');
+  });
+
+  /* narrowing, on every list, against the unfiltered page */
+  const rows = r => { const v = go(w, r);
+    return (v.match(/<tr[ >]/g) || []).length; };
+  [['#/pipeline', 'pipeline'], ['#/accounts', 'accounts'], ['#/contacts', 'contacts'],
+   ['#/campaigns', 'campaigns'], ['#/forecast', 'the forecast']].forEach(function (pair) {
+    w.APP.setFilter('', 'any');
+    const wide = rows(pair[0]);
+    w.APP.setFilter('m-ortega', 'liaison');
+    const narrow = rows(pair[0]);
+    ok(narrow < wide, pair[1] + ' shows fewer rows when filtered (' + narrow + ' of ' + wide + ')');
+    ok(narrow > 0, 'but not none');
+  });
+
+  /* every matter shown is really one of theirs */
+  w.APP.setFilter('m-ortega', 'liaison');
+  const t = C.touchedBy('m-ortega', 'liaison');
+  const vp = go(w, '#/pipeline');
+  C.PURSUITS.forEach(function (p) {
+    if (!t.pursuits[p.id]) {
+      ok(vp.indexOf('#/pursuit/' + p.id) < 0, p.id + ' is not theirs and is not shown');
+    }
+  });
+  ok(C.pursuitsFor({liaison:'m-ortega'}).every(p => vp.indexOf('#/pursuit/' + p.id) > -1),
+     'and every matter they lead is');
+
+  /* the page says it is filtered, and by what */
+  has(vp, 'is <b>M. Ortega</b> only', 'the page says whose work it is showing');
+  has(vp, 'The matters they answer for', 'and which reading is on');
+
+  /* liaison is a subset of team is a subset of any */
+  const n = m => Object.keys(C.touchedBy('m-ortega', m).pursuits).length;
+  ok(n('liaison') <= n('team'), 'liaison is never more than on-the-team');
+  ok(n('team') <= n('any'), 'and on-the-team never more than anything');
+  Object.keys(C.touchedBy('m-ortega', 'liaison').pursuits).forEach(function (id) {
+    ok(!!C.touchedBy('m-ortega', 'any').pursuits[id], id + ' survives the wider reading');
+  });
+
+  /* activity finds work staffing does not, which is the point */
+  w.APP.setFilter('r-whitlock', 'team');
+  ok(C.touchedBy('r-whitlock', 'team').nPursuits === 0,
+     'a group leader is staffed on nothing');
+  has(go(w, '#/pipeline'), 'Nothing matches', 'and the page says so rather than looking empty');
+  has(go(w, '#/pipeline'), 'try <b>In touch</b>', 'and points at the reading that would work');
+  w.APP.setFilter('r-whitlock', 'activity');
+  ok(C.touchedBy('r-whitlock', 'activity').nPursuits > 0,
+     'but they are in touch about several matters');
+  const va = go(w, '#/accounts');
+  ok((va.match(/<tr[ >]/g) || []).length > 1, 'which the accounts list now shows');
+
+  /* the map draws their corner of the web and no more */
+  w.APP.setFilter('m-ortega', 'any');
+  const vm = go(w, '#/map');
+  const ts = C.touchedBy('m-ortega', 'any');
+  C.ACCOUNTS.forEach(function (a) {
+    if (!ts.accounts[a.id]) ok(vm.indexOf('data-node="a:' + a.id + '"') < 0,
+      a.nm + ' is not in their corner of the map');
+  });
+  ok(C.ACCOUNTS.some(a => ts.accounts[a.id] && vm.indexOf('data-node="a:' + a.id + '"') > -1),
+     'and the accounts that are, are drawn');
+
+  /* a people directory of one person answers nothing, so it answers a
+     different question and says so */
+  const vpe = go(w, '#/people');
+  has(vpe, 'work alongside', 'the people list becomes who they work with');
+  has(vpe, 'cannot narrow to its subject', 'and says why it is not the obvious reading');
+
+  /* a record page is not filtered, and says the filter is still set */
+  const vr = go(w, '#/pursuit/P-20418');
+  has(vr, 'This page is not filtered', 'a single record says the filter does not apply');
+  has(vr, 'will apply again on the next list', 'and that it is still set');
+
+  /* clearing restores everything */
+  w.APP.setFilter('', 'any');
+  const back = go(w, '#/pipeline');
+  ok(!w.APP.filterOn(), 'clearing turns it off');
+  ok(back.indexOf('only &mdash;') < 0 && back.indexOf('only —') < 0, 'and the notice goes');
+  ok(C.PURSUITS.filter(p => back.indexOf('#/pursuit/' + p.id) > -1).length >
+     C.pursuitsFor({liaison:'m-ortega'}).length, 'and the full list is back');
+
+  /* it is a narrowing and never a widening: a member cannot reach
+     outside their circle with it */
+  w.APP.signIn('l-okafor');
+  const pool = w.APP.filterPool().map(s => s.id);
+  ok(pool.every(id => w.APP.canSeePerson(id)), 'a member’s picker holds only their circle');
+  ok(pool.indexOf('g-ferreira') < 0, 'not the other group’s leader');
+  ok(pool.length < C.STAFF.length, 'and not the whole firm (' + pool.length + ')');
+  w.APP.setFilter('g-ferreira', 'any');
+  ok(!w.APP.filterOn(), 'and asking for somebody outside it is refused outright');
+  /* even filtering to somebody they can see shows only what they could
+     already have seen */
+  const mgr = C.staff('l-okafor').mgr;
+  w.APP.setFilter(mgr, 'any');
+  const vmem = go(w, '#/pipeline');
+  C.pursuitsFor({person:mgr}).forEach(function (p) {
+    if (!C.onTeam(p, 'l-okafor')) {
+      ok(vmem.indexOf('#/pursuit/' + p.id) < 0,
+         p.id + ' is their manager’s and not shared, so it stays hidden');
+    }
+  });
+  w.APP.setFilter('', 'any');
 })();
 
 /* ---- small words -------------------------------------------------- */

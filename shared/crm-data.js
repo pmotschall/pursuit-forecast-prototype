@@ -1001,7 +1001,7 @@ function _curve(total, months, seed) {
 }
 
 var _series = {};
-function clearCache() { _series = {}; _accActs = null; _kids = null; }
+function clearCache() { _series = {}; _accActs = null; _kids = null; _touch = {}; }
 
 /* One cost-centre line of one pursuit, laid out across the window.
    plan[i]  the estimate for window month i, 0 outside the dates
@@ -1258,6 +1258,89 @@ function committed(list, cc) {
 }
 
 /* ------------------------------------------------------------------ *
+ * Touched by: one person's footprint across the whole system          *
+ * ------------------------------------------------------------------ *
+ * "Show me R. Iyer's" is four different questions and people say it as
+ * though it were one:
+ *
+ *   liaison   the matters they answer for. Their book, in the sense a
+ *             compensation conversation means it.
+ *   team      the matters they are staffed on, leading or not. Their
+ *             workload.
+ *   activity  the matters, accounts and people they have actually been
+ *             in contact with. Their footprint, which is not the same
+ *             as their staffing: an SMD who is on nothing can still be
+ *             the person every client calls.
+ *   any       all of the above, plus the relationships they own.
+ *
+ * The gap between the second and the third is the interesting one. A
+ * partner staffed on four matters who has logged nothing against three
+ * of them is a different problem from one who is staffed on nothing and
+ * in the room every week, and a single "their matters" list hides both.
+ *
+ * Returns sets rather than lists, because every screen wants a
+ * different slice of it and all of them want to ask "is this one in".
+ */
+var TOUCH_MODES = [
+  {k:'any',      l:'Anything',    note:'Staffed on it, leading it, in touch about it, or the relationship is theirs.'},
+  {k:'liaison',  l:'Liaison',     note:'The matters they answer for.'},
+  {k:'team',     l:'On the team', note:'Staffed on it, leading it or not.'},
+  {k:'activity', l:'In touch',    note:'They have logged a call, a meeting or an email against it.'}
+];
+var _touch = {};
+function touchedBy(id, mode) {
+  mode = mode || 'any';
+  var key = id + '|' + mode;
+  if (_touch[key]) return _touch[key];
+
+  var pur = {}, acc = {}, con = {}, acts = [], camp = {};
+  var wantTeam = mode === 'any' || mode === 'team';
+  var wantLead = mode === 'any' || mode === 'team' || mode === 'liaison';
+  var wantAct  = mode === 'any' || mode === 'activity';
+
+  PURSUITS.forEach(function (p) {
+    var hit = (wantLead && p.liaison === id) || (wantTeam && onTeam(p, id));
+    if (!hit) return;
+    pur[p.id] = 1; acc[p.acc] = 1;
+    if (p.campaign) camp[p.campaign] = 1;
+    p.parties.forEach(function (x) { acc[x.acc] = 1; });
+    p.contacts.forEach(function (c) { con[c] = 1; });
+  });
+
+  if (wantAct) {
+    ACTIVITY.forEach(function (a, i) {
+      if (a.who.indexOf(id) < 0) return;
+      acts.push(i);
+      if (a.acc) acc[a.acc] = 1;
+      if (a.p) { pur[a.p] = 1; var pp = pursuit(a.p); if (pp && pp.campaign) camp[pp.campaign] = 1; }
+      (a['with'] || []).forEach(function (c) { con[c] = 1; });
+    });
+  }
+
+  if (mode === 'any') {
+    CONTACTS.forEach(function (c) { if (c.owner === id) { con[c.id] = 1; acc[c.acc] = 1; } });
+    ACCOUNTS.forEach(function (a) { if (a.owner === id) acc[a.id] = 1; });
+    CAMPAIGNS.forEach(function (c) { if (c.owner === id) camp[c.id] = 1; });
+  }
+
+  var out = {
+    id:id, mode:mode,
+    pursuits:pur, accounts:acc, contacts:con, campaigns:camp, activity:acts,
+    nPursuits:Object.keys(pur).length, nAccounts:Object.keys(acc).length,
+    nContacts:Object.keys(con).length, nActivity:acts.length
+  };
+  _touch[key] = out;
+  return out;
+}
+/* Counts for each mode at once, so a control can say how much each one
+   would show before anybody clicks it. */
+function touchCounts(id) {
+  var out = {};
+  TOUCH_MODES.forEach(function (m) { out[m.k] = touchedBy(id, m.k).nPursuits; });
+  return out;
+}
+
+/* ------------------------------------------------------------------ *
  * Attainment: the three bands a goal is read against                  *
  * ------------------------------------------------------------------ *
  * A month's revenue is one number in the forecast grid, and three
@@ -1362,6 +1445,34 @@ var ACT_KINDS = {
 };
 
 var ACTIVITY = [
+  /* ---- The group leader's own footprint --------------------------
+     R. Whitlock is staffed on nothing, which is correct: a business
+     group leader does not bill to matters. It also meant that asking
+     the system for "my own work" gave them an empty page, when in fact
+     they are in front of clients every week.
+
+     This is the gap the involvement filter exists to show. Staffed on
+     nothing, in touch with six accounts -- a different kind of person
+     from one who is on four matters and has logged nothing against
+     three of them, and a single "their matters" list hides both. */
+  {d:'2027-03-09', acc:'meridian', p:'P-20418', k:'meeting', s:'ol', who:['r-whitlock', 'p-novak'],
+   with:['dana-whitfield'],
+   w:'Quarterly review with the CFO. She raised fee predictability before anything else.'},
+  {d:'2027-03-05', acc:'harborline', p:null, k:'meeting', s:'ol', who:['r-whitlock'],
+   with:['grant-holloway'],
+   w:'Relationship call. No matter attached: he wanted to talk about the firm, not a file.'},
+  {d:'2027-02-26', acc:'brightwell', p:'P-20427', k:'call', s:'ol', who:['r-whitlock', 'j-haig'],
+   with:['carla-benn'],
+   w:'Escalation on the site reports. Handled; she asked for the same team on the next phase.'},
+  {d:'2027-02-19', acc:'calder', p:null, k:'meeting', s:'ol', who:['r-whitlock'],
+   with:['alan-beck'],
+   w:'Lunch with the managing partner. Three matters came up, none of them ours yet.'},
+  {d:'2027-02-11', acc:'atlas', p:'P-20415', k:'meeting', s:'ol', who:['r-whitlock', 's-chen'],
+   with:['ben-ortiz'],
+   w:'Annual review. He is the reason the royalty work keeps renewing and he knows it.'},
+  {d:'2027-01-29', acc:'northwind', p:null, k:'call', s:'ol', who:['r-whitlock'],
+   with:['ruth-castellan'],
+   w:'Introductory call before the pitch. She wanted to know who would actually run it.'},
   {d:'2027-03-06', acc:'meridian', p:'P-20418', k:'email', s:'ol', who:['p-novak'], with:['maya-oyelaran'],
    w:'Amended claim construction sent over. Weekly from here to trial.'},
   {d:'2027-03-06', acc:'harborline', p:'P-20455', k:'email', s:'ol', who:['l-okafor'], with:['marcus-lau'],
@@ -1557,10 +1668,16 @@ function graph(opt) {
   opt = opt || {};
   var tags = opt.tags || null;          /* array of tag keys, or null for all */
   var accFilter = opt.acc || null;      /* one account id, or null for the whole web */
+  /* opt.only is a touchedBy() set: draw one person's corner of the web
+     and nothing else. Applied before the account filter, so centring on
+     an account while filtered shows that account as that person knows
+     it rather than as the firm does. */
+  var only = opt.only || null;
   var nodes = [], edges = [], seen = {};
   function add(n) { if (seen[n.id]) return; seen[n.id] = 1; nodes.push(n); }
 
   var accs = ACCOUNTS.filter(function (a) {
+    if (only && !only.accounts[a.id]) return false;
     if (!accFilter) return true;
     if (a.id === accFilter) return true;
     return ACC_TIES.some(function (t) {
@@ -1575,6 +1692,7 @@ function graph(opt) {
 
   CONTACTS.forEach(function (c) {
     if (!accIn[c.acc]) return;
+    if (only && !only.contacts[c.id]) return;
     if (tags && tags.indexOf(c.tag) < 0) return;
     add({id:'c:' + c.id, kind:'contact', ref:c.id, nm:c.nm, sub:c.title,
          tag:c.tag, str:strength(c).v});
@@ -1732,6 +1850,7 @@ root.CRM = {
   /* numbers */
   lineSeries:lineSeries, pursuitSeries:pursuitSeries, book:book,
   monthly:monthly, monthlyByCC:monthlyByCC,
+  touchedBy:touchedBy, touchCounts:touchCounts, TOUCH_MODES:TOUCH_MODES,
   attainment:attainment, periodsOf:periodsOf, overPeriod:overPeriod,
   goalOverPeriod:goalOverPeriod, PERIOD_KINDS:PERIOD_KINDS,
   typed:typed, setTyped:setTyped, TYPED:TYPED, EDITS:EDITS,
