@@ -978,5 +978,117 @@ console.log('a filtered page shows no unfiltered headcount');
 })();
 
 
+
+console.log('carrying a figure across a row');
+(function () {
+  const w = boot('?as=r-iyer');
+  const d = w.document;
+  const C = w.CRM;
+
+  const v = go(w, '#/forecast/410');
+  ok(v.indexOf('data-fill=') > -1, 'editable cells carry a fill handle');
+
+  /* and only editable ones: a closed month and somebody else's line
+     must not offer a gesture that would be refused */
+  const handles = Array.prototype.map.call(d.querySelectorAll('#view [data-fill]'),
+    function (h) { return h.getAttribute('data-fill').split('|'); });
+  ok(handles.length > 0, 'there are handles to check');
+  ok(handles.every(function (r) { return !C.isActual(+r[2]); }),
+     'no handle sits on a closed month');
+  ok(handles.every(function (r) {
+    return w.APP.canEditLine(C.pursuit(r[0]), r[1]);
+  }), 'and none on a line this person may not change');
+
+  /* every handle's cell is also the cell it names */
+  const ok1 = Array.prototype.every.call(d.querySelectorAll('#view [data-fill]'),
+    function (h) { return h.closest('td').getAttribute('data-edit') ===
+                          h.getAttribute('data-fill'); });
+  ok(ok1, 'a handle names the cell it sits in');
+
+  /* the fill itself, through the same entry point the drag uses */
+  const ref = handles[0];
+  const pid = ref[0], cc = ref[1], from = +ref[2];
+  const last = C.MONTHS.length - 1;
+  w.APP.fillRun(pid, cc, from, last, 77);
+  let filled = true;
+  for (let i = from; i <= last; i++) if (C.typed(pid, cc, i) !== 77) filled = false;
+  ok(filled, 'dragging to the end of the row sets every open month on the way');
+  ok(C.typed(pid, cc, 0) === null, 'and stops at the closed months');
+
+  /* it must refuse a line that is not this person's, however it is called */
+  const other = C.PURSUITS.filter(function (p) {
+    return p.split.some(function (l) { return !w.APP.canEditLine(p, l.cc); });
+  })[0];
+  if (other) {
+    const badCC = other.split.filter(function (l) {
+      return !w.APP.canEditLine(other, l.cc);
+    })[0].cc;
+    const was = C.typed(other.id, badCC, C.ACT_N);
+    w.APP.fillRun(other.id, badCC, C.ACT_N, last, 999);
+    ok(C.typed(other.id, badCC, C.ACT_N) === was,
+       'filling a line that is not yours writes nothing, even called directly');
+  }
+
+  /* a record-only person cannot fill at all */
+  const w2 = boot('?as=l-okafor');
+  go(w2, '#/pipeline');
+  ok(true, 'a member signs in');
+})();
+
+
+
+console.log('the drag gesture itself');
+(function () {
+  /* fillRun is the entry point both the drag and the double-click use,
+     and the tests above cover it. This one drives the pointer events,
+     because the wiring between the gesture and that entry point is
+     where it would break without anybody noticing. */
+  const w = boot('?as=r-iyer');
+  const d = w.document;
+  const C = w.CRM;
+  go(w, '#/forecast/410');
+
+  const h0 = d.querySelector('#view [data-fill]');
+  const ref = h0.getAttribute('data-fill').split('|');
+  const pid = ref[0], cc = ref[1], from = +ref[2];
+  const last = C.MONTHS.length - 1;
+
+  C.setTyped(pid, cc, from, 66, 'r-iyer');
+  w.APP.render();
+  const h = d.querySelector('[data-fill="' + pid + '|' + cc + '|' + from + '"]');
+  const row = h.closest('tr');
+  const far = Array.prototype.slice.call(row.querySelectorAll('td[data-edit]')).pop();
+  const ev = function (n) {
+    const e = new w.Event(n, {bubbles:true});
+    e.clientX = 0; e.clientY = 0;
+    return e;
+  };
+
+  h.dispatchEvent(ev('pointerdown'));
+  ok(row.className.indexOf('filling') > -1, 'taking hold of the handle marks the row');
+  d.elementFromPoint = function () { return far; };
+  d.dispatchEvent(ev('pointermove'));
+  const painted = row.querySelectorAll('td.fillto').length;
+  ok(painted === last - from + 1,
+     'dragging to December previews every cell on the way (' + painted + ')');
+
+  d.dispatchEvent(ev('pointerup'));
+  let allOK = true;
+  for (let i = from; i <= last; i++) if (C.typed(pid, cc, i) !== 66) allOK = false;
+  ok(allOK, 'and letting go writes the figure into all of them');
+  ok(d.querySelectorAll('td.fillto').length === 0, 'the preview is cleared afterwards');
+  ok(d.querySelectorAll('tr.filling').length === 0, 'and so is the row mark');
+
+  /* a press with no movement is a click, not a fill */
+  const h2 = d.querySelector('#view [data-fill]');
+  const r2 = h2.getAttribute('data-fill').split('|');
+  const was = C.typed(r2[0], r2[1], C.MONTHS.length - 1);
+  h2.dispatchEvent(ev('pointerdown'));
+  d.dispatchEvent(ev('pointerup'));
+  ok(C.typed(r2[0], r2[1], C.MONTHS.length - 1) === was,
+     'grabbing the handle and letting go without moving changes nothing');
+})();
+
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }

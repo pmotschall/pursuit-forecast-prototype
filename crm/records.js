@@ -751,12 +751,22 @@ function forecastGrid(list, opt) {
       var closed = C.isActual(j);
       var cls = ['cell', col(j), c.typed ? 'typd' : '', c.v ? '' : 'zero']
         .filter(Boolean).join(' ');
+      var editable = own && !closed;
       return '<td class="' + cls + '"' +
-        (own && !closed ? ' data-edit="' + r.pid + '|' + r.cc + '|' + j + '" tabindex="0"' : '') +
+        (editable ? ' data-edit="' + r.pid + '|' + r.cc + '|' + j + '"' +
+                    ' data-v="' + c.v + '" tabindex="0"' : '') +
         ' title="' + esc(C.MONTHS[j].l + ' \u00b7 ' + (closed ? 'actual, from Workday' :
           c.typed ? 'typed by hand' : 'from the estimate and the dates') +
-          (closed ? '' : own ? ' \u00b7 yours to change' : ' \u00b7 not yours to change')) + '">' +
-        (c.v ? c.v : '&middot;') + '</td>';
+          (closed ? '' : own ? ' \u00b7 yours to change. Drag the corner to carry it across.'
+                             : ' \u00b7 not yours to change')) + '">' +
+        (c.v ? c.v : '&middot;') +
+        /* The fill handle. Same gesture as a spreadsheet, because that
+           is what everybody already knows: grab the corner and pull it
+           along the row. Double-click it to run to December. */
+        (editable ? '<span class="fh" data-fill="' + r.pid + '|' + r.cc + '|' + j + '"' +
+                    ' title="Drag across to carry this figure along the row. ' +
+                    'Double-click to fill to December."></span>' : '') +
+        '</td>';
     }).join('');
     return '<tr class="' + (own ? 'owned' : '') + '"><td class="lbl">' +
       (r.nm ? '<a href="#/pursuit/' + r.pid + '">' + esc(r.nm) + '</a><br>' : '') +

@@ -1077,6 +1077,27 @@ function setTyped(pid, cc, i, val, who) {
   return {ok:true};
 }
 
+/* Carry one figure across a run of months, the way a spreadsheet fills
+   a row. The caller gives two column indices in either order; closed
+   months inside the run are skipped rather than refused, because
+   dragging from March to December should not fail on account of
+   January being shut -- it should fill the nine that are open and say
+   so. Each month still goes through setTyped, so each one lands in the
+   edit log separately and can be undone separately. */
+function setTypedRange(pid, cc, from, to, val, who) {
+  var a = Math.max(0, Math.min(from, to));
+  var b = Math.min(MONTHS.length - 1, Math.max(from, to));
+  var done = [], shut = [], bad = null;
+  for (var i = a; i <= b; i++) {
+    if (isActual(i)) { shut.push(i); continue; }
+    var r = setTyped(pid, cc, i, val, who);
+    if (!r.ok) { bad = r.why; break; }
+    done.push(i);
+  }
+  if (bad && !done.length) return {ok:false, why:bad, months:[], closed:shut};
+  return {ok:true, months:done, closed:shut, why:bad};
+}
+
 /* ------------------------------------------------------------------ *
  * 10. Pursuit queries                                                 *
  * ------------------------------------------------------------------ */
@@ -1853,7 +1874,7 @@ root.CRM = {
   touchedBy:touchedBy, touchCounts:touchCounts, TOUCH_MODES:TOUCH_MODES,
   attainment:attainment, periodsOf:periodsOf, overPeriod:overPeriod,
   goalOverPeriod:goalOverPeriod, PERIOD_KINDS:PERIOD_KINDS,
-  typed:typed, setTyped:setTyped, TYPED:TYPED, EDITS:EDITS,
+  typed:typed, setTyped:setTyped, setTypedRange:setTypedRange, TYPED:TYPED, EDITS:EDITS,
   /* activity and graph */
   ACTIVITY:ACTIVITY, activityForAccount:activityForAccount, activityForPursuit:activityForPursuit,
   activityForContact:activityForContact, activityForStaff:activityForStaff,

@@ -450,5 +450,51 @@ console.log('\ntouched by');
   ok(quiet.length > 0, 'and people staffed on more than they have logged (' + quiet.length + ')');
 })();
 
+
+console.log('carrying one figure across a row');
+(function () {
+  const p = C.PURSUITS.filter(function (x) { return C.statusOf(x.status).open; })[0];
+  const cc = p.split[0].cc;
+  const open0 = C.ACT_N;                       /* first month still open */
+  const last = C.MONTHS.length - 1;
+
+  const r = C.setTypedRange(p.id, cc, open0, last, 120, 'r-iyer');
+  ok(r.ok, 'a run of open months fills');
+  ok(r.months.length === last - open0 + 1, 'every open month in the run is written');
+  ok(r.closed.length === 0, 'and none were closed');
+  let allSet = true;
+  for (let i = open0; i <= last; i++) if (C.typed(p.id, cc, i) !== 120) allSet = false;
+  ok(allSet, 'each one reads back as the figure that was dragged');
+
+  /* the argument for skipping rather than refusing */
+  const r2 = C.setTypedRange(p.id, cc, 0, last, 90, 'r-iyer');
+  ok(r2.ok, 'a run that starts in a closed month still fills');
+  ok(r2.closed.length === C.ACT_N, 'the closed months are reported, not written');
+  ok(C.typed(p.id, cc, 0) === null, 'and January is genuinely untouched');
+  ok(C.typed(p.id, cc, open0) === 90, 'while the first open month took the new figure');
+
+  /* dragging backwards is the same drag */
+  C.setTypedRange(p.id, cc, last, open0, 55, 'r-iyer');
+  ok(C.typed(p.id, cc, open0) === 55 && C.typed(p.id, cc, last) === 55,
+     'the two ends may be given in either order');
+
+  /* a run that is entirely closed writes nothing and says so */
+  const r3 = C.setTypedRange(p.id, cc, 0, C.ACT_N - 1, 70, 'r-iyer');
+  ok(r3.months.length === 0, 'a run of only closed months writes nothing');
+  ok(r3.closed.length === C.ACT_N, 'and names what it skipped');
+
+  /* each month is its own entry in the log, so each can be argued with */
+  const before = C.EDITS.length;
+  C.setTypedRange(p.id, cc, open0, open0 + 3, 44, 'r-iyer');
+  ok(C.EDITS.length === before + 4, 'four months filled makes four log entries');
+  ok(C.EDITS[0].who === 'r-iyer', 'each one naming who did it');
+  ok(C.EDITS[0].m !== C.EDITS[1].m, 'and each one a different month');
+
+  /* it clamps rather than throwing */
+  const r4 = C.setTypedRange(p.id, cc, open0, 999, 10, 'r-iyer');
+  ok(r4.ok && r4.months[r4.months.length - 1] === last, 'an end past December stops at December');
+})();
+
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }

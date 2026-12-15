@@ -1610,9 +1610,28 @@ document.addEventListener('click', function (e) {
     return;
   }
 
-  /* a forecast cell */
+  /* a forecast cell -- but not its fill handle, which is a drag */
+  if (t.closest && t.closest('[data-fill]')) return;
   var cell = t.closest && t.closest('[data-edit]');
   if (cell) { editCell(cell); return; }
+}, false);
+
+/* ---- fill handle: drag, and double-click to run to December -------- */
+document.addEventListener('pointerdown', function (e) {
+  var h = e.target.closest && e.target.closest('[data-fill]');
+  if (h) fillStart(h, e);
+}, false);
+document.addEventListener('pointermove', fillMove, false);
+document.addEventListener('pointerup', fillEnd, false);
+document.addEventListener('pointercancel', fillEnd, false);
+
+document.addEventListener('dblclick', function (e) {
+  var h = e.target.closest && e.target.closest('[data-fill]');
+  if (!h) return;
+  e.preventDefault();
+  var ref = h.getAttribute('data-fill').split('|');
+  var td = h.closest('td');
+  fillRun(ref[0], ref[1], +ref[2], C.MONTHS.length - 1, +(td.getAttribute('data-v') || 0));
 }, false);
 
 document.addEventListener('input', function (e) {
@@ -1630,6 +1649,21 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') { closeModal(); closeMenu(); $('qres').className = 'hide'; }
   if (e.key === 'Enter' && e.target.hasAttribute && e.target.hasAttribute('data-edit')) {
     editCell(e.target);
+  }
+  /* A drag is unreachable without a pointer, so the same job has a key:
+     shift with an arrow carries the figure that way, shift-End to the
+     end of the row. */
+  if (e.shiftKey && e.target.hasAttribute && e.target.hasAttribute('data-edit')) {
+    var K = {ArrowRight:1, ArrowLeft:-1, End:0, Home:0};
+    if (!(e.key in K)) return;
+    e.preventDefault();
+    var ref = e.target.getAttribute('data-edit').split('|');
+    var from = +ref[2];
+    var to = e.key === 'End' ? C.MONTHS.length - 1
+           : e.key === 'Home' ? 0
+           : from + K[e.key];
+    fillRun(ref[0], ref[1], from, Math.max(0, Math.min(C.MONTHS.length - 1, to)),
+            +(e.target.getAttribute('data-v') || 0));
   }
 }, false);
 
@@ -1712,6 +1746,94 @@ function editCell(td) {
     if (ev.key === 'Enter') { ev.preventDefault(); inp.onblur = null; done(true); }
     if (ev.key === 'Escape') { ev.preventDefault(); inp.onblur = null; done(false); }
   };
+}
+
+/* ---- dragging a figure across a row --------------------------------- *
+ * Typing the same number into nine cells is nine chances to mistype it.
+ * The gesture is the spreadsheet one -- grab the corner of a cell and
+ * pull it along the row -- because that is the one people already have
+ * in their hands, and a forecast is the kind of thing that genuinely is
+ * flat for months at a stretch.
+ *
+ * Closed months inside the run are skipped, not refused: dragging from
+ * March back to January should fill what is open and say what it left
+ * alone. The write goes through C.setTypedRange, so every month lands
+ * in the edit log on its own and can be argued with on its own.         */
+var FILL = null;
+
+function fillCells(row) {
+  return Array.prototype.filter.call(row.querySelectorAll('td[data-edit]'), function (td) {
+    return true;
+  });
+}
+function fillIndexOf(td) { return +td.getAttribute('data-edit').split('|')[2]; }
+
+function fillPaint(row, lo, hi) {
+  Array.prototype.forEach.call(row.querySelectorAll('td'), function (td) {
+    td.classList.remove('fillto');
+  });
+  fillCells(row).forEach(function (td) {
+    var j = fillIndexOf(td);
+    if (j >= lo && j <= hi) td.classList.add('fillto');
+  });
+}
+
+function fillStart(handle, ev) {
+  var td = handle.closest('td'), row = td.closest('tr');
+  var ref = handle.getAttribute('data-fill').split('|');
+  var p = C.pursuit(ref[0]);
+  if (!p || !canEditLine(p, ref[1])) return;
+  FILL = {pid:ref[0], cc:ref[1], from:+ref[2], to:+ref[2], row:row,
+          v:+(td.getAttribute('data-v') || 0), moved:false};
+  row.classList.add('filling');
+  fillPaint(row, FILL.from, FILL.from);
+  if (handle.setPointerCapture && ev.pointerId !== undefined) {
+    try { handle.setPointerCapture(ev.pointerId); } catch (e) {}
+  }
+  ev.preventDefault();
+}
+
+function fillMove(ev) {
+  if (!FILL) return;
+  var el = document.elementFromPoint(ev.clientX, ev.clientY);
+  var td = el && el.closest && el.closest('td[data-edit]');
+  if (!td || td.closest('tr') !== FILL.row) return;
+  var j = fillIndexOf(td);
+  if (j === FILL.to) return;
+  FILL.to = j;
+  FILL.moved = true;
+  fillPaint(FILL.row, Math.min(FILL.from, j), Math.max(FILL.from, j));
+}
+
+function fillEnd() {
+  if (!FILL) return;
+  var f = FILL;
+  FILL = null;
+  f.row.classList.remove('filling');
+  Array.prototype.forEach.call(f.row.querySelectorAll('td'), function (td) {
+    td.classList.remove('fillto');
+  });
+  if (!f.moved || f.to === f.from) return;
+  fillRun(f.pid, f.cc, f.from, f.to, f.v);
+}
+
+/* Shared by the drag and the double-click, so the two cannot drift. */
+function fillRun(pid, cc, from, to, v) {
+  var p = C.pursuit(pid);
+  if (!p || !canEditLine(p, cc)) return;
+  var res = C.setTypedRange(pid, cc, from, to, v, SESS.id);
+  if (!res.ok) { toast(esc(res.why), true); render(); return; }
+  var ms = res.months;
+  if (!ms.length) {
+    toast('Nothing to fill: every month in that run is closed.', true);
+    render(); return;
+  }
+  toast('Set <b>$' + Math.round(v) + 'K</b> across ' +
+    esc(C.MONTHS[ms[0]].l) + (ms.length > 1 ? ' to ' + esc(C.MONTHS[ms[ms.length - 1]].l) : '') +
+    ' on ' + esc(p.nm) + ', ' + esc(cc) + ' — ' + U.plural(ms.length, 'month') + '.' +
+    (res.closed.length
+      ? ' ' + U.plural(res.closed.length, 'closed month') + ' left alone.' : ''));
+  render();
 }
 
 /* ---- the small dialogs ---------------------------------------------- */
@@ -1832,7 +1954,7 @@ root.APP = {sess:sess, me:me, sessionId:function () { return SESS.id; },
             scopePursuits:scopePursuits, canEdit:canEdit, canEditLine:canEditLine,
             editableCCs:editableCCs, canSeePerson:canSeePerson,
             state:state, render:render, toast:toast, LOGINS:LOGINS, signIn:signIn,
-            search:search};
+            search:search, fillRun:fillRun};
 
 paintLogins();
 (function () {
