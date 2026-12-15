@@ -355,3 +355,10 @@ table.fc.at .short{color:#f4857c}
 table.fc.at tr.goal td{color:var(--dim)}
 table.t .short{color:#f4857c}
 table.t .okpc{color:#6fcfa0}
+
+/* The band legend's swatches have to be big enough to tell three steps
+   of one hue apart; the status legend's dots are too small for that. */
+.slgd.band i{width:13px;height:13px;border-radius:3px}
+.slgd.band i.hatched{background-image:repeating-linear-gradient(45deg,
+  transparent,transparent 2px,#14171c 2px,#14171c 4px)}
+.slgd.band i.gtick{background:#e8eef5;height:3px;border-radius:1px;width:15px}

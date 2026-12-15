@@ -1196,7 +1196,8 @@ function parse() {
 var CRUMB = {
   home:'Home', pipeline:'Pipeline', accounts:'Accounts', contacts:'Contacts',
   people:'People', forecast:'Forecast', campaigns:'Campaigns', map:'Relationships',
-  admin:'Integrations', licences:'Access and licences'
+  admin:'Integrations', licences:'Access and licences',
+  goals:'Goals and attainment'
 };
 function crumbs(r) {
   var bits = ['<a href="#/home">Pursuit</a>'];

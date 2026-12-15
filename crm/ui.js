@@ -145,10 +145,15 @@ function attainChart(rows, opt) {
     '</pattern></defs>' + grid + cols + '</svg></div>';
 }
 function bandLegend(basis) {
-  return '<div class="slgd" style="margin-top:10px">' +
-    '<span><i style="background:' + BAND.actual.col + '"></i>Invoiced</span>' +
-    '<span><i style="background:' + BAND.backlog.col + '"></i>Signed, not yet delivered</span>' +
-    '<span><i class="hatched" style="background:' + BAND.pipeline.col + '"></i>Not won yet' +
+  /* background-color, not background: the shorthand would wipe out the
+     hatch the stylesheet puts on background-image, and the swatch for
+     the one band that is not banked yet would come out plain. */
+  return '<div class="slgd band" style="margin-top:10px">' +
+    '<span><i style="background-color:' + BAND.actual.col + '"></i>Invoiced</span>' +
+    '<span><i style="background-color:' + BAND.backlog.col +
+      '"></i>Signed, not yet delivered</span>' +
+    '<span><i class="hatched" style="background-color:' + BAND.pipeline.col +
+      '"></i>Not won yet' +
       (basis === 'w' ? ', at its status probability' : ', at full value') + '</span>' +
     '<span><i class="gtick"></i>Goal</span></div>';
 }
