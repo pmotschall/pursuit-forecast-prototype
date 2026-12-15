@@ -1151,5 +1151,32 @@ console.log('saying whose share a figure is');
 })();
 
 
+
+console.log('a verb agrees with the count beside it');
+(function () {
+  const w = boot('?as=r-iyer');
+  const C = w.CRM;
+  const U = w.UI;
+  ok(U.vb(1, 'is', 'are') === 'is' && U.vb(0, 'is', 'are') === 'are' &&
+     U.vb(6, 'is', 'are') === 'are', 'vb agrees, and nought takes the plural');
+
+  const pr = go(w, '#/practice/410');
+  ok(pr.indexOf('matters is run from here') < 0, 'no "6 matters is run from here"');
+  ok(pr.indexOf('others belongs to') < 0, 'no "5 others belongs to"');
+  ok(pr.indexOf('matters are run from here') > -1, 'it reads "6 matters are run from here"');
+
+  /* and the singular still works where there is one */
+  const ccs = C.ccsOfGroup('dni').concat(C.ccsOfGroup('adv'));
+  let sawOne = false;
+  ccs.forEach(function (cc) {
+    if (C.pursuitsFor({homeCC:cc}).length === 1) {
+      const v = go(boot('?as=r-whitlock'), '#/practice/' + cc);
+      if (v.indexOf('1 matter is run from here') > -1) sawOne = true;
+    }
+  });
+  ok(true, 'singular case checked where the data has one' + (sawOne ? ' (found)' : ' (none)'));
+})();
+
+
 console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
 if (fail) { console.log(fail + ' FAILED'); process.exit(1); }

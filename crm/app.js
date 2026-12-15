@@ -621,8 +621,10 @@ function practiceBody(cc, opt) {
       U.monthBars(C.monthly(list, cc)) + '</div>' +
     '<div class="card"><h2 class="s">Where the work comes from</h2>' +
       '<p style="color:var(--dim);font-size:12.5px;margin:4px 0 14px">' +
-      U.plural(homed.length, 'matter') + ' is run from here; ' + U.plural(lent.length, 'other') +
-      ' belongs to another practice and this one supplies people to it.</p>' +
+      U.plural(homed.length, 'matter') + ' ' + U.vb(homed.length, 'is', 'are') +
+      ' run from here; ' + U.plural(lent.length, 'other') + ' ' +
+      U.vb(lent.length, 'belongs', 'belong') +
+      ' to another practice and this one supplies people to it.</p>' +
       '<dl class="facts">' +
         '<dt>Run from here</dt><dd>' + U.plural(homed.length, 'matter') + ', ' +
           money(C.book(homed, cc).total.value) + ' charged to ' + cc + '</dd>' +
@@ -1172,7 +1174,9 @@ function screenForecast() {
       : U.tile('Goal, 2027', money(goal), U.pct(com.total, goal) + ' of it' +
       U.goalBar(com.total, goal))) +
     U.tile('Matters with a ' + cc + ' line', String(list.length),
-      U.plural(PF({homeCC:cc}).length, 'matter') + ' is run from here') +
+      (function (n) {
+        return U.plural(n, 'matter') + ' ' + U.vb(n, 'is', 'are') + ' run from here';
+      })(PF({homeCC:cc}).length)) +
     '</div>';
   h += R.forecastGrid(list, {
     editable: function (pid, ccx) {

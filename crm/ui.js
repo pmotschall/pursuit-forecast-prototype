@@ -55,6 +55,11 @@ function plural(n, one, many) {
   return n + ' ' + one + 's';
 }
 
+/* plural() gets the noun right and then the sentence hardcodes a verb
+   to match, which is how "6 matters is run from here" happens. This
+   agrees the verb with the same count. */
+function vb(n, one, many) { return n === 1 ? one : many; }
+
 /* ---- attainment chart ----------------------------------------------
  * One column per period: invoiced at the bottom, signed-and-undelivered
  * above it, not-yet-won above that, and the goal as a tick across the
@@ -506,7 +511,7 @@ function tagLegend(active, opt) {
 
 root.UI = {
   esc:esc, money:money, moneyK:moneyK, num:num, pct:pct, day:day, ago:ago,
-  initials:initials, plural:plural,
+  initials:initials, plural:plural, vb:vb,
   statusPill:statusPill, tagPill:tagPill, srcChip:srcChip, meter:meter,
   attainChart:attainChart, bandLegend:bandLegend, BAND:BAND,
   statusBar:statusBar, monthBars:monthBars, goalBar:goalBar, tile:tile, table:table,
