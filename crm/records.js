@@ -355,7 +355,7 @@ function screenPerson(id) {
 
   if (line.length) {
     h += U.sectionHead('Their people', U.plural(line.length, 'person'));
-    h += staffTable(line);
+    h += staffCaption() + staffTable(line);
   }
 
   if (owned.length) {
@@ -368,6 +368,19 @@ function screenPerson(id) {
     p.tier === 'record' ? 'No tracked mail or meetings. This person has no mailbox in the system, ' +
       'which is the point of the record-only tier.' : 'No activity recorded.'});
   return h;
+}
+
+/* A person's figures count the whole of every matter they are on, which
+   is the only reading that answers "what is this person carrying". It
+   means the column does not add up to the practice above it and is not
+   supposed to: two people on the same matter are each carrying all of
+   it. The caption says so, because a $1.9M row under a $645K tile looks
+   like a bug otherwise. */
+function staffCaption() {
+  return '<p class="pgsub" style="margin:-4px 0 10px">Backlog and pipeline here ' +
+    'count the whole of each matter a person is on, so two people on one matter ' +
+    'each show all of it. These columns answer what somebody is carrying; they do ' +
+    'not add up to the practice total above, which counts each matter once.</p>';
 }
 
 function staffTable(ids) {
@@ -892,7 +905,7 @@ root.REC = {
   screenPursuit:screenPursuit, screenCampaign:screenCampaign, screenMap:screenMap,
   screenNewAccount:screenNewAccount, screenNewContact:screenNewContact,
   screenNewPursuit:screenNewPursuit,
-  pursuitTable:pursuitTable, contactTable:contactTable, staffTable:staffTable,
+  pursuitTable:pursuitTable, contactTable:contactTable, staffTable:staffTable, staffCaption:staffCaption,
   forecastGrid:forecastGrid, bookPanel:bookPanel, notFound:notFound,
   accLink:accLink, conLink:conLink, stfLink:stfLink, purLink:purLink, A:A,
   accOptions:accOptions, staffOptions:staffOptions, dateSpan:dateSpan

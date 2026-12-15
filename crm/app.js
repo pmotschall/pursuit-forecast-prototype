@@ -528,7 +528,7 @@ function practiceBody(cc, opt) {
 
   h += U.sectionHead('The people', U.plural(people.length, 'person'),
     '<span style="color:var(--dim);font-size:12.5px">Open anyone to see their book</span>');
-  h += R.staffTable(people.map(function (s) { return s.id; }));
+  h += R.staffCaption() + R.staffTable(people.map(function (s) { return s.id; }));
 
   h += U.sectionHead('Matters', U.plural(list.length, 'matter'),
     '<a class="btn sm" href="#/new/pursuit">New matter</a>');
@@ -655,7 +655,7 @@ function screenPeople() {
     (SESS.role === 'group' ? C.groupOf(myGroupId()).nm : C.practiceOf(me().cc).nm) +
     ' &middot; ' + full + ' sign in, ' + (ids.length - full) +
     ' are here so their hours and billing attribute to them.</p>';
-  h += R.staffTable(ids);
+  h += R.staffCaption() + R.staffTable(ids);
   return h;
 }
 
