@@ -1,0 +1,486 @@
+/* Drives crm/ in jsdom: signs in as each of the three accounts, walks every
+   route, and checks that the pages say what they should.
+   Run: NODE_PATH=/home/plutarch/.openclaw/workspace/node_modules node build/tests/app.test.js */
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('jsdom');
+const ROOT = path.join(__dirname, '..', '..');
+
+let fail = 0, n = 0;
+function ok(cond, msg) { n++; if (!cond) { fail++; console.log('  FAIL  ' + msg); } }
+function has(txt, needle, msg) { ok(txt.indexOf(needle) > -1, msg + ' [missing: ' + needle + ']'); }
+
+function boot() {
+  const html = fs.readFileSync(path.join(ROOT, 'crm', 'index.html'), 'utf8')
+    .replace(/<script src="[^"]*"><\/script>/g, '')
+    .replace(/<link[^>]*>/g, '');
+  const dom = new JSDOM(html, {url:'https://example.test/crm/', pretendToBeVisual:true,
+    runScripts:'outside-only'});
+  const w = dom.window;
+  w.scrollTo = function () {};
+  ['shared/crm-data.js', 'crm/ui.js', 'crm/records.js', 'crm/app.js'].forEach(function (f) {
+    w.eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  });
+  return w;
+}
+
+function view(w) { return w.document.getElementById('view').innerHTML; }
+function go(w, hash) {
+  w.location.hash = hash;
+  w.APP.render();
+  const v = view(w);
+  ok(v.indexOf('Something broke') < 0, 'route ' + hash + ' rendered without throwing');
+  return v;
+}
+
+/* ---- sign in -------------------------------------------------------- */
+console.log('sign in');
+(function () {
+  const w = boot();
+  const C = w.CRM;
+  ok(w.document.getElementById('shell').className === 'hide', 'the app is hidden until sign-in');
+  ok(w.document.getElementById('signin').className !== 'hide', 'the sign-in page shows first');
+  const btns = w.document.querySelectorAll('[data-login]');
+  ok(btns.length === 3, 'three accounts are offered');
+  const names = Array.prototype.map.call(btns, b => C.staff(b.getAttribute('data-login')).nm);
+  ok(names.join(',') === 'L. Okafor,R. Iyer,R. Whitlock', 'and they are the three roles');
+  const box = w.document.getElementById('signin').innerHTML;
+  has(box, 'not a real sign-in', 'the sign-in page says it authenticates nothing');
+  has(box, 'invented', 'and that the data is invented');
+  w.APP.signIn('l-okafor');
+  ok(w.document.getElementById('shell').className === '', 'signing in shows the app');
+  ok(w.document.getElementById('signin').className === 'hide', 'and hides the sign-in page');
+  ok(w.document.getElementById('whonm').textContent === 'L. Okafor', 'the user chip names them');
+})();
+
+/* ---- the member --------------------------------------------------- */
+console.log('\nmember: L. Okafor');
+(function () {
+  const w = boot(); const C = w.CRM; const U = w.UI;
+  w.APP.signIn('l-okafor');
+  const home = go(w, '#/home');
+  has(home, 'Okafor', 'the home screen greets them');
+  has(home, 'My backlog', 'leads with their own backlog');
+  has(home, 'My pipeline', 'and their own pipeline');
+  /* the status bar must carry all five colours it has work in */
+  const own = C.pursuitsFor({person:'l-okafor'});
+  const bk = C.book(own);
+  bk.by.filter(b => b.value > 0).forEach(function (b) {
+    has(home, b.col, 'the bar carries the ' + b.l + ' colour');
+    has(home, b.l, 'and names ' + b.l + ' in the legend');
+  });
+  ok(own.length >= 3, 'they have a real book (' + own.length + ' matters)');
+
+  /* nav: no People, no Forecast, no Admin for a member */
+  const nav = w.document.getElementById('navlist').innerHTML;
+  ok(nav.indexOf('#/people') < 0, 'a member gets no People directory');
+  ok(nav.indexOf('#/forecast') < 0, 'and no firm forecast');
+  ok(nav.indexOf('#/admin') < 0, 'and no administration');
+  has(nav, '#/pipeline', 'but does get their matters');
+  has(nav, '#/map', 'and the relationship map');
+
+  /* the routes a member is refused */
+  has(go(w, '#/people'), 'Not found', 'the People route is refused');
+  has(go(w, '#/forecast'), 'Not found', 'the Forecast route is refused');
+  has(go(w, '#/admin'), 'Not found', 'the Admin route is refused');
+  has(go(w, '#/practice/430'), 'Not found', 'another practice is refused');
+  has(go(w, '#/group/dni'), 'Not found', 'the group roll-up is refused');
+  /* and a person outside their working circle */
+  ok(!w.APP.canSeePerson('o-lindgren'), 'a stranger in another group is out of scope');
+  has(go(w, '#/person/o-lindgren'), 'Not found', 'and their page is refused');
+  ok(w.APP.canSeePerson('m-ortega'), 'but their own manager is in scope');
+
+  /* editing: their own matter yes, somebody else's no */
+  const mine = C.pursuitsFor({liaison:'l-okafor'})[0];
+  ok(w.APP.canEdit(mine), 'they may edit a matter they are liaison on');
+  const theirs = C.pursuit('P-20482');
+  ok(!w.APP.canEdit(theirs), 'and may not edit one they have nothing to do with');
+  has(go(w, '#/pursuit/' + theirs.id), 'Read only for you',
+      'the matter page says so rather than offering an edit');
+})();
+
+/* ---- the practice leader ------------------------------------------- */
+console.log('\npractice leader: R. Iyer');
+(function () {
+  const w = boot(); const C = w.CRM;
+  w.APP.signIn('r-iyer');
+  const home = go(w, '#/home');
+  has(home, 'Forensic Accounting', 'the home screen is the practice');
+  has(home, 'Against goal', 'with the practice against its goal');
+  has(home, 'The people', 'and the people in it');
+  /* every person in the practice is a link on the home screen */
+  C.staffInCC('410').forEach(function (s) {
+    has(home, '#/person/' + s.id, s.nm + ' can be opened from the practice');
+  });
+  const nav = w.document.getElementById('navlist').innerHTML;
+  has(nav, '#/people', 'they get a People directory');
+  has(nav, '#/forecast', 'and a forecast');
+  ok(nav.indexOf('#/admin') < 0, 'but not administration');
+  ok(w.APP.scopeCCs().join(',') === '410', 'their remit is one cost centre');
+  has(go(w, '#/practice/420'), 'Not found', 'another practice in the same group is refused');
+  const fc = go(w, '#/forecast');
+  has(fc, 'Goal, 2027', 'the forecast shows the goal');
+  has(fc, 'Dec 26', 'and opens on December 2026');
+  has(fc, 'the invoice', 'and says a closed month cannot be typed over');
+  const ppl = go(w, '#/people');
+  has(ppl, 'Record only', 'the directory marks the people who never sign in');
+  has(ppl, 'Full user', 'and the ones who do');
+})();
+
+/* ---- the group leader ---------------------------------------------- */
+console.log('\ngroup leader: R. Whitlock');
+(function () {
+  const w = boot(); const C = w.CRM; const U = w.UI;
+  w.APP.signIn('r-whitlock');
+  const home = go(w, '#/home');
+  has(home, 'Disputes and Investigations', 'the home screen is the group');
+  has(home, 'The practices', 'and lists the practices');
+  C.practicesInGroup('dni').forEach(function (p) {
+    has(home, '#/practice/' + p.cc, p.nm + ' can be opened from the group home');
+    has(home, p.nm, p.nm + ' is named');
+  });
+  ok(home.indexOf('#/practice/510') < 0, 'but not a practice in the other group');
+  has(home, 'Group total', 'the month grid totals the group');
+  has(home, 'goal', 'and shows the goal under each practice');
+
+  /* drill: group -> practice -> person */
+  const pr = go(w, '#/practice/410');
+  has(pr, 'Forensic Accounting', 'the practice opens');
+  has(pr, '#/person/l-okafor', 'and its people are links');
+  const per = go(w, '#/person/l-okafor');
+  has(per, 'L. Okafor', 'the person opens');
+  has(per, 'Their book', 'and carries their own book');
+  has(per, 'Backlog', 'with a backlog');
+  has(per, 'Pipeline', 'and a pipeline');
+  has(per, 'Chargeable hours', 'and their hours');
+  has(per, 'Billed at the card rate', 'and what that billed');
+
+  /* a record-only person: the thing the second thousand are in the system for */
+  const rec = go(w, '#/person/a-boateng');
+  has(rec, 'No sign-in', 'a record-only person is marked as such');
+  has(rec, 'Record only', 'and their tier is stated');
+  has(rec, 'Chargeable hours', 'and their hours are still shown');
+  has(rec, 'no mailbox in the system', 'with an explanation for the empty activity feed');
+
+  const nav = w.document.getElementById('navlist').innerHTML;
+  has(nav, '#/admin', 'they get administration');
+  has(nav, '#/licences', 'and the licence position');
+  ok(w.APP.scopeCCs().join(',') === '410,420,430,440', 'their remit is the four practices');
+  has(go(w, '#/practice/520'), 'Not found', 'the other group is still refused');
+  const lic = go(w, '#/licences');
+  has(lic, 'There is no read-only tier', 'the licence page states the thing that decides the cost');
+  const adm = go(w, '#/admin');
+  has(adm, 'Workday', 'integrations lists the connectors');
+  has(adm, 'Maintained by hand', 'and flags the one nothing watches');
+})();
+
+/* ---- every route, as each role ------------------------------------- */
+console.log('\nevery route');
+(function () {
+  const w = boot(); const C = w.CRM;
+  const routes = ['#/home', '#/pipeline', '#/accounts', '#/contacts', '#/campaigns', '#/map',
+    '#/people', '#/forecast', '#/admin', '#/licences',
+    '#/account/meridian', '#/account/calder', '#/account/vantage',
+    '#/contact/alan-beck', '#/contact/theo-mbeki',
+    '#/pursuit/P-20418', '#/pursuit/P-20641',
+    '#/campaign/crime-forum-26', '#/person/m-ortega',
+    '#/new/account', '#/new/contact', '#/new/pursuit',
+    '#/map?acc=meridian', '#/practice/410', '#/group/dni',
+    '#/nonsense', '#/account/nope', '#/pursuit/nope'];
+  ['l-okafor', 'r-iyer', 'r-whitlock'].forEach(function (id) {
+    w.APP.signIn(id);
+    routes.forEach(function (r) { go(w, r); });
+  });
+  console.log('  ' + routes.length * 3 + ' route renders, no exceptions');
+})();
+
+/* ---- every account, contact, pursuit, campaign and person ---------- */
+console.log('\nevery record');
+(function () {
+  const w = boot(); const C = w.CRM;
+  w.APP.signIn('r-whitlock');
+  C.ACCOUNTS.forEach(a => go(w, '#/account/' + a.id));
+  C.CONTACTS.forEach(c => go(w, '#/contact/' + c.id));
+  C.PURSUITS.forEach(p => go(w, '#/pursuit/' + p.id));
+  C.CAMPAIGNS.forEach(m => go(w, '#/campaign/' + m.id));
+  w.CRM.staffInGroup('dni').forEach(s => go(w, '#/person/' + s.id));
+  console.log('  ' + (C.ACCOUNTS.length + C.CONTACTS.length + C.PURSUITS.length +
+    C.CAMPAIGNS.length + C.staffInGroup('dni').length) + ' record pages rendered');
+})();
+
+/* ---- the account page, in detail ----------------------------------- */
+console.log('\nthe account page');
+(function () {
+  const w = boot(); const C = w.CRM;
+  w.APP.signIn('r-whitlock');
+  const v = go(w, '#/account/meridian');
+  has(v, 'Meridian Steel Corp', 'names the account');
+  has(v, 'Matters', 'has a matters section');
+  has(v, 'People at Meridian Steel Corp', 'has the people at it');
+  has(v, 'Relationships', 'has the graph');
+  has(v, '<svg', 'and the graph is drawn');
+  has(v, 'Activity', 'has activity');
+  has(v, 'Campaigns that reached this account', 'and the campaigns that reached it');
+  has(v, 'Who else is involved', 'and who else is involved');
+  /* every contact at the account appears, with a buying role */
+  C.contactsFor('meridian').forEach(function (c) {
+    has(v, '#/contact/' + c.id, c.nm + ' is listed');
+    has(v, C.tagOf(c.tag).l, 'with the ' + C.tagOf(c.tag).l + ' role');
+  });
+  /* every matter on the account appears */
+  C.pursuitsFor({acc:'meridian'}).forEach(function (p) {
+    has(v, '#/pursuit/' + p.id, p.id + ' is listed');
+  });
+  /* the activity shown is this account's and no other's */
+  const acts = C.activityForAccount('meridian');
+  ok(acts.length > 3, 'the account has activity to show (' + acts.length + ')');
+  has(v, acts[0].w, 'the most recent item is on the page');
+  const other = C.activityForAccount('kestrel')[0];
+  ok(v.indexOf(other.w) < 0, 'and another account’s activity is not');
+})();
+
+/* ---- the contact page, in detail ----------------------------------- */
+console.log('\nthe contact page');
+(function () {
+  const w = boot(); const C = w.CRM;
+  w.APP.signIn('r-whitlock');
+  const v = go(w, '#/contact/alan-beck');
+  has(v, 'Alan Beck', 'names the contact');
+  has(v, 'Decision maker', 'carries the buying role');
+  has(v, 'Relationship strength', 'and the strength');
+  has(v, 'Campaigns', 'has a campaigns section');
+  /* every campaign he is on is a link to the campaign page */
+  const camps = C.campaignsFor('alan-beck');
+  ok(camps.length > 0, 'he is on a campaign');
+  camps.forEach(function (m) {
+    has(v, '#/campaign/' + m.id, m.nm + ' is linked from the contact');
+    has(v, C.attendanceOf(m.id, 'alan-beck').r, 'with what he did there');
+  });
+  /* and every matter */
+  C.pursuitsFor({contact:'alan-beck'}).forEach(function (p) {
+    has(v, '#/pursuit/' + p.id, p.id + ' is listed on the contact');
+  });
+  /* a contact on no campaign says so rather than showing an empty table */
+  const v2 = go(w, '#/contact/dev-rao');
+  ok(C.campaignsFor('dev-rao').length === 0, 'D. Rao is on no campaign');
+  has(v2, 'Not on any campaign list', 'and the page says why the section is empty');
+})();
+
+/* ---- the pursuit page and the grid --------------------------------- */
+console.log('\nthe matter page');
+(function () {
+  const w = boot(); const C = w.CRM;
+  w.APP.signIn('r-whitlock');
+  const v = go(w, '#/pursuit/P-20418');
+  has(v, 'Forecast by cost centre and month', 'has the grid');
+  C.pursuit('P-20418').split.forEach(function (l) {
+    has(v, C.practiceOf(l.cc).nm, l.cc + ' is a row in the grid');
+  });
+  C.MONTHS.forEach(function (m) { has(v, m.l, m.l + ' is a column'); });
+  has(v, 'Who is involved', 'lists the parties');
+  has(v, 'Retaining counsel', 'including the law firm that engages us');
+  has(v, 'Their side', 'lists their people');
+  has(v, 'Our side', 'and ours');
+  has(v, 'Next step', 'and the next step');
+  /* the three closed months are shaded and the rest are not */
+  const closedCells = (v.match(/class="cell clsd/g) || []).length;
+  ok(closedCells === C.ACT_N * C.pursuit('P-20418').split.length,
+    'exactly the closed months are shaded (' + closedCells + ')');
+})();
+
+/* ---- the map and its filter ---------------------------------------- */
+console.log('\nthe relationship map');
+(function () {
+  const w = boot(); const C = w.CRM;
+  w.APP.signIn('r-whitlock');
+  const v = go(w, '#/map');
+  has(v, '<svg', 'the map is drawn');
+  C.TAGS.forEach(function (t) {
+    has(v, 'data-tag="' + t.k + '"', t.l + ' is a filter chip');
+    has(v, t.col, 'and carries its colour');
+  });
+  has(v, 'data-tag="none"', 'so is the untagged state');
+  has(v, 'Coverage by buying role', 'and the coverage table is there');
+  /* filtering to one role keeps only that role's contacts */
+  w.APP.state.mapTags = ['decision'];
+  const v2 = go(w, '#/map');
+  const kept = C.CONTACTS.filter(c => c.tag === 'decision');
+  const dropped = C.CONTACTS.filter(c => c.tag === 'influencer');
+  ok(kept.length > 0 && dropped.length > 0, 'there are contacts on both sides of the filter');
+  /* At whole-web scale contacts are drawn small and unlabelled, so the
+     test is that the node survives -- and that its hover title still
+     names the person, because that is all a reader has at that zoom. */
+  kept.forEach(function (c) {
+    has(v2, 'data-node="c:' + c.id + '"', c.nm + ' survives the decision-maker filter');
+    has(v2, c.nm + ' \u00b7 ' + c.title, c.nm + ' is still named on hover');
+  });
+  dropped.forEach(function (c) {
+    ok(v2.indexOf('data-node="c:' + c.id + '"') < 0, c.nm + ' is filtered out');
+  });
+  /* and the accounts stay, because an account with nobody mapped is the
+     thing worth seeing */
+  has(v2, 'data-node="a:meridian"', 'accounts are kept when a role filter is on');
+  w.APP.state.mapTags = null;
+  /* centring on an account narrows to it and its neighbours */
+  const v3 = go(w, '#/map?acc=harborline');
+  has(v3, 'data-node="a:harborline"', 'centring keeps the account');
+  ok(v3.indexOf('data-node="a:kestrel"') < 0, 'and drops an unrelated one');
+  has(v3, 'data-node="a:haldane"', 'but keeps its counsel');
+  /* centred, the map labels people -- that is the difference between the
+     two layouts, and the reason the overview does not */
+  has(v3, '>Rosa Delgado<', 'and labels the people, which the overview does not');
+  has(v3, 'centred on Harborline Health System', 'and says what it is centred on');
+})();
+
+/* ---- creating records by hand -------------------------------------- */
+console.log('\ncreating records');
+(function () {
+  const w = boot(); const C = w.CRM; const d = w.document;
+  w.APP.signIn('r-iyer');
+  function submit(form, vals) {
+    Object.keys(vals).forEach(function (k) {
+      const f = form.elements[k];
+      ok(!!f, 'the form has a ' + k + ' field');
+      if (f) f.value = vals[k];
+    });
+    form.dispatchEvent(new w.Event('submit', {bubbles:true, cancelable:true}));
+  }
+  /* an account */
+  go(w, '#/new/account');
+  const nAcc = C.ACCOUNTS.length;
+  submit(d.querySelector('[data-form="account"]'),
+    {nm:'Thornbury Rail', kind:'prospect', owner:'r-iyer', ind:'Transport',
+     hq:'Bristol', tieTo:'calder', tieLabel:'Acts for Thornbury'});
+  ok(C.ACCOUNTS.length === nAcc + 1, 'the account was created');
+  const acc = C.ACCOUNTS[C.ACCOUNTS.length - 1];
+  ok(acc.nm === 'Thornbury Rail', 'with the name given');
+  let v = go(w, '#/account/' + acc.id);
+  has(v, 'Thornbury Rail', 'and its page opens');
+  has(v, 'Acts for Thornbury', 'carrying the tie that was drawn with it');
+  has(v, 'Account created by hand', 'and an activity item recording that');
+  /* it is on the map immediately */
+  v = go(w, '#/map');
+  has(v, 'data-node="a:' + acc.id + '"', 'the new account is on the map');
+
+  /* a contact on it */
+  go(w, '#/new/contact?acc=' + acc.id);
+  const nCon = C.CONTACTS.length;
+  submit(d.querySelector('[data-form="contact"]'),
+    {nm:'Gail Prentice', title:'Finance Director', acc:acc.id, owner:'r-iyer', tag:'economic'});
+  ok(C.CONTACTS.length === nCon + 1, 'the contact was created');
+  const con = C.CONTACTS[C.CONTACTS.length - 1];
+  v = go(w, '#/contact/' + con.id);
+  has(v, 'Gail Prentice', 'their page opens');
+  has(v, 'Economic buyer', 'with the buying role given');
+  v = go(w, '#/account/' + acc.id);
+  has(v, 'Gail Prentice', 'and they are on the account');
+  v = go(w, '#/map?acc=' + acc.id);
+  has(v, 'data-node="c:' + con.id + '"', 'and on the map, coloured by role');
+  has(v, C.tagOf('economic').col, 'in the economic-buyer colour');
+
+  /* a matter on it */
+  go(w, '#/new/pursuit?acc=' + acc.id);
+  const nPur = C.PURSUITS.length;
+  submit(d.querySelector('[data-form="pursuit"]'),
+    {nm:'Thornbury Rail, depot cost claim', acc:acc.id, cc:'410', liaison:'r-iyer',
+     status:'warm', value:'240', months:'7', start:'5', campaign:'',
+     svc:'A cost claim on a depot refurbishment.', next:'Agree scope with G. Prentice.'});
+  ok(C.PURSUITS.length === nPur + 1, 'the matter was created');
+  const pur = C.PURSUITS[C.PURSUITS.length - 1];
+  v = go(w, '#/pursuit/' + pur.id);
+  has(v, 'Thornbury Rail, depot cost claim', 'its page opens');
+  has(v, 'Warm', 'with the status given');
+  has(v, 'Agree scope with G. Prentice', 'and the next step');
+  /* the monthly curve was generated and accounts for the whole value */
+  const ser = C.pursuitSeries(pur);
+  let total = 0;
+  ser.lines.forEach(function (L) {
+    total += L.plan.reduce((a, b) => a + b, 0) + L.before + L.after;
+  });
+  ok(total === 240, 'the generated curve accounts for every $K (' + total + ')');
+  /* and it shows up on the account, the practice and the leader's screens */
+  has(go(w, '#/account/' + acc.id), '#/pursuit/' + pur.id, 'the matter is on the account page');
+  has(go(w, '#/practice/410'), '#/pursuit/' + pur.id, 'and in the practice');
+  has(go(w, '#/home'), 'Forensic Accounting', 'and the practice home still renders');
+  has(go(w, '#/pipeline'), '#/pursuit/' + pur.id, 'and in the pipeline');
+})();
+
+/* ---- typing over a month ------------------------------------------- */
+console.log('\ntyping over a month');
+(function () {
+  const w = boot(); const C = w.CRM; const d = w.document;
+  w.APP.signIn('r-iyer');
+  go(w, '#/pursuit/P-20507');           /* R. Iyer is the liaison on this one */
+  ok(w.APP.canEdit(C.pursuit('P-20507')), 'the liaison may edit it');
+  const open = d.querySelector('[data-edit]');
+  ok(!!open, 'an open month is editable');
+  const ref = open.getAttribute('data-edit').split('|');
+  ok(!C.isActual(+ref[2]), 'and the editable cell is not a closed month');
+  /* no closed month is offered for editing */
+  const edits = Array.prototype.map.call(d.querySelectorAll('[data-edit]'),
+    e => +e.getAttribute('data-edit').split('|')[2]);
+  ok(edits.every(i => !C.isActual(i)), 'no closed month is offered for editing');
+  ok(edits.length === (C.MONTHS.length - C.ACT_N) * C.pursuit('P-20507').split.length,
+     'every open month is');
+  /* the data layer refuses a closed one even if asked directly */
+  const r = C.setTyped('P-20507', '410', 0, 999, 'r-iyer');
+  ok(!r.ok, 'and the data layer refuses a closed month outright');
+  has(r.why, 'Workday', 'saying where that figure is changed instead');
+  /* type into an open one through the UI */
+  open.click();
+  const inp = open.querySelector('input');
+  ok(!!inp, 'clicking an open month opens an input');
+  inp.value = '77';
+  inp.onblur();
+  ok(C.typed('P-20507', ref[1], +ref[2]) === 77, 'and the figure is kept');
+  const v = go(w, '#/pursuit/P-20507');
+  has(v, 'cell typd', 'the cell is marked as typed');
+  ok(C.EDITS.length === 1, 'and the change is recorded');
+  /* a practice leader has no administration screen, so check the audit
+     through the account that does have one */
+  has(go(w, '#/admin'), 'Not found', 'a practice leader has no integrations screen');
+  w.APP.signIn('r-whitlock');
+  has(go(w, '#/admin'), 'Changes made by hand', 'but a group leader can see the change');
+  has(go(w, '#/admin'), 'R. Iyer', 'and who made it');
+})();
+
+/* ---- retagging a contact recolours the map ------------------------- */
+console.log('\nretagging');
+(function () {
+  const w = boot(); const C = w.CRM;
+  w.APP.signIn('r-whitlock');
+  ok(C.contact('owen-shaw').tag === 'none', 'O. Shaw starts unmapped');
+  let v = go(w, '#/map?acc=meridian');
+  ok(v.indexOf('data-node="c:owen-shaw"') > -1, 'and is on the map');
+  C.setTag('owen-shaw', 'champion');
+  v = go(w, '#/map?acc=meridian');
+  has(v, C.tagOf('champion').col, 'after retagging, the champion colour is on the map');
+  v = go(w, '#/contact/owen-shaw');
+  has(v, 'Champion', 'and the contact page says so');
+  /* and the filter now keeps him */
+  w.APP.state.mapTags = ['champion'];
+  v = go(w, '#/map?acc=meridian');
+  has(v, 'data-node="c:owen-shaw"', 'and the champion filter keeps him');
+  w.APP.state.mapTags = null;
+})();
+
+/* ---- search -------------------------------------------------------- */
+console.log('\nsearch');
+(function () {
+  const w = boot();
+  w.APP.signIn('r-whitlock');
+  const hits = w.APP.search('meridian');
+  ok(hits.length > 0, 'search finds Meridian');
+  ok(hits.some(h => h.h === 'account/meridian'), 'including the account');
+  ok(w.APP.search('oyelaran').some(h => h.h.indexOf('contact/') === 0 ||
+     h.h.indexOf('person/') === 0), 'and a person by surname');
+  ok(w.APP.search('P-20418').some(h => h.h === 'pursuit/P-20418'), 'and a matter by reference');
+  ok(w.APP.search('a').length === 0, 'a single letter searches nothing');
+  /* a member cannot find somebody out of scope through search */
+  w.APP.signIn('l-okafor');
+  ok(!w.APP.search('lindgren').some(h => h.h === 'person/o-lindgren'),
+     'search does not leak a person out of scope');
+})();
+
+console.log('\n' + (n - fail) + ' of ' + n + ' checks passed');
+if (fail) { console.log(fail + ' FAILED'); process.exit(1); }

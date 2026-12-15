@@ -1,0 +1,1304 @@
+/* Session, access, navigation and the role home screens.
+   ----------------------------------------------------------------------
+   Who you signed in as decides three things: which home screen you land
+   on, which people you can drill into, and whether a month is editable.
+   Nothing else about the application changes, because in a real tenant
+   nothing else does. */
+(function (root) {
+'use strict';
+var C = root.CRM, U = root.UI, R = root.REC;
+var esc = U.esc, money = U.money;
+var $ = function (id) { return document.getElementById(id); };
+
+/* ------------------------------------------------------------------ *
+ * Accounts you can sign in as                                         *
+ * ------------------------------------------------------------------ */
+var LOGINS = [
+  {id:'l-okafor',   role:'member',
+   rl:'Manager, Forensic Accounting',
+   blurb:'Lands on their own book: the matters they are on, what is due, who owes them a reply.'},
+  {id:'r-iyer',     role:'practice',
+   rl:'Practice leader, Forensic Accounting',
+   blurb:'Lands on the practice: its number against goal, its people, and every matter its people touch.'},
+  {id:'r-whitlock', role:'group',
+   rl:'Business group leader, Disputes and Investigations',
+   blurb:'Lands on the four practices under them, each one openable, down to a single person.'}
+];
+var ROLE_L = {member:'Member', practice:'Practice leader', group:'Business group leader'};
+
+var SESS = null;
+var state = {mapTags:null, pipeScope:'mine', pipeStatus:null, fcCC:null, toast:null};
+
+function sess() { return SESS; }
+function me() { return C.staff(SESS.id); }
+function myPractice() { return C.practiceOf(me().cc); }
+function myGroupId() {
+  var m = me();
+  return m.group || myPractice().group;
+}
+
+/* ---- what this account may see ------------------------------------- *
+ * scopeCCs   the cost centres whose numbers are theirs to read
+ * scopeStaff the people they may open a page for
+ * canEdit    whether a forecast month is theirs to type in
+ *
+ * A role is a ceiling, not a preference. A practice leader cannot widen
+ * the view to the firm, because the cost centres outside their practice
+ * are not theirs to see. */
+function scopeCCs() {
+  if (SESS.role === 'group') return C.ccsOfGroup(myGroupId());
+  if (SESS.role === 'practice') return [me().cc];
+  return [me().cc];
+}
+var _scopeStaff = null;
+function scopeStaff() {
+  if (_scopeStaff) return _scopeStaff;
+  var out = {};
+  out[SESS.id] = 1;
+  if (SESS.role === 'group') {
+    C.staffInGroup(myGroupId()).forEach(function (s) { out[s.id] = 1; });
+    C.reportsOf(SESS.id).forEach(function (i) { out[i] = 1; });
+  } else if (SESS.role === 'practice') {
+    C.staffInCC(me().cc).forEach(function (s) { out[s.id] = 1; });
+    C.reportsOf(SESS.id).forEach(function (i) { out[i] = 1; });
+  } else {
+    /* A member sees the people they actually work with. Not the whole
+       firm: at this size a directory of two thousand is not a feature. */
+    C.pursuitsFor({person:SESS.id}).forEach(function (p) {
+      C.teamIds(p).forEach(function (i) { out[i] = 1; });
+    });
+    if (me().mgr) out[me().mgr] = 1;
+    C.reportsOf(SESS.id).forEach(function (i) { out[i] = 1; });
+  }
+  _scopeStaff = Object.keys(out);
+  return _scopeStaff;
+}
+function canSeePerson(id) { return scopeStaff().indexOf(id) > -1; }
+/* The matters in view. A leader's scope is their people, not the cost
+   centre a matter is home-roomed to -- the home room both hides the work
+   their people are lent to and shows work their people have nothing to
+   do with. */
+function scopePursuits() {
+  if (SESS.role === 'member') return C.pursuitsFor({person:SESS.id});
+  var seen = {}, out = [];
+  C.pursuitsForLine(SESS.id).forEach(function (p) { if (!seen[p.id]) { seen[p.id] = 1; out.push(p); } });
+  scopeCCs().forEach(function (cc) {
+    C.pursuitsFor({cc:cc}).forEach(function (p) { if (!seen[p.id]) { seen[p.id] = 1; out.push(p); } });
+  });
+  return out;
+}
+/* Who may change a forecast figure: the liaison, anyone on the pursuit
+   team, and the leaders above them. Delivery staff bill the hours and do
+   not own the number. */
+function canEdit(p) {
+  if (p.liaison === SESS.id) return true;
+  var r = C.roleOnTeam(p, SESS.id);
+  if (r === 'pursuit') return true;
+  if (SESS.role === 'member') return false;
+  return C.teamIds(p).some(function (i) { return canSeePerson(i); }) &&
+         scopeCCs().some(function (cc) { return p.split.some(function (l) { return l.cc === cc; }); });
+}
+
+/* ------------------------------------------------------------------ *
+ * Sign in                                                             *
+ * ------------------------------------------------------------------ */
+function paintLogins() {
+  $('accts').innerHTML = LOGINS.map(function (l) {
+    var s = C.staff(l.id);
+    return '<button class="acct" data-login="' + esc(l.id) + '">' +
+      '<span class="av">' + esc(U.initials(s.nm)) + '</span>' +
+      '<span><span class="nm">' + esc(s.nm) + '</span>' +
+      '<span class="rl">' + esc(l.rl) + '</span></span>' +
+      '<span class="ar">&rsaquo;</span></button>';
+  }).join('') +
+  '<div style="margin:16px 0 0;color:#605e5c;font-size:12.5px;line-height:1.55">' +
+    LOGINS.map(function (l) {
+      return '<div style="margin:0 0 6px"><b style="color:#323130">' +
+        esc(C.staff(l.id).nm) + '</b> &mdash; ' + esc(l.blurb) + '</div>';
+    }).join('') + '</div>';
+}
+function signIn(id) {
+  var l = LOGINS.filter(function (x) { return x.id === id; })[0];
+  if (!l) return;
+  SESS = {id:l.id, role:l.role, rl:l.rl};
+  _scopeStaff = null;
+  try { sessionStorage.setItem('pursuit.sess', id); } catch (e) {}
+  $('signin').className = 'hide';
+  $('shell').className = '';
+  paintChrome();
+  if (!location.hash || location.hash === '#' || location.hash === '#/') location.hash = '#/home';
+  else render();
+}
+function signOut() {
+  SESS = null; _scopeStaff = null;
+  try { sessionStorage.removeItem('pursuit.sess'); } catch (e) {}
+  closeMenu();
+  $('shell').className = 'hide';
+  $('signin').className = '';
+  location.hash = '';
+}
+
+/* ------------------------------------------------------------------ *
+ * Chrome                                                              *
+ * ------------------------------------------------------------------ */
+function navItems() {
+  var m = me(), items = [];
+  items.push({t:'Home', h:'#/home', ic:'■'});
+  items.push({t:SESS.role === 'member' ? 'My matters' : 'Pipeline', h:'#/pipeline', ic:'≡',
+              ct:scopePursuits().length});
+  items.push({t:'Accounts', h:'#/accounts', ic:'○', ct:C.ACCOUNTS.length});
+  items.push({t:'Contacts', h:'#/contacts', ic:'●', ct:C.CONTACTS.length});
+  items.push({t:'Relationships', h:'#/map', ic:'✶'});
+  items.push({sect:'The firm'});
+  if (SESS.role === 'group') {
+    items.push({t:'Practices', h:'#/group/' + myGroupId(), ic:'⌗',
+                ct:C.practicesInGroup(myGroupId()).length});
+  } else if (SESS.role === 'practice') {
+    items.push({t:'My practice', h:'#/practice/' + m.cc, ic:'⌗'});
+  }
+  if (SESS.role !== 'member') {
+    items.push({t:'People', h:'#/people', ic:'⚇', ct:scopeStaff().length});
+    items.push({t:'Forecast', h:'#/forecast', ic:'⊞'});
+  }
+  items.push({t:'Campaigns', h:'#/campaigns', ic:'⚑', ct:C.CAMPAIGNS.length});
+  if (SESS.role === 'group') {
+    items.push({sect:'Administration'});
+    items.push({t:'Integrations', h:'#/admin', ic:'⇄'});
+    items.push({t:'Access and licences', h:'#/licences', ic:'⚿'});
+  }
+  return items;
+}
+function paintChrome() {
+  var m = me();
+  $('brandsub').textContent = SESS.role === 'group' ? C.groupOf(myGroupId()).nm : C.practiceOf(m.cc).nm;
+  $('whoav').textContent = U.initials(m.nm);
+  $('whonm').textContent = m.nm;
+  $('whorl').textContent = ROLE_L[SESS.role];
+  var cur = (location.hash || '#/home').split('?')[0];
+  $('navlist').innerHTML = navItems().map(function (x) {
+    if (x.sect) return '<li class="sect">' + esc(x.sect) + '</li>';
+    var on = cur === x.h || (x.h !== '#/home' && cur.indexOf(x.h) === 0);
+    return '<li><a href="' + x.h + '"' + (on ? ' class="on"' : '') + '>' +
+      '<span class="ic">' + x.ic + '</span>' + esc(x.t) +
+      (x.ct !== undefined ? '<span class="ct">' + x.ct + '</span>' : '') + '</a></li>';
+  }).join('');
+  $('navfoot').innerHTML = 'Signed in as <b style="color:var(--ink2)">' + esc(m.nm) + '</b><br>' +
+    esc(ROLE_L[SESS.role]) + '<br><span style="color:var(--dim2)">Data as at ' +
+    esc(C.TODAY_LABEL) + '</span>';
+}
+
+/* ------------------------------------------------------------------ *
+ * Home, three ways                                                    *
+ * ------------------------------------------------------------------ */
+function screenHome() {
+  if (SESS.role === 'group') return homeGroup();
+  if (SESS.role === 'practice') return homePractice();
+  return homeMember();
+}
+
+/* --- a member: their own book --------------------------------------- */
+function homeMember() {
+  var m = me(), own = C.pursuitsFor({person:SESS.id});
+  var led = C.pursuitsFor({liaison:SESS.id});
+  var bk = C.book(own);
+  var mine = C.CONTACTS.filter(function (c) { return c.owner === SESS.id; });
+  var due = own.slice().sort(function (a, b) { return Date.parse(a.next.d) - Date.parse(b.next.d); });
+  var overdue = due.filter(function (p) { return Date.parse(p.next.d) < Date.parse(C.TODAY); });
+  var quiet = mine.filter(function (c) {
+    var s = C.strength(c);
+    return s.days === null || s.days > 60;
+  });
+  var acts = C.activityForStaff(SESS.id);
+
+  var h = '';
+  h += '<h1 class="pg">Good morning, ' + esc(m.nm.split(' ').pop()) + '</h1>';
+  h += '<p class="pgsub">' + esc(m.title) + ', ' + esc(C.ccLabel(m.cc)) +
+    ' &middot; ' + esc(C.TODAY_LABEL) + '</p>';
+
+  h += '<div class="grid g4">' +
+    U.tile('My backlog', money(bk.total.backlog),
+      U.plural(C.pursuitsFor({person:SESS.id, open:false}).length, 'matter') + ' in delivery') +
+    U.tile('My pipeline', money(bk.total.pipeline),
+      money(bk.total.weighted) + ' weighted across ' +
+      U.plural(C.pursuitsFor({person:SESS.id, open:true}).length, 'open pursuit')) +
+    U.tile('I am the liaison on', String(led.length),
+      led.length ? 'The forecast on ' + (led.length === 1 ? 'it is' : 'these is') + ' mine to keep right.' :
+        'Nothing. I am on other people’s matters.') +
+    U.tile('Overdue next steps', String(overdue.length),
+      overdue.length ? '<b>' + esc(overdue[0].nm) + '</b> is the oldest.' :
+        'Nothing has slipped.', overdue.length ? '' : '') +
+    '</div>';
+
+  h += '<div style="margin-top:14px">' + R.bookPanel('My matters by status', own, null,
+    {barOnly:true, sub:'every matter I am attached to, however it is owned'}) + '</div>';
+
+  h += U.sectionHead('What is due', U.plural(due.length, 'matter'));
+  h += U.table([{h:'Due'}, {h:'Matter', nm:1}, {h:'Account'}, {h:'Status'},
+                {h:'Next step'}, {h:'Mine?'}],
+    due.map(function (p) {
+      var late = Date.parse(p.next.d) < Date.parse(C.TODAY);
+      return {go:'pursuit/' + p.id, cells:[
+        (late ? '<span class="pill warn">' : '<span class="pill dim">') + esc(U.day(p.next.d)) + '</span>',
+        esc(p.nm) + '<div class="sub">' + esc(p.id) + '</div>',
+        R.accLink(p.acc), U.statusPill(p.status), esc(p.next.w),
+        p.next.who === SESS.id ? '<span class="pill ok">Mine</span>' : R.stfLink(p.next.who)]};
+    }), {empty:'Nothing due.'});
+
+  h += '<div class="grid g2" style="margin-top:14px">';
+  h += '<div><div class="sect-h" style="margin-top:0"><h2>Month by month</h2>' +
+    '<span class="n">my matters</span></div>' +
+    '<div class="card">' + U.monthBars(C.monthly(own)) + '</div></div>';
+  h += '<div><div class="sect-h" style="margin-top:0"><h2>My relationships</h2>' +
+    '<span class="n">' + U.plural(mine.length, 'contact') + '</span></div>' +
+    '<div class="card">' +
+    (quiet.length ? '<p style="font-size:13.5px;margin:0 0 12px"><b>' + quiet.length +
+      '</b> of them have gone quiet or never replied.</p>' :
+      '<p style="font-size:13.5px;margin:0 0 12px">All of them have been in touch recently.</p>') +
+    '<ul class="feed">' + mine.slice(0, 6).map(function (c) {
+      var s = C.strength(c);
+      return '<li><div class="bd"><div class="w">' + R.conLink(c.id) +
+        ' <span style="color:var(--dim)">' + esc(c.title) + '</span></div>' +
+        '<div class="m">' + U.tagPill(c.tag) + '<b>' + esc(U.ago(c.sig.last)) + '</b>' +
+        U.meter(s.v) + '</div></div></li>';
+    }).join('') + '</ul>' +
+    (mine.length > 6 ? '<div style="margin-top:10px"><a href="#/contacts">All ' + mine.length +
+      '</a></div>' : '') + '</div></div>';
+  h += '</div>';
+
+  h += U.sectionHead('Recent activity on my matters');
+  h += U.feed(acts, {limit:12});
+  return h;
+}
+
+/* --- a practice leader: the practice -------------------------------- */
+function homePractice() {
+  var cc = me().cc, pr = C.practiceOf(cc);
+  return practiceBody(cc, {home:true, title:pr.nm,
+    sub:'Practice leader view &middot; ' + C.TODAY_LABEL});
+}
+
+/* --- a group leader: the practices under them ----------------------- */
+function homeGroup() {
+  var gid = myGroupId(), g = C.groupOf(gid), ccs = C.ccsOfGroup(gid);
+  var prs = C.practicesInGroup(gid);
+  var all = C.PURSUITS.filter(function (p) {
+    return p.split.some(function (l) { return ccs.indexOf(l.cc) > -1; });
+  });
+  var bk = C.book(all, ccs);
+  var com = C.committed(all, ccs);
+  var goal = ccs.reduce(function (a, c) { return a + C.goalFor(c).year; }, 0);
+  var people = C.staffInGroup(gid);
+  var full = people.filter(function (s) { return s.tier === 'full'; }).length;
+
+  var h = '';
+  h += '<h1 class="pg">' + esc(g.nm) + '</h1>';
+  h += '<p class="pgsub">' + U.plural(prs.length, 'practice') + ' &middot; ' +
+    U.plural(people.length, 'person') + ' &middot; ' + U.plural(all.length, 'matter') +
+    ' &middot; ' + esc(C.TODAY_LABEL) + '</p>';
+
+  h += '<div class="grid g4">' +
+    U.tile('Backlog', money(bk.total.backlog), 'unbilled on won work, this group’s share only') +
+    U.tile('Pipeline', money(bk.total.pipeline), money(bk.total.weighted) + ' weighted') +
+    U.tile('Against goal', U.pct(com.total, goal),
+      money(com.total) + ' committed of ' + money(goal) + ' for 2027' +
+      U.goalBar(com.total, goal)) +
+    U.tile('People', String(people.length),
+      full + ' sign in. The other ' + (people.length - full) +
+      ' are in the system for their hours and billing only.') +
+    '</div>';
+
+  h += '<div style="margin-top:14px">' + R.bookPanel('The group by status', all, ccs,
+    {sub:'this group’s share of every matter its cost centres carry'}) + '</div>';
+
+  h += U.sectionHead('The practices', U.plural(prs.length, 'sub-practice'),
+    '<span style="color:var(--dim);font-size:12.5px">Open one to see its people</span>');
+  h += '<div class="grid g2">' + prs.map(function (p) {
+    var list = C.pursuitsFor({cc:p.cc});
+    var pbk = C.book(list, p.cc), pcom = C.committed(list, p.cc);
+    var pgoal = C.goalFor(p.cc).year;
+    var staff = C.staffInCC(p.cc);
+    return '<a class="card" href="#/practice/' + p.cc + '" style="color:inherit;text-decoration:none;display:block">' +
+      '<div style="display:flex;align-items:baseline;gap:9px">' +
+        '<span class="src">' + esc(p.cc) + '</span>' +
+        '<span style="font-weight:700;font-size:16px;letter-spacing:-.01em">' + esc(p.nm) + '</span>' +
+        '<span style="margin-left:auto;font:500 12px/1 var(--mono);color:' +
+          (pcom.total >= pgoal ? 'var(--good)' : pcom.total >= pgoal * 0.9 ? 'var(--dim)' : 'var(--flag)') +
+          '">' + U.pct(pcom.total, pgoal) + ' of goal</span>' +
+      '</div>' +
+      '<div style="color:var(--dim);font-size:12.5px;margin:5px 0 12px">' +
+        esc(C.staff(p.lead).nm) + ' &middot; ' + U.plural(staff.length, 'person') + ' &middot; ' +
+        U.plural(list.length, 'matter') + '</div>' +
+      U.statusBar(pbk, 'value', {tall:true}) +
+      '<div style="display:flex;gap:20px;margin-top:13px">' +
+        '<div><div style="font:500 10px/1 var(--mono);color:var(--dim2);text-transform:uppercase;letter-spacing:.09em">Backlog</div>' +
+        '<div style="font:700 17px/1.1 var(--sans);margin-top:5px;font-variant-numeric:tabular-nums">' +
+        money(pbk.total.backlog) + '</div></div>' +
+        '<div><div style="font:500 10px/1 var(--mono);color:var(--dim2);text-transform:uppercase;letter-spacing:.09em">Pipeline</div>' +
+        '<div style="font:700 17px/1.1 var(--sans);margin-top:5px;font-variant-numeric:tabular-nums">' +
+        money(pbk.total.pipeline) + '</div></div>' +
+        '<div><div style="font:500 10px/1 var(--mono);color:var(--dim2);text-transform:uppercase;letter-spacing:.09em">Weighted</div>' +
+        '<div style="font:700 17px/1.1 var(--sans);margin-top:5px;font-variant-numeric:tabular-nums">' +
+        money(pbk.total.weighted) + '</div></div>' +
+      '</div>' + U.goalBar(pcom.total, pgoal) + '</a>';
+  }).join('') + '</div>';
+
+  h += U.sectionHead('Month by month, by practice', C.ACT_N + ' closed months then the estimate',
+    '<a class="btn sm" href="#/forecast">Open the forecast</a>');
+  h += practiceMonthGrid(ccs);
+
+  h += U.sectionHead('Biggest matters in the group', 'top 10');
+  h += R.pursuitTable(all.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 10), {});
+
+  h += U.sectionHead('Needs somebody to look at it');
+  h += attentionTable(all);
+
+  h += U.sectionHead('Across the group');
+  h += U.feed(C.ACTIVITY.filter(function (a) {
+    return !a.p || (C.pursuit(a.p) && C.pursuit(a.p).split.some(function (l) {
+      return ccs.indexOf(l.cc) > -1;
+    }));
+  }).sort(function (a, b) { return Date.parse(b.d) - Date.parse(a.d); }), {limit:12});
+  return h;
+}
+
+/* Month totals per cost centre, with the goal under each -- the grid a
+   leader actually reads. */
+function practiceMonthGrid(ccs) {
+  var rows = ccs.map(function (cc) {
+    var m = C.monthly(C.pursuitsFor({cc:cc}), cc);
+    var gs = C.goalSeries(cc);
+    return {cc:cc, m:m, gs:gs};
+  });
+  var col = function (j, extra) {
+    var c = [];
+    if (C.isActual(j)) c.push('clsd');
+    if (j === C.ACT_N - 1) c.push('brk');
+    if (extra) c.push(extra);
+    return c.join(' ');
+  };
+  var head = '<tr><th class="lbl">Cost centre</th>' + C.MONTHS.map(function (x, j) {
+    return '<th class="' + col(j) + '">' + esc(x.l) + '</th>';
+  }).join('') + '<th>Total</th><th>Goal 2027</th></tr>';
+  var body = rows.map(function (r) {
+    var tot = r.m.val.reduce(function (a, b) { return a + b; }, 0);
+    return '<tr><td class="lbl"><a href="#/practice/' + r.cc + '"><span class="src">' + esc(r.cc) +
+      '</span> ' + esc(C.practiceOf(r.cc).nm) + '</a></td>' +
+      r.m.val.map(function (v, j) {
+        var g = r.gs[j];
+        var cls = col(j, (g !== null && g > 0 && v < g * 0.85) ? 'zero' : '');
+        return '<td class="' + cls + '">' + (v || '&middot;') + '</td>';
+      }).join('') +
+      '<td>' + tot + '</td><td style="color:var(--dim)">' + C.goalFor(r.cc).year + '</td></tr>' +
+      '<tr class="goal"><td class="lbl" style="padding-left:22px">goal</td>' +
+      r.gs.map(function (g, j) {
+        return '<td class="' + col(j) + '">' + (g === null ? '&mdash;' : g) + '</td>';
+      }).join('') + '<td>&mdash;</td><td>&mdash;</td></tr>';
+  }).join('');
+  var tots = [];
+  for (var i = 0; i < C.MONTHS.length; i++) {
+    tots.push(rows.reduce(function (a, r) { return a + r.m.val[i]; }, 0));
+  }
+  var totRow = '<tr class="tot"><td class="lbl">Group total</td>' +
+    tots.map(function (v, j) {
+      return '<td class="' + col(j, v ? '' : 'zero') + '">' + (v || '&middot;') + '</td>';
+    }).join('') + '<td>' + tots.reduce(function (a, b) { return a + b; }, 0) + '</td><td>' +
+    ccs.reduce(function (a, c) { return a + C.goalFor(c).year; }, 0) + '</td></tr>';
+  return '<div class="card pad0"><div class="scrollx"><table class="fc"><thead>' + head +
+    '</thead><tbody>' + body + totRow + '</tbody></table></div></div>' +
+    '<div class="slgd" style="margin-top:10px">' +
+    '<span><i style="background:#0a0d11;box-shadow:inset 0 0 0 1px var(--line2)"></i>Left of the line: closed, actual</span>' +
+    '<span style="color:var(--dim2)">A dimmed figure is below 85 percent of that month’s goal. ' +
+    'December 2026 has no 2027 goal against it.</span></div>';
+}
+
+/* The short list of things a leader should chase, and why each one is on
+   it. A list with no reason beside each row gets ignored. */
+/* The short list of things a leader should chase, and why each one is on
+   it. A list with no reason beside each row gets ignored.
+
+   ONE ROW PER MATTER. An earlier version pushed a row per reason, so a
+   matter with two problems appeared twice -- which reads as a bug in the
+   list rather than two problems with the matter, and pushed the twelfth
+   matter off the page. */
+function attentionTable(list) {
+  var flags = [];
+  list.forEach(function (p) {
+    var s = C.statusOf(p.status), why = [], worst = 'dim';
+    if (Date.parse(p.next.d) < Date.parse(C.TODAY)) {
+      why.push('Next step was due ' + U.day(p.next.d) + ' and is still open.');
+      worst = 'warn';
+    }
+    var acts = C.activityForPursuit(p.id);
+    var last = acts.length ? acts[0].d : null;
+    var days = last ? Math.round((Date.parse(C.TODAY) - Date.parse(last)) / 86400000) : null;
+    if (s.open && (days === null || days > 45)) {
+      why.push(days === null ? 'Nothing has ever been logged against it.' :
+        'No activity for ' + days + ' days on an open pursuit.');
+      worst = 'warn';
+    }
+    if (s.open && p.contacts.length === 1) {
+      why.push('A single contact on their side. If they move, we start again.');
+    }
+    if (p.next.s === 'ai') {
+      why.push('The next step is still a machine draft that nobody has edited.');
+    }
+    if (why.length) flags.push({p:p, why:why, sev:worst});
+  });
+  flags.sort(function (a, b) {
+    return (a.sev === 'warn' ? 0 : 1) - (b.sev === 'warn' ? 0 : 1) ||
+           b.why.length - a.why.length || b.p.value - a.p.value;
+  });
+  return U.table([{h:'Matter', nm:1}, {h:'Status'}, {h:'Value', n:1}, {h:'Liaison'},
+                  {h:'Why it is here'}],
+    flags.slice(0, 12).map(function (f) {
+      return {go:'pursuit/' + f.p.id, cells:[
+        esc(f.p.nm) + '<div class="sub">' + esc(f.p.id) + '</div>',
+        U.statusPill(f.p.status), money(f.p.value), R.stfLink(f.p.liaison),
+        f.why.map(function (x, i) {
+          return '<span class="pill ' + (i === 0 ? f.sev : 'dim') +
+            '" style="margin:0 4px 4px 0">' + esc(x) + '</span>';
+        }).join('')]};
+    }), {empty:'Nothing is flagged.'});
+}
+
+/* ------------------------------------------------------------------ *
+ * Group and practice pages                                            *
+ * ------------------------------------------------------------------ */
+function screenGroup(gid) {
+  var g = C.groupOf(gid);
+  if (!g) return R.notFound('group', gid);
+  if (SESS.role !== 'group' || gid !== myGroupId()) {
+    return R.notFound('group', gid);
+  }
+  return homeGroup();
+}
+
+function screenPractice(cc) {
+  var pr = C.practiceOf(cc);
+  if (!pr) return R.notFound('practice', cc);
+  if (scopeCCs().indexOf(cc) < 0) return R.notFound('practice', cc);
+  return practiceBody(cc, {title:pr.nm, sub:C.ccLabel(cc) + ' &middot; part of ' +
+    C.groupOf(pr.group).nm + ' &middot; led by ' + C.staff(pr.lead).nm});
+}
+
+function practiceBody(cc, opt) {
+  var pr = C.practiceOf(cc);
+  var list = C.pursuitsFor({cc:cc});
+  var homed = C.pursuitsFor({homeCC:cc});
+  var bk = C.book(list, cc);
+  var com = C.committed(list, cc), goal = C.goalFor(cc).year;
+  var people = C.staffInCC(cc);
+  var full = people.filter(function (s) { return s.tier === 'full'; }).length;
+  var lent = list.filter(function (p) { return p.cc !== cc; });
+
+  var h = '';
+  h += '<h1 class="pg">' + esc(opt.title) + '</h1>';
+  h += '<p class="pgsub">' + opt.sub + '</p>';
+
+  h += '<div class="grid g4">' +
+    U.tile('Backlog', money(bk.total.backlog), 'this practice’s share only') +
+    U.tile('Pipeline', money(bk.total.pipeline), money(bk.total.weighted) + ' weighted') +
+    U.tile('Against goal', U.pct(com.total, goal),
+      money(com.won) + ' won plus ' + money(com.weighted) + ' weighted, of ' + money(goal) +
+      U.goalBar(com.total, goal)) +
+    U.tile('People', String(people.length),
+      full + ' of ' + people.length + ' sign in. The rest are here for hours and billing.') +
+    '</div>';
+
+  h += '<div style="margin-top:14px">' + R.bookPanel('By status', list, cc,
+    {barOnly:true, sub:'the ' + cc + ' share of every matter, including work lent to other practices'}) + '</div>';
+
+  h += '<div class="grid g2" style="margin-top:14px">' +
+    '<div class="card"><h2 class="s">Month by month</h2>' +
+      '<p style="color:var(--dim);font-size:12.5px;margin:4px 0 14px">' + cc +
+      ' lines only, ' + C.ACT_N + ' closed months then the estimate.</p>' +
+      U.monthBars(C.monthly(list, cc)) + '</div>' +
+    '<div class="card"><h2 class="s">Where the work comes from</h2>' +
+      '<p style="color:var(--dim);font-size:12.5px;margin:4px 0 14px">' +
+      U.plural(homed.length, 'matter') + ' is run from here; ' + U.plural(lent.length, 'other') +
+      ' belongs to another practice and this one supplies people to it.</p>' +
+      '<dl class="facts">' +
+        '<dt>Run from here</dt><dd>' + U.plural(homed.length, 'matter') + ', ' +
+          money(C.book(homed, cc).total.value) + ' charged to ' + cc + '</dd>' +
+        '<dt>Supplied to others</dt><dd>' + U.plural(lent.length, 'matter') + ', ' +
+          money(C.book(lent, cc).total.value) + ' charged to ' + cc + '</dd>' +
+        '<dt>Practice leader</dt><dd>' + R.stfLink(pr.lead) + '</dd>' +
+        '<dt>Goal for 2027</dt><dd>' + money(goal) + ', set by month</dd>' +
+      '</dl></div></div>';
+
+  h += U.sectionHead('The people', U.plural(people.length, 'person'),
+    '<span style="color:var(--dim);font-size:12.5px">Open anyone to see their book</span>');
+  h += R.staffTable(people.map(function (s) { return s.id; }));
+
+  h += U.sectionHead('Matters', U.plural(list.length, 'matter'),
+    '<a class="btn sm" href="#/new/pursuit">New matter</a>');
+  h += R.pursuitTable(list, {});
+
+  h += U.sectionHead('Forecast by matter and month', U.plural(list.length, 'matter'),
+    '<span style="color:var(--dim);font-size:12.5px">' + cc + ' lines only</span>');
+  h += R.forecastGrid(list.filter(function (p) {
+    return p.split.some(function (l) { return l.cc === cc; });
+  }).map(function (p) {
+    /* show only this practice's line of each matter */
+    return {id:p.id, nm:p.nm, status:p.status, value:p.value,
+            split:p.split.filter(function (l) { return l.cc === cc; }),
+            months:p.months, start:p.start, var:p.var};
+  }), {editable:false, goalCC:cc});
+
+  h += U.sectionHead('Needs somebody to look at it');
+  h += attentionTable(list);
+  return h;
+}
+
+/* ------------------------------------------------------------------ *
+ * Lists                                                               *
+ * ------------------------------------------------------------------ */
+function screenPipeline() {
+  var mine = C.pursuitsFor({person:SESS.id});
+  var scope = scopePursuits();
+  var list = state.pipeScope === 'mine' ? mine : scope;
+  if (state.pipeStatus) {
+    list = list.filter(function (p) { return p.status === state.pipeStatus; });
+  }
+  var bk = C.book(state.pipeScope === 'mine' ? mine : scope);
+
+  var h = '';
+  h += '<h1 class="pg">' + (SESS.role === 'member' ? 'My matters' : 'Pipeline') + '</h1>';
+  h += '<p class="pgsub">' + (state.pipeScope === 'mine' ?
+    'Every matter I am attached to, whoever owns it.' :
+    SESS.role === 'group' ? 'Every matter my group’s people are attached to, and everything ' +
+      'charged to its cost centres.' :
+      'Every matter my practice’s people are attached to.') + '</p>';
+
+  h += '<div class="card" style="margin-bottom:14px">' + U.statusBar(bk, 'value') + '</div>';
+
+  h += '<div class="gfil" style="border:0;padding:0 0 14px">' +
+    '<button class="chip' + (state.pipeScope === 'mine' ? ' on' : '') +
+      '" data-act="pscope" data-v="mine">Mine (' + mine.length + ')</button>' +
+    (SESS.role !== 'member' ?
+      '<button class="chip' + (state.pipeScope === 'scope' ? ' on' : '') +
+      '" data-act="pscope" data-v="scope">' +
+      (SESS.role === 'group' ? 'My group' : 'My practice') + ' (' + scope.length + ')</button>' : '') +
+    '<span style="width:14px"></span>' +
+    '<button class="chip' + (!state.pipeStatus ? ' on' : '') +
+      '" data-act="pstat" data-v="">Every status</button>' +
+    C.STATUS.map(function (s) {
+      var n = (state.pipeScope === 'mine' ? mine : scope)
+        .filter(function (p) { return p.status === s.k; }).length;
+      return '<button class="chip' + (state.pipeStatus === s.k ? ' on' : '') +
+        '" data-act="pstat" data-v="' + s.k + '" style="' +
+        (state.pipeStatus === s.k ? 'color:' + s.col : '') + '"><i class="circle" style="background:' +
+        s.col + '"></i>' + esc(s.l) + ' (' + n + ')</button>';
+    }).join('') + '</div>';
+
+  h += R.pursuitTable(list, {empty:'Nothing matches that filter.'});
+
+  h += U.sectionHead('Month by month', state.pipeScope === 'mine' ? 'my matters' : 'in scope');
+  h += '<div class="card">' + U.monthBars(C.monthly(list)) + '</div>';
+  return h;
+}
+
+function screenAccounts() {
+  var rows = C.ACCOUNTS.slice().map(function (a) {
+    var list = C.pursuitsFor({acc:a.id}), bk = C.book(list);
+    var cs = C.contactsFor(a.id);
+    var mapped = cs.filter(function (c) { return c.tag !== 'none'; }).length;
+    return {a:a, bk:bk, list:list, cs:cs, mapped:mapped,
+            sort:bk.total.backlog + bk.total.pipeline + a.billed12};
+  }).sort(function (x, y) { return y.sort - x.sort; });
+
+  var h = '<h1 class="pg">Accounts</h1>' +
+    '<p class="pgsub">' + U.plural(C.ACCOUNTS.length, 'organisation') +
+    ' &middot; end clients, the law firms that engage us for them, insurers and introducers.</p>';
+  h += U.table([{h:'Account', nm:1}, {h:'What it is to us'}, {h:'Owner'},
+                {h:'Billed 12m', n:1}, {h:'Backlog', n:1}, {h:'Pipeline', n:1},
+                {h:'Matters', n:1}, {h:'Contacts', n:1}],
+    rows.map(function (r) {
+      return {go:'account/' + r.a.id, cells:[
+        esc(r.a.nm) + (r.a.isNew ? ' <span class="pill ok">new</span>' : '') +
+          '<div class="sub">' + esc(r.a.ind) + '</div>',
+        esc(C.ACC_KIND[r.a.kind].l),
+        R.stfLink(r.a.owner),
+        money(r.a.billed12),
+        money(r.bk.total.backlog),
+        money(r.bk.total.pipeline),
+        String(r.list.length),
+        r.cs.length ? r.mapped + ' of ' + r.cs.length +
+          (r.mapped < r.cs.length ? ' <span class="pill dim">gap</span>' : '') : '0']};
+    }), {});
+  return h;
+}
+
+function screenContacts() {
+  var h = '<h1 class="pg">Contacts</h1>' +
+    '<p class="pgsub">' + U.plural(C.CONTACTS.length, 'person') + ' across ' +
+    U.plural(C.ACCOUNTS.length, 'organisation') + '. The buying role is the one field ' +
+    'no system supplies.</p>';
+  var byTag = {};
+  C.CONTACTS.forEach(function (c) { byTag[c.tag] = (byTag[c.tag] || 0) + 1; });
+  h += '<div class="gfil" style="border:0;padding:0 0 14px">' +
+    C.TAGS.concat([C.TAG_NONE]).map(function (t) {
+      return '<span class="chip on" style="color:' + t.col + ';cursor:default">' +
+        '<i class="' + t.shape + '" style="background:' + (t.k === 'none' ? 'none' : t.col) +
+        '"></i>' + esc(t.l) + ' (' + (byTag[t.k] || 0) + ')</span>';
+    }).join('') + '</div>';
+  h += R.contactTable(C.CONTACTS);
+  return h;
+}
+
+function screenPeople() {
+  if (SESS.role === 'member') return R.notFound('page', 'people');
+  var ids = scopeStaff();
+  var full = ids.filter(function (i) { return C.staff(i).tier === 'full'; }).length;
+  var h = '<h1 class="pg">People</h1>' +
+    '<p class="pgsub">' + U.plural(ids.length, 'person') + ' in ' +
+    (SESS.role === 'group' ? C.groupOf(myGroupId()).nm : C.practiceOf(me().cc).nm) +
+    ' &middot; ' + full + ' sign in, ' + (ids.length - full) +
+    ' are here so their hours and billing attribute to them.</p>';
+  h += R.staffTable(ids);
+  return h;
+}
+
+function screenForecast() {
+  if (SESS.role === 'member') return R.notFound('page', 'forecast');
+  var ccs = scopeCCs();
+  var cc = state.fcCC && ccs.indexOf(state.fcCC) > -1 ? state.fcCC : ccs[0];
+  var list = C.pursuitsFor({cc:cc});
+  var com = C.committed(list, cc), goal = C.goalFor(cc).year;
+
+  var h = '<h1 class="pg">Forecast</h1>' +
+    '<p class="pgsub">Matter by cost centre by month. ' + C.ACT_N +
+    ' closed months of actuals, then the estimate to December. A closed month cannot be typed ' +
+    'over here &mdash; that figure is the invoice.</p>';
+  if (ccs.length > 1) {
+    h += '<div class="gfil" style="border:0;padding:0 0 14px">' + ccs.map(function (x) {
+      return '<button class="chip' + (x === cc ? ' on' : '') + '" data-act="fccc" data-v="' + x +
+        '">' + esc(C.ccLabel(x)) + '</button>';
+    }).join('') + '</div>';
+  }
+  h += '<div class="grid g3" style="margin-bottom:14px">' +
+    U.tile('Committed, 2027', money(com.total), money(com.won) + ' won, ' +
+      money(com.weighted) + ' weighted open') +
+    U.tile('Goal, 2027', money(goal), U.pct(com.total, goal) + ' of it' +
+      U.goalBar(com.total, goal)) +
+    U.tile('Matters with a ' + cc + ' line', String(list.length),
+      U.plural(C.pursuitsFor({homeCC:cc}).length, 'matter') + ' is run from here') +
+    '</div>';
+  h += R.forecastGrid(list.map(function (p) {
+    var canE = canEdit(p);
+    return {id:p.id, nm:p.nm, status:p.status, value:p.value, months:p.months,
+            start:p.start, var:p.var, split:p.split, _edit:canE};
+  }), {editable:true, goalCC:cc});
+  h += '<p style="color:var(--dim);font-size:12.5px;margin-top:12px">Rows you may not change ' +
+    'will refuse the edit and say who owns the figure.</p>';
+  return h;
+}
+
+function screenCampaigns() {
+  var h = '<h1 class="pg">Campaigns</h1>' +
+    '<p class="pgsub">' + U.plural(C.CAMPAIGNS.length, 'campaign') +
+    '. A campaign is credited for a matter only where somebody put it on the matter.</p>';
+  var tc = C.CAMPAIGNS.reduce(function (a, m) { return a + m.cost; }, 0);
+  var credited = C.PURSUITS.filter(function (p) { return p.campaign; });
+  var cval = credited.reduce(function (a, p) { return a + p.value; }, 0);
+  var cwon = credited.filter(function (p) { return p.status === 'won'; })
+    .reduce(function (a, p) { return a + p.value; }, 0);
+  h += '<div class="grid g4" style="margin-bottom:14px">' +
+    U.tile('Spent', money(tc), 'across ' + U.plural(C.CAMPAIGNS.length, 'campaign')) +
+    U.tile('Matters credited', String(credited.length), money(cval) + ' of work') +
+    U.tile('Won from them', money(cwon),
+      credited.filter(function (p) { return p.status === 'won'; }).length + ' signed') +
+    U.tile('Contacts reached', String(C.CAMPAIGNS.reduce(function (a, m) {
+      return a + m.att.length; }, 0)), 'attendance from HubSpot ' + U.srcChip('hs')) +
+    '</div>';
+  h += U.table([{h:'Campaign', nm:1}, {h:'Kind'}, {h:'Date'}, {h:'Charged to'}, {h:'Owner'},
+                {h:'Cost', n:1}, {h:'Came', n:1}, {h:'Matters', n:1}, {h:'Value credited', n:1}],
+    C.CAMPAIGNS.slice().sort(function (a, b) { return Date.parse(b.d) - Date.parse(a.d); })
+      .map(function (m) {
+        var cr = C.pursuitsFor({campaign:m.id});
+        return {go:'campaign/' + m.id, cells:[esc(m.nm), esc(m.kind), esc(U.day(m.d)),
+          '<span class="src">' + esc(m.cc) + '</span>', R.stfLink(m.owner), money(m.cost),
+          String(m.reach.came), String(cr.length),
+          money(cr.reduce(function (a, p) { return a + p.value; }, 0))]};
+      }), {});
+  return h;
+}
+
+/* ------------------------------------------------------------------ *
+ * Administration                                                      *
+ * ------------------------------------------------------------------ */
+function screenAdmin() {
+  if (SESS.role !== 'group') return R.notFound('page', 'admin');
+  var h = '<h1 class="pg">Integrations</h1>' +
+    '<p class="pgsub">What feeds this, how often, and when it last ran. Most of what is on ' +
+    'every screen arrived without anybody typing it.</p>';
+  var bad = C.CONNECTORS.filter(function (x) { return !x.ok; });
+  h += '<div class="grid g3" style="margin-bottom:14px">' +
+    U.tile('Connectors', String(C.CONNECTORS.length),
+      C.CONNECTORS.filter(function (x) { return x.ok; }).length + ' healthy') +
+    U.tile('Needs attention', String(bad.length),
+      bad.length ? esc(bad[0].nm) : 'Nothing') +
+    U.tile('Hand-typed figures', String(Object.keys(C.TYPED).length),
+      C.EDITS.length ? 'last by ' + esc((C.staff(C.EDITS[0].who) || {}).nm || C.EDITS[0].who) :
+        'Nobody has typed over a month this session.') +
+    '</div>';
+  h += U.table([{h:'Connector', nm:1}, {h:'What it carries'}, {h:'Direction'}, {h:'Cadence'},
+                {h:'Last run'}, {h:'Volume'}, {h:'State'}],
+    C.CONNECTORS.map(function (x) {
+      return {cells:[esc(x.nm), esc(x.what),
+        x.dir === 'in' ? 'Inbound' : x.dir === 'out' ? 'Outbound' : 'Both ways',
+        esc(x.cadence), esc(x.last), esc(x.rows),
+        x.ok ? '<span class="pill ok">Healthy</span>' :
+          '<span class="pill warn">' + esc(x.why) + '</span>']};
+    }), {});
+
+  if (C.EDITS.length) {
+    h += U.sectionHead('Changes made by hand', U.plural(C.EDITS.length, 'change'));
+    h += U.table([{h:'When'}, {h:'Who'}, {h:'What'}, {h:'Was', n:1}, {h:'Now', n:1}],
+      C.EDITS.map(function (e) {
+        return {cells:[esc(U.day(e.when)), R.stfLink(e.who), esc(e.what),
+          typeof e.was === 'number' ? String(e.was) : esc(e.was),
+          typeof e.now === 'number' ? String(e.now) : esc(e.now)]};
+      }), {});
+  }
+  return h;
+}
+
+function screenLicences() {
+  if (SESS.role !== 'group') return R.notFound('page', 'licences');
+  var people = C.staffInGroup(myGroupId());
+  var full = people.filter(function (s) { return s.tier === 'full'; });
+  var rec = people.filter(function (s) { return s.tier === 'record'; });
+  var h = '<h1 class="pg">Access and licences</h1>' +
+    '<p class="pgsub">Who signs in, who does not, and what each one costs. ' +
+    'The tier is a field on the person, not a guess from their grade.</p>';
+  h += '<div class="grid g4" style="margin-bottom:14px">' +
+    U.tile('Full users', String(full.length), 'sign in and work in the system') +
+    U.tile('Record only', String(rec.length),
+      'in the system so hours and billing attribute to them, never sign in') +
+    U.tile('Licences needed', String(full.length), 'one each, at the premium tier') +
+    U.tile('Licences saved', String(rec.length),
+      'There is no read-only tier. Opening the app costs the same whether you type in it or not.') +
+    '</div>';
+  h += U.table([{h:'Name', nm:1}, {h:'Grade'}, {h:'Cost centre'}, {h:'Reports to'},
+                {h:'Access'}, {h:'Why'}],
+    people.slice().sort(function (a, b) { return a.nm < b.nm ? -1 : 1; }).map(function (s) {
+      return {go:'person/' + s.id, cells:[esc(s.nm), esc(s.gr),
+        '<span class="src">' + esc(s.cc) + '</span>',
+        s.mgr ? R.stfLink(s.mgr) : 'Group leadership',
+        s.tier === 'full' ? '<span class="pill ok">Full user</span>' :
+          '<span class="pill dim">Record only</span>',
+        s.tier === 'full' ? 'Owns or edits a forecast.' :
+          'Bills hours to matters. Their figures are read by their manager here, ' +
+          'and their own hours are in Workday.']};
+    }), {});
+  return h;
+}
+
+/* ------------------------------------------------------------------ *
+ * Search                                                              *
+ * ------------------------------------------------------------------ */
+function search(q) {
+  q = q.trim().toLowerCase();
+  if (q.length < 2) return [];
+  var out = [];
+  function m(s) { return String(s).toLowerCase().indexOf(q) > -1; }
+  C.ACCOUNTS.forEach(function (a) {
+    if (m(a.nm) || m(a.ind)) out.push({h:'account/' + a.id, t:a.nm,
+      s:C.ACC_KIND[a.kind].l + ' · ' + a.ind});
+  });
+  C.CONTACTS.forEach(function (c) {
+    if (m(c.nm) || m(c.title)) out.push({h:'contact/' + c.id, t:c.nm,
+      s:c.title + ' · ' + C.account(c.acc).nm});
+  });
+  C.PURSUITS.forEach(function (p) {
+    if (m(p.nm) || m(p.id)) out.push({h:'pursuit/' + p.id, t:p.nm,
+      s:p.id + ' · ' + C.statusOf(p.status).l + ' · ' + money(p.value)});
+  });
+  C.STAFF.forEach(function (s) {
+    if ((m(s.nm) || m(s.title)) && canSeePerson(s.id)) out.push({h:'person/' + s.id, t:s.nm,
+      s:s.title});
+  });
+  C.CAMPAIGNS.forEach(function (x) {
+    if (m(x.nm)) out.push({h:'campaign/' + x.id, t:x.nm, s:x.kind + ' · ' + U.day(x.d)});
+  });
+  return out.slice(0, 12);
+}
+function paintSearch() {
+  var box = $('qres'), v = $('q').value;
+  var hits = search(v);
+  if (v.trim().length < 2) { box.className = 'hide'; box.innerHTML = ''; return; }
+  box.className = '';
+  box.innerHTML = hits.length ? hits.map(function (x) {
+    return '<a href="#/' + esc(x.h) + '" data-hit="1">' + esc(x.t) +
+      '<span>' + esc(x.s) + '</span></a>';
+  }).join('') : '<div class="no">Nothing matches &ldquo;' + esc(v) + '&rdquo;.</div>';
+}
+
+/* ------------------------------------------------------------------ *
+ * Dialogs                                                             *
+ * ------------------------------------------------------------------ */
+function modal(title, body, onOK, okLabel) {
+  var el = document.createElement('div');
+  el.id = 'modal';
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(6,8,10,.72);z-index:70;' +
+    'display:flex;align-items:center;justify-content:center;padding:24px';
+  el.innerHTML = '<div class="card" style="width:520px;max-width:100%;max-height:86vh;overflow:auto;' +
+    'border-color:var(--line2)"><h2 class="s" style="margin-bottom:12px">' + esc(title) + '</h2>' +
+    '<form id="mform">' + body +
+    '<div style="display:flex;gap:10px;margin-top:16px">' +
+    '<button class="btn pri" type="submit">' + esc(okLabel || 'Save') + '</button>' +
+    '<button class="btn" type="button" id="mcancel">Cancel</button></div></form></div>';
+  document.body.appendChild(el);
+  var first = el.querySelector('select,input,textarea');
+  if (first) first.focus();
+  el.querySelector('#mcancel').onclick = closeModal;
+  el.onclick = function (e) { if (e.target === el) closeModal(); };
+  el.querySelector('#mform').onsubmit = function (e) {
+    e.preventDefault();
+    var data = {};
+    Array.prototype.forEach.call(e.target.elements, function (f) {
+      if (f.name) data[f.name] = f.value;
+    });
+    if (onOK(data) !== false) closeModal();
+  };
+}
+function closeModal() {
+  var el = $('modal');
+  if (el) el.parentNode.removeChild(el);
+}
+function toast(msg, isErr) {
+  var old = document.querySelector('.toast');
+  if (old) old.parentNode.removeChild(old);
+  var el = document.createElement('div');
+  el.className = 'toast' + (isErr ? ' err' : '');
+  el.innerHTML = msg;
+  document.body.appendChild(el);
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 5200);
+}
+
+/* ------------------------------------------------------------------ *
+ * Router                                                              *
+ * ------------------------------------------------------------------ */
+function parse() {
+  var raw = (location.hash || '#/home').replace(/^#\/?/, '');
+  var qs = {}, qi = raw.indexOf('?');
+  if (qi > -1) {
+    raw.slice(qi + 1).split('&').forEach(function (kv) {
+      var b = kv.split('=');
+      qs[decodeURIComponent(b[0])] = decodeURIComponent(b[1] || '');
+    });
+    raw = raw.slice(0, qi);
+  }
+  var parts = raw.split('/').filter(Boolean);
+  return {page:parts[0] || 'home', id:parts[1] ? decodeURIComponent(parts[1]) : null,
+          sub:parts[2] || null, q:qs};
+}
+var CRUMB = {
+  home:'Home', pipeline:'Pipeline', accounts:'Accounts', contacts:'Contacts',
+  people:'People', forecast:'Forecast', campaigns:'Campaigns', map:'Relationships',
+  admin:'Integrations', licences:'Access and licences'
+};
+function crumbs(r) {
+  var bits = ['<a href="#/home">Pursuit</a>'];
+  if (r.page === 'account') {
+    bits.push('<a href="#/accounts">Accounts</a>');
+    var a = C.account(r.id);
+    bits.push('<b>' + esc(a ? a.nm : r.id) + '</b>');
+  } else if (r.page === 'contact') {
+    var c = C.contact(r.id);
+    bits.push('<a href="#/contacts">Contacts</a>');
+    if (c) bits.push('<a href="#/account/' + c.acc + '">' + esc(C.account(c.acc).nm) + '</a>');
+    bits.push('<b>' + esc(c ? c.nm : r.id) + '</b>');
+  } else if (r.page === 'person') {
+    var s = C.staff(r.id);
+    if (SESS.role !== 'member') bits.push('<a href="#/people">People</a>');
+    if (s) bits.push('<a href="#/practice/' + s.cc + '">' + esc(C.practiceOf(s.cc).nm) + '</a>');
+    bits.push('<b>' + esc(s ? s.nm : r.id) + '</b>');
+  } else if (r.page === 'pursuit') {
+    var p = C.pursuit(r.id);
+    bits.push('<a href="#/pipeline">Pipeline</a>');
+    if (p) bits.push('<a href="#/account/' + p.acc + '">' + esc(C.account(p.acc).nm) + '</a>');
+    bits.push('<b>' + esc(p ? p.nm : r.id) + '</b>');
+  } else if (r.page === 'campaign') {
+    var m2 = C.campaign(r.id);
+    bits.push('<a href="#/campaigns">Campaigns</a>');
+    bits.push('<b>' + esc(m2 ? m2.nm : r.id) + '</b>');
+  } else if (r.page === 'practice') {
+    var pr = C.practiceOf(r.id);
+    if (SESS.role === 'group') {
+      bits.push('<a href="#/group/' + myGroupId() + '">' + esc(C.groupOf(myGroupId()).nm) + '</a>');
+    }
+    bits.push('<b>' + esc(pr ? pr.nm : r.id) + '</b>');
+  } else if (r.page === 'group') {
+    bits.push('<b>' + esc((C.groupOf(r.id) || {}).nm || r.id) + '</b>');
+  } else if (r.page === 'new') {
+    var NEWL = {pursuit:'New matter', account:'New account', contact:'New contact'};
+    bits.push('<b>' + esc(NEWL[r.id] || 'New record') + '</b>');
+  } else {
+    bits.push('<b>' + esc(CRUMB[r.page] || r.page) + '</b>');
+  }
+  return bits.join(' <span style="color:var(--line2)">/</span> ');
+}
+
+function render() {
+  if (!SESS) return;
+  var r = parse(), h;
+  try {
+    switch (r.page) {
+      case 'home':      h = screenHome(); break;
+      case 'pipeline':  h = screenPipeline(); break;
+      case 'accounts':  h = screenAccounts(); break;
+      case 'account':   h = R.screenAccount(r.id); break;
+      case 'contacts':  h = screenContacts(); break;
+      case 'contact':   h = R.screenContact(r.id); break;
+      case 'people':    h = screenPeople(); break;
+      case 'person':    h = canSeePerson(r.id) ? R.screenPerson(r.id) :
+                            R.notFound('person', r.id); break;
+      case 'pursuit':   h = R.screenPursuit(r.id); break;
+      case 'campaigns': h = screenCampaigns(); break;
+      case 'campaign':  h = R.screenCampaign(r.id); break;
+      case 'practice':  h = screenPractice(r.id); break;
+      case 'group':     h = screenGroup(r.id); break;
+      case 'forecast':  h = screenForecast(); break;
+      case 'map':       h = R.screenMap(r.q); break;
+      case 'admin':     h = screenAdmin(); break;
+      case 'licences':  h = screenLicences(); break;
+      case 'new':
+        h = r.id === 'account' ? R.screenNewAccount(r.q) :
+            r.id === 'contact' ? R.screenNewContact(r.q) :
+            r.id === 'pursuit' ? R.screenNewPursuit(r.q) : R.notFound('page', r.id);
+        break;
+      default:          h = R.notFound('page', r.page);
+    }
+  } catch (err) {
+    h = '<h1 class="pg">Something broke</h1><p class="pgsub">' + esc(String(err && err.message)) +
+      '</p><pre style="color:var(--dim);font-size:12px;white-space:pre-wrap">' +
+      esc(String(err && err.stack || '')) + '</pre>';
+    if (root.console) root.console.error(err);
+  }
+  $('view').innerHTML = h;
+  $('crumb').innerHTML = crumbs(r);
+  paintChrome();
+  window.scrollTo(0, 0);
+}
+
+/* ------------------------------------------------------------------ *
+ * Events                                                              *
+ * ------------------------------------------------------------------ */
+function closeMenu() { var m = $('menu'); if (m) m.parentNode.removeChild(m); }
+
+document.addEventListener('click', function (e) {
+  var t = e.target;
+
+  var login = t.closest && t.closest('[data-login]');
+  if (login) { signIn(login.getAttribute('data-login')); return; }
+  if (!SESS) return;
+
+  /* search result picked */
+  if (t.closest && t.closest('[data-hit]')) {
+    $('q').value = ''; $('qres').className = 'hide'; $('qres').innerHTML = '';
+    return;
+  }
+  /* row click -> navigate, unless a link inside it was the target */
+  var row = t.closest && t.closest('[data-go]');
+  if (row && !(t.closest('a'))) { location.hash = '#/' + row.getAttribute('data-go'); return; }
+
+  var act = t.closest && t.closest('[data-act]');
+  if (act) {
+    var k = act.getAttribute('data-act');
+    if (k === 'back') { history.back(); return; }
+    if (k === 'pscope') { state.pipeScope = act.getAttribute('data-v'); render(); return; }
+    if (k === 'pstat') { state.pipeStatus = act.getAttribute('data-v') || null; render(); return; }
+    if (k === 'fccc') { state.fcCC = act.getAttribute('data-v'); render(); return; }
+    if (k === 'retag') { dlgRetag(act.getAttribute('data-id')); return; }
+    if (k === 'status') { dlgStatus(act.getAttribute('data-id')); return; }
+    if (k === 'addteam') { dlgAddTeam(act.getAttribute('data-id')); return; }
+    if (k === 'addcontact') { dlgAddContact(act.getAttribute('data-id')); return; }
+    if (k === 'log') {
+      dlgLog(act.getAttribute('data-acc'), act.getAttribute('data-pursuit'),
+             act.getAttribute('data-with'));
+      return;
+    }
+  }
+  /* map tag filter */
+  var tag = t.closest && t.closest('[data-tag]');
+  if (tag) {
+    var key = tag.getAttribute('data-tag');
+    if (key === '*') state.mapTags = null;
+    else {
+      var cur = state.mapTags ? state.mapTags.slice() :
+        C.TAGS.map(function (x) { return x.k; }).concat(['none']);
+      var i = cur.indexOf(key);
+      if (i > -1) cur.splice(i, 1); else cur.push(key);
+      state.mapTags = cur.length ? cur : null;
+    }
+    render();
+    return;
+  }
+  /* who menu */
+  if (t.closest && t.closest('#whobtn')) {
+    if ($('menu')) { closeMenu(); return; }
+    var m = me(), el = document.createElement('div');
+    el.id = 'menu';
+    el.innerHTML = '<div class="hd"><div class="nm">' + esc(m.nm) + '</div>' +
+      '<div class="rl">' + esc(m.title) + '</div>' +
+      '<div class="em">' + esc(m.nm.toLowerCase().replace(/[^a-z]/g, '.') +
+        '@thefirm.example') + '</div></div>' +
+      '<button data-act="back" data-nav="person">My own page</button>' +
+      '<button data-nav="switch">Sign in as somebody else</button>' +
+      '<button data-nav="out">Sign out</button>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-nav]');
+      if (!b) return;
+      var n = b.getAttribute('data-nav');
+      closeMenu();
+      if (n === 'person') location.hash = '#/person/' + SESS.id;
+      if (n === 'out' || n === 'switch') signOut();
+    });
+    return;
+  }
+  if ($('menu') && !(t.closest && t.closest('#menu'))) closeMenu();
+  if ($('qres') && !(t.closest && (t.closest('#qres') || t.closest('#q')))) {
+    $('qres').className = 'hide';
+  }
+
+  /* new button */
+  if (t.closest && t.closest('#newbtn')) {
+    modal('What are you creating?',
+      '<div class="fld"><label for="m-what">Record</label><select id="m-what" name="what">' +
+      '<option value="pursuit">A matter &mdash; a pursuit or a signed engagement</option>' +
+      '<option value="contact">A contact at an account</option>' +
+      '<option value="account">An account &mdash; a client, a law firm, an insurer</option>' +
+      '</select></div>', function (d) { location.hash = '#/new/' + d.what; });
+    return;
+  }
+
+  /* a forecast cell */
+  var cell = t.closest && t.closest('[data-edit]');
+  if (cell) { editCell(cell); return; }
+}, false);
+
+document.addEventListener('input', function (e) {
+  if (e.target.id === 'q') paintSearch();
+}, false);
+
+document.addEventListener('change', function (e) {
+  if (e.target.id === 'mapacc') {
+    location.hash = '#/map' + (e.target.value ? '?acc=' + encodeURIComponent(e.target.value) : '');
+  }
+}, false);
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { closeModal(); closeMenu(); $('qres').className = 'hide'; }
+  if (e.key === 'Enter' && e.target.hasAttribute && e.target.hasAttribute('data-edit')) {
+    editCell(e.target);
+  }
+}, false);
+
+document.addEventListener('submit', function (e) {
+  var f = e.target.closest && e.target.closest('[data-form]');
+  if (!f) return;
+  e.preventDefault();
+  var kind = f.getAttribute('data-form'), d = {};
+  Array.prototype.forEach.call(f.elements, function (x) { if (x.name) d[x.name] = x.value.trim(); });
+  if (kind === 'account') {
+    if (!d.nm) { toast('An account needs a name.', true); return; }
+    var a = C.addAccount(d);
+    C.addActivity({acc:a.id, k:'note', s:'me', who:[SESS.id],
+      w:'Account created by hand by ' + me().nm + '.'});
+    toast('<b>' + esc(a.nm) + '</b> created. It is on the relationship map now.');
+    location.hash = '#/account/' + a.id;
+  } else if (kind === 'contact') {
+    if (!d.nm) { toast('A contact needs a name.', true); return; }
+    if (!d.acc) { toast('Pick the account they work for.', true); return; }
+    var c = C.addContact(d);
+    C.addActivity({acc:c.acc, k:'note', s:'me', who:[SESS.id], with:[c.id],
+      w:'Contact created by hand by ' + me().nm + '. Buying role: ' + C.tagOf(c.tag).l + '.'});
+    toast('<b>' + esc(c.nm) + '</b> added to ' + esc(C.account(c.acc).nm) + '.');
+    location.hash = '#/contact/' + c.id;
+  } else if (kind === 'pursuit') {
+    if (!d.nm) { toast('A matter needs a name.', true); return; }
+    var v = +d.value, mo = +d.months, st = +d.start;
+    if (!(v > 0)) { toast('Give the matter a value in $ thousands.', true); return; }
+    if (!(mo > 0)) { toast('Say how many months it runs.', true); return; }
+    var p = C.addPursuit({nm:d.nm, acc:d.acc, cc:d.cc, liaison:d.liaison, status:d.status,
+      value:v, months:mo, start:st, campaign:d.campaign || null, svc:d.svc || undefined,
+      next:d.next || undefined});
+    C.addActivity({acc:p.acc, p:p.id, k:'note', s:'me', who:[SESS.id],
+      w:'Pursuit opened by hand by ' + me().nm + ', ' + money(p.value) + ' over ' +
+        U.plural(p.months, 'month') + '.'});
+    toast('<b>' + esc(p.id) + '</b> opened. The monthly figures were spread from the value and ' +
+      'the dates &mdash; type over any of them.');
+    location.hash = '#/pursuit/' + p.id;
+  }
+}, false);
+
+window.addEventListener('hashchange', render);
+
+/* ---- editing a forecast cell ---------------------------------------- */
+function editCell(td) {
+  if (td.querySelector('input')) return;
+  var ref = td.getAttribute('data-edit').split('|');
+  var pid = ref[0], cc = ref[1], mi = +ref[2];
+  var p = C.pursuit(pid);
+  if (!p) return;
+  if (!canEdit(p)) {
+    toast('That figure belongs to <b>' + esc(C.staff(p.liaison).nm) + '</b>, the liaison on ' +
+      esc(p.nm) + '. You can see it; it is not yours to change.', true);
+    return;
+  }
+  var was = td.textContent.trim() === '·' ? '' : td.textContent.trim();
+  td.className += ' ed';
+  td.innerHTML = '<input type="number" min="0" step="1" value="' + esc(was) + '">';
+  var inp = td.querySelector('input');
+  inp.focus(); inp.select();
+  function done(save) {
+    var v = inp.value;
+    if (save && v !== '' && !isNaN(+v)) {
+      var res = C.setTyped(pid, cc, mi, +v, SESS.id);
+      if (!res.ok) { toast(esc(res.why), true); }
+      else { toast('Set ' + esc(C.MONTHS[mi].l) + ' on ' + esc(p.nm) + ', ' + esc(cc) +
+        ', to <b>$' + Math.round(+v) + 'K</b>.'); }
+    }
+    render();
+  }
+  inp.onblur = function () { done(true); };
+  inp.onkeydown = function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); inp.onblur = null; done(true); }
+    if (ev.key === 'Escape') { ev.preventDefault(); inp.onblur = null; done(false); }
+  };
+}
+
+/* ---- the small dialogs ---------------------------------------------- */
+function dlgRetag(id) {
+  var c = C.contact(id);
+  if (!c) return;
+  modal('Buying role for ' + c.nm,
+    '<div class="fld"><div class="h">What part does this person play in a decision? ' +
+    'Nothing supplies this; somebody who was in the room has to say.</div>' +
+    '<select name="tag">' +
+    C.TAGS.concat([C.TAG_NONE]).map(function (t) {
+      return '<option value="' + t.k + '"' + (t.k === c.tag ? ' selected' : '') + '>' +
+        esc(t.l) + ' \u00b7 ' + esc(t.note) + '</option>';
+    }).join('') + '</select></div>', function (d) {
+      var was = C.tagOf(c.tag).l;
+      C.setTag(id, d.tag);
+      C.addActivity({acc:c.acc, k:'note', s:'me', who:[SESS.id], with:[id],
+        w:'Buying role changed from ' + was + ' to ' + C.tagOf(d.tag).l + ' by ' + me().nm + '.'});
+      toast('<b>' + esc(c.nm) + '</b> is now ' + esc(C.tagOf(d.tag).l) +
+        '. The map has recoloured.');
+      render();
+    }, 'Set the role');
+}
+function dlgStatus(id) {
+  var p = C.pursuit(id);
+  if (!p) return;
+  if (!canEdit(p)) {
+    toast('The status of <b>' + esc(p.nm) + '</b> belongs to ' + esc(C.staff(p.liaison).nm) + '.', true);
+    return;
+  }
+  modal('Status of ' + p.nm,
+    '<div class="fld"><select name="status">' + C.STATUS.map(function (s) {
+      return '<option value="' + s.k + '"' + (s.k === p.status ? ' selected' : '') + '>' +
+        esc(s.l) + ' \u00b7 ' + esc(s.note) + '</option>';
+    }).join('') + '</select>' +
+    '<div class="h" style="margin:8px 0 0">Moving it to Won turns its remaining months from ' +
+    'pipeline into backlog on every screen that counts them.</div></div>', function (d) {
+      var was = C.statusOf(p.status).l;
+      C.setStatus(id, d.status, SESS.id);
+      C.addActivity({acc:p.acc, p:p.id, k:'note', s:'me', who:[SESS.id],
+        w:'Status moved from ' + was + ' to ' + C.statusOf(d.status).l + ' by ' + me().nm + '.'});
+      toast('<b>' + esc(p.nm) + '</b> moved from ' + esc(was) + ' to ' +
+        esc(C.statusOf(d.status).l) + '.');
+      render();
+    }, 'Move it');
+}
+function dlgAddTeam(id) {
+  var p = C.pursuit(id);
+  if (!p) return;
+  var avail = scopeStaff().filter(function (i) { return !C.onTeam(p, i); });
+  if (!avail.length) { toast('Everybody you can see is already on it.', true); return; }
+  modal('Add somebody to ' + p.nm,
+    '<div class="fld"><label>Person</label><select name="id">' +
+    avail.map(function (i) {
+      var s = C.staff(i);
+      return '<option value="' + i + '">' + esc(s.nm + ' \u00b7 ' + s.title) + '</option>';
+    }).join('') + '</select></div>' +
+    '<div class="fld"><label>Their part</label><select name="r">' +
+    '<option value="delivery">Delivery -- bills the hours</option>' +
+    '<option value="pursuit">Pursuit team -- accountable alongside the liaison</option>' +
+    '</select></div>', function (d) {
+      C.addTeamMember(id, d.id, d.r);
+      toast('<b>' + esc(C.staff(d.id).nm) + '</b> added to ' + esc(p.nm) + '.');
+      render();
+    }, 'Add them');
+}
+function dlgAddContact(id) {
+  var p = C.pursuit(id);
+  if (!p) return;
+  var avail = C.CONTACTS.filter(function (c) { return p.contacts.indexOf(c.id) < 0; });
+  modal('Add a contact to ' + p.nm,
+    '<div class="fld"><label>Contact</label><select name="id">' +
+    avail.sort(function (a, b) { return a.nm < b.nm ? -1 : 1; }).map(function (c) {
+      return '<option value="' + esc(c.id) + '">' + esc(c.nm + ' \u00b7 ' + c.title + ', ' +
+        C.account(c.acc).nm) + '</option>';
+    }).join('') + '</select>' +
+    '<div class="h" style="margin:8px 0 0">Not there? ' +
+    '<a href="#/new/contact?acc=' + esc(p.acc) + '">Create the contact first</a>.</div></div>',
+    function (d) {
+      C.linkContact(id, d.id);
+      toast('<b>' + esc(C.contact(d.id).nm) + '</b> added to ' + esc(p.nm) + '.');
+      render();
+    }, 'Add them');
+}
+function dlgLog(accId, pid, withId) {
+  var a = C.account(accId);
+  modal('Log something against ' + (a ? a.nm : 'this account'),
+    '<div class="fld"><label>What happened</label>' +
+    '<textarea name="w" required placeholder="A sentence. Who, what, and what comes of it."></textarea></div>' +
+    '<div class="frow">' +
+    '<div class="fld"><label>Kind</label><select name="k">' +
+    Object.keys(C.ACT_KINDS).filter(function (k) { return k !== 'invoice' && k !== 'news'; })
+      .map(function (k) {
+        return '<option value="' + k + '"' + (k === 'meeting' ? ' selected' : '') + '>' +
+          esc(C.ACT_KINDS[k].l) + '</option>';
+      }).join('') + '</select></div>' +
+    '<div class="fld"><label>With</label><select name="with">' +
+    '<option value="">Nobody in particular</option>' +
+    C.contactsFor(accId).map(function (c) {
+      return '<option value="' + esc(c.id) + '"' + (c.id === withId ? ' selected' : '') + '>' +
+        esc(c.nm) + '</option>';
+    }).join('') + '</select></div></div>', function (d) {
+      if (!d.w) { toast('Say what happened.', true); return false; }
+      C.addActivity({acc:accId, p:pid || null, k:d.k, s:'me', who:[SESS.id],
+        with:d.with ? [d.with] : [], w:d.w});
+      toast('Logged.');
+      render();
+    }, 'Log it');
+}
+
+/* ------------------------------------------------------------------ *
+ * Boot                                                                *
+ * ------------------------------------------------------------------ */
+root.APP = {sess:sess, me:me, scopeCCs:scopeCCs, scopeStaff:scopeStaff,
+            scopePursuits:scopePursuits, canEdit:canEdit, canSeePerson:canSeePerson,
+            state:state, render:render, toast:toast, LOGINS:LOGINS, signIn:signIn,
+            search:search};
+
+paintLogins();
+(function () {
+  /* ?as=<account> signs straight in, so a link can be sent that lands on
+     one role's view. Sessions otherwise survive a reload but not a new
+     tab, which is what sessionStorage gives and is the right lifetime
+     for something nobody should mistake for a real sign-in. */
+  var want = null;
+  var m = /[?&]as=([a-z-]+)/.exec(location.search || '');
+  if (m) want = m[1];
+  if (!want) {
+    try { want = sessionStorage.getItem('pursuit.sess'); } catch (e) {}
+  }
+  if (want && LOGINS.some(function (l) { return l.id === want; })) signIn(want);
+})();
+})(typeof window !== 'undefined' ? window : globalThis);

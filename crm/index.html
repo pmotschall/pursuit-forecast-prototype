@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pursuit</title>
+<meta name="description" content="A working demonstration of a pursuit, relationship and forecast system on Power Platform. Invented data; no firm data of any kind.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- ===================== sign in ===================== -->
+<div id="signin">
+  <div class="box">
+    <div class="ms">
+      <svg width="21" height="21" viewBox="0 0 21 21" aria-hidden="true">
+        <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+        <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+        <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+        <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+      </svg>
+      <span>Sign in with a work account</span>
+    </div>
+    <p class="tenant">Demonstration tenant &middot; not a real sign-in</p>
+    <h1>Pursuit</h1>
+    <p class="lead">Pick an account to continue. Each one lands on a different
+      home screen, because each one is allowed to see a different amount.</p>
+    <div id="accts"></div>
+    <p class="fine">
+      <b>Nothing here authenticates anything.</b> This page imitates the single
+      sign-on an employee would see; the accounts it offers are fictional and no
+      password is asked for or checked. Every organisation, person, matter and
+      figure in the application is invented.
+    </p>
+  </div>
+</div>
+
+<!-- ===================== the application ===================== -->
+<div id="shell" class="hide">
+  <aside id="nav">
+    <div class="brand">
+      <div class="mk">P</div>
+      <div>
+        <div class="nm">Pursuit</div>
+        <div class="sb" id="brandsub">Disputes &amp; Investigations</div>
+      </div>
+    </div>
+    <nav><ul id="navlist"></ul></nav>
+    <div id="navfoot"></div>
+  </aside>
+  <div id="main">
+    <header id="top">
+      <div id="crumb"></div>
+      <div class="search">
+        <input id="q" type="search" placeholder="Search accounts, people, matters"
+               autocomplete="off" aria-label="Search">
+        <div id="qres" class="hide"></div>
+      </div>
+      <button class="btn pri" id="newbtn">New</button>
+      <button class="who" id="whobtn" aria-haspopup="true" aria-expanded="false">
+        <span class="av" id="whoav"></span>
+        <span><span class="nm" id="whonm"></span><span class="rl" id="whorl"></span></span>
+      </button>
+    </header>
+    <main id="view"></main>
+  </div>
+</div>
+
+<script src="../shared/crm-data.js"></script>
+<script src="ui.js"></script>
+<script src="records.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
